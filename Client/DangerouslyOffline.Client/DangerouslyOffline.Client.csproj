@@ -1,0 +1,7 @@
+<Project
+    Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Label="Target"><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+
+  <ItemGroup Label="Localization catalogues">
+    <EmbeddedResource Include="Localization/*.json" LogicalName="Localization.%(Filename).json" />
+  </ItemGroup></Project>

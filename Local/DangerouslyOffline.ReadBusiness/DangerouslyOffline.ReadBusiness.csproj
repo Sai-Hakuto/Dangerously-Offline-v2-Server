@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+
+
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows</TargetFramework>
+    <RuntimeIdentifier Condition="$([MSBuild]::IsOSPlatform('Windows'))">win-x64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux-x64</RuntimeIdentifier>
+  </PropertyGroup>
+
+
+  <PropertyGroup>
+    <NativeLib>Shared</NativeLib>
+    <PublishAot>true</PublishAot>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+
+  <PropertyGroup>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <TrimmerRootAssembly Include="DangerouslyOffline.Core" />
+  </ItemGroup>
+
+
+  <PropertyGroup>
+    <IlcGenerateStackTraceData>true</IlcGenerateStackTraceData>
+    <StackTraceSupport>true</StackTraceSupport>
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+    <StripSymbols>false</StripSymbols>
+    <StripSymbols Condition="$([MSBuild]::IsOSPlatform('Linux'))">true</StripSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../DangerouslyOffline.Core/DangerouslyOffline.Core.csproj" />
+    <ProjectReference Include="../../Client/DangerouslyOffline.Client/DangerouslyOffline.Client.csproj" />
+    <ProjectReference Include="../../Client/DangerouslyOffline.NativeFormat/DangerouslyOffline.NativeFormat.csproj" />
+  </ItemGroup>
+
+</Project>

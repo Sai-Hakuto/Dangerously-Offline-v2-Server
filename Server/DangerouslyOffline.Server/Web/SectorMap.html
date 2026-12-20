@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Атлас · Event Director</title>
+<style>
+:root{color-scheme:dark;--bg:#07060c;--p:#16131f;--line:#3a2a22;--txt:#eef0f7;--muted:#adb3c7;--cyan:#ff7a1a;--gold:#ffb36b;--hot:#ff8a94}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 "Onest","Segoe UI",system-ui,sans-serif}button,select,input{font:inherit;color:inherit;accent-color:var(--cyan)}button,select{cursor:pointer;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:7px 11px;border-radius:8px}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled),button.on,button:focus-visible{background:rgba(255,122,26,.14);border-color:rgba(255,122,26,.55);color:#fff}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan)}h1,h2,h3,p{margin:0}h1{font:600 17px "Unbounded","Onest","Segoe UI",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}h2{font-size:24px;line-height:1.16;margin:7px 0}h3{font-size:16px;line-height:1.3}small,.dim{color:var(--muted);font-size:12px}.tag{font:600 11px/1.5 "JetBrains Mono",Consolas,monospace;letter-spacing:1.4px;text-transform:uppercase;color:var(--cyan)}.row,header,footer,nav,.line{display:flex;align-items:center;gap:8px}.spread,.line{justify-content:space-between}.stack{display:grid;gap:8px}.line{align-items:baseline;gap:14px}.line>span:last-child{text-align:right}.gold{color:var(--gold)}.hot{color:var(--hot)}.mono{font-family:"JetBrains Mono",Consolas,monospace;font-variant-numeric:tabular-nums}header{padding:15px 20px;gap:22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#120f1a,#0b0910);border-bottom-color:rgba(255,122,26,.38)}.logo{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--cyan);color:var(--cyan);font-size:23px}.brand{min-width:245px;display:flex;gap:13px;align-items:center}#kpis{display:flex;align-items:center;gap:24px;margin-left:auto}#kpis b{font:600 17px "JetBrains Mono",Consolas,monospace}#kpis small{display:block}main{display:grid;grid-template-columns:244px minmax(400px,1fr) clamp(340px,28vw,440px);height:calc(100dvh - 164px);min-height:520px}aside{background:var(--p);overflow:auto;scrollbar-width:thin;padding:15px}#left{display:flex;flex-direction:column;border-right:1px solid var(--line);gap:10px;padding:15px 12px}#filter,#search,aside select{width:100%;min-width:0;background:#0b0910;border:1px solid var(--line);border-radius:8px;padding:8px}#list{overflow:auto;min-height:130px;scrollbar-width:thin}#list button,.entry{border:1px solid transparent;display:block;width:100%;background:transparent;padding:8px;text-align:left;overflow-wrap:anywhere}#list button+button,.entry+.entry{border-top-color:var(--line)}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--dot);margin-right:7px}#field{position:relative;overflow:hidden;background:radial-gradient(ellipse at 35% 45%,#1a1222 0,transparent 65%),#06050b}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}#bar,#key,.zooms{position:absolute;z-index:2}#bar{top:13px;left:13px;right:13px;display:flex;flex-wrap:wrap;gap:7px}#bar select,#key,.zooms button{background:rgba(10,8,16,.9)}#bar select{max-width:54%}#key{left:12px;bottom:10px;right:60px;display:flex;flex-wrap:wrap;padding:7px;gap:4px 10px;border:1px solid var(--line);border-radius:6px;max-height:94px;overflow:auto}#key button{font-size:12px;border:none;background:none;padding:3px}#tip{position:absolute;display:none;pointer-events:none;white-space:pre-line;border:1px solid rgba(255,122,26,.45);border-left:2px solid var(--cyan);background:rgba(14,11,20,.94);border-radius:0;max-width:220px;padding:8px;z-index:3}.zooms{bottom:11px;right:10px}.zooms button{width:36px;padding:6px;font-size:18px}#panel{padding:0;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}#head{padding:16px 18px 12px;background:#1a1524}nav{gap:0;border-bottom:1px solid var(--line)}nav button{flex:1;border:0;background:none;border-radius:0;color:var(--muted);font-size:13px;padding:11px 3px;border-bottom:2px solid transparent}nav button.on{border-bottom-color:var(--cyan)}#detail{overflow:auto;scrollbar-width:thin;padding:14px 16px 30px;overflow-wrap:anywhere}.block{padding:12px 0;border-bottom:1px solid var(--line)}.block:first-child{padding-top:2px}article{line-height:1.52;white-space:pre-line}.jump,.link{border:none;padding:0;background:none;color:var(--cyan);text-align:left}.jump{font:12px Consolas,monospace;color:var(--gold);padding:4px 0}details{padding:8px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer}summary:hover{color:var(--cyan)}details .entry{border-left-color:#2c4e67;margin-top:6px}.flag{border-radius:3px;padding:3px 6px;background:#103239;color:var(--cyan);font-size:11px}footer{border-top:1px solid var(--line);background:#0e1824;padding:14px 20px;gap:12px}.track{flex:1;min-width:120px;display:grid;gap:3px}.track input{width:100%;margin:0}.track button{border:none;background:none;font:11px Consolas,monospace;color:var(--muted);padding:3px}#day{font:19px Consolas,monospace;white-space:nowrap;color:var(--gold)}#play{min-width:82px}#caption{max-width:280px;font-size:11px}.bar{background:#263644;height:4px;margin-top:5px;border-radius:2px}.bar i{display:block;background:#64cbcd;height:100%}.blank{font-size:13px;color:var(--muted);padding:15px 0}#lang{font-size:12px}.sub{font-size:12px;color:var(--muted);display:block;margin-top:2px}.sect{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}.sect button{padding:3px 0;font:12px Consolas,monospace}
+@media(max-width:1100px){main{grid-template-columns:200px minmax(335px,1fr) 310px}#caption{display:none}header{gap:9px}#kpis{gap:12px}#bar{gap:3px}#bar select{font-size:12px}}
+@media(max-width:875px){header{padding:10px 12px;flex-wrap:wrap}.brand{min-width:0}#kpis{width:100%;order:3;justify-content:space-between}#kpis small{font-size:10px}main{display:flex;height:auto;flex-direction:column}#field{height:63vh;min-height:420px;order:-1}#panel{order:0;min-height:300px;max-height:72vh}#left{order:1;height:400px}footer{padding:8px;position:sticky;bottom:0;z-index:4;flex-wrap:wrap;gap:6px}.track{flex-basis:100%;order:3}.sect{grid-template-columns:repeat(8,1fr)}.track button{font-size:12px}.blank{padding:6px}#bar{gap:4px}#lang{margin-left:auto}}
+nav button{flex:1 auto}#head{overflow-wrap:anywhere}
+#orders:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px}#orders button{font-size:12px;padding:5px 3px}
+#key button.on{background:#153543;color:var(--cyan)}#key .legend{flex-basis:100%;padding:0 3px}
+.attack{--tone:#ff8877}.defend{--tone:#62d6c7}.undermine{--tone:#c69dff}.contested{--tone:#ffcb60}
+.ring{display:inline-block;vertical-align:baseline;width:10px;height:10px;margin-right:6px;border:2px solid var(--tone);border-radius:50%}
+.ring.undermine{border-style:dashed}.ring.contested{box-shadow:0 0 6px var(--tone)}
+.shortcuts{gap:4px;flex-wrap:wrap}.shortcuts button{padding:4px 7px;font-size:12px}.outcome{padding:0}
+.directive{border-left:2px solid var(--dot);padding:6px 9px;gap:2px;background:#182735;font-size:13px}.directive strong{color:var(--dot)}
+#tip{overflow-wrap:anywhere}#key .legend{display:flex;flex-wrap:wrap;gap:4px 9px}
+.label{color:var(--tone);font-weight:600}.week button{padding:4px 9px}.week strong{font-size:15px}
+.claim{padding:8px 10px;background:#132333;border-left:2px solid var(--tone);border-radius:0 4px 4px 0;gap:4px}
+.claim .line{gap:5px;flex-wrap:wrap}.claim .reason{font-size:13px}.plan{border-left:2px dotted #8297ad;padding-left:10px}
+.portfolio,.pact{background:#132333;padding:10px;border-radius:5px}.portfolio .line,.pact .row{gap:5px;flex-wrap:wrap}
+.scope{border:1px solid var(--line);padding:6px 9px;background:#091521;border-radius:4px;overflow-wrap:anywhere}
+.holdings .link{display:block;margin-top:6px}.budget{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.budget>div{background:#0b1724;padding:6px;border-radius:4px}.budget b{font:16px Consolas,monospace;display:block}
+#detail button,.line>span{min-width:0;overflow-wrap:anywhere}#detail .stack{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1100px){nav button{font-size:12px;padding-inline:2px}#detail{padding-inline:12px}.claim{padding-inline:8px}}
+@media(max-width:875px){#orders:not([hidden]){grid-template-columns:repeat(3,1fr)}.week{gap:4px}#panel{max-height:84dvh}}
+</style></head><body>
+<header><div class="brand"><div class="logo">✧</div><div><div class="tag">EDO / Event Director</div><h1>Атлас сектора</h1></div></div><div id="kpis"></div><button id="lang" title="Язык новостей">RU / EN</button></header>
+<main>
+<aside id="left">
+<div class="tag" id="sectorlabel">Участки сектора</div><div class="sect" id="sectors"></div>
+<input id="search" type="search" placeholder="Система, объект, фракция…" aria-label="Поиск">
+<select id="filter" aria-label="Фильтр по слою"></select>
+<div id="orders" role="group" aria-label="Фильтр кампаний" hidden></div>
+<div class="row spread"><small id="count"></small><button class="link" id="clear">Сбросить</button></div><div id="list"></div>
+</aside>
+<section id="field"><div id="bar"><select id="layer" aria-label="Слой"><option value="bloc">Сверхдержавы</option><option value="power">Powerplay · старт</option><option value="faction">Местные фракции</option><option value="conflict">Войны и захваты</option></select><select id="plane" aria-label="Проекция"><option>XZ</option><option>XY</option><option>YZ</option></select><button id="fit">Весь сектор</button></div>
+<canvas id="map" aria-label="Карта систем. Выбор также доступен через список."></canvas><div id="tip"></div><div id="key"></div><div class="zooms stack"><button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button></div></section>
+<aside id="panel"><section id="head"></section><nav><button data-tab="info">Система</button><button data-tab="bodies">Объекты</button><button data-tab="history">Хроника</button><button data-tab="press">Новости</button><button data-tab="hq" hidden>Штаб</button></nav><section id="detail"></section></aside>
+</main>
+<footer><button id="play">▶ Пуск</button><button id="prev">−1</button><button id="next">+1</button><div id="day"></div>
+<div class="track"><input id="time" type="range" min="0" step="1" aria-label="День"><div id="ticks" class="row spread"></div></div><small id="caption">Запись симуляции · Powerplay зафиксирован на старте. Ячейки показывают ближайшую звезду в проекции, а не границы держав.</small></footer>
+<script id="payload" type="application/json">__DIRECTOR_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),data=JSON.parse($("payload").textContent),systems=data.systems;
+const index=new Map(systems.map(s=>[s.id,s])),origin=index.get(data.stats.origin)||systems[0];
+const make=(tag,text,cls="")=>{const n=document.createElement(tag);n.className=cls;if(text!=null)n.textContent=text;return n};
+const btn=(text,run,cls="")=>{const n=make("button",text,cls);n.addEventListener("click",run);return n};
+const fmt=x=>Number(x).toLocaleString("ru-RU"),hypot=(s,r)=>Math.hypot(s.x-r.x,s.y-r.y,s.z-r.z);
+const sorted=items=>[...items].sort((a,b)=>a.name.localeCompare(b.name));
+const mode=$("layer"),canvas=$("map"),ctx=canvas.getContext("2d");
+let day=data.days,focus=origin,tab="info",byId,sector="",translation=0,visible=[],points=[],scale=1,dx=0,dy=0,w=0,h=0,base=1,drag=null,clock=null;
+const blocs={Independent:"#62d6c7",Alliance:"#8ddb63",Empire:"#b093ff",Federation:"#ff8877",None:"#8799a8"};
+const colour=k=>{if(Object.hasOwn(blocs,k))return blocs[k];let v=2166136261;for(const c of k)v=Math.imul(v^c.charCodeAt(0),16777619);return "hsl("+(Math.abs(v)%360)+" 72% 69%)"};
+const conflict=s=>s.active.length?"Война":s.controller!==s.src.controller?"Новая власть":"Нет войны";
+const strategy=data.strategy, weeks=strategy?.weeks||[], powers=strategy?.powers||[];
+const campaign=()=>mode.value==="campaign",neutral="Без контроля",baseCaption=$("caption").textContent;
+const actions={attack:"Атака",defend:"Оборона",undermine:"Подрыв",contested:"Спор"};
+const tones={attack:"#ff8877",defend:"#62d6c7",undermine:"#c69dff",contested:"#ffcb60"};
+const colours=new Map(powers.map((p,i)=>[p.name,["#67e4ce","#ff8c7c","#d3c2ff","#ffc863","#6cb7ff","#ed95d6","#91d85c","#e7f5f7","#f0e56c","#b67bff","#7f94ff","#efac77"][i]||colour(p.name)]));
+const powerColour=name=>!name||name===neutral?"#8598ae":colours.get(name)||colour(name);
+let week=null,action="";
+if(weeks.length){
+ mode.add(new Option("Кампании","campaign"));document.querySelector("[data-tab=hq]").hidden=false;
+ mode.value="campaign";tab="hq";
+}
+const group=s=>({bloc:s.bloc,power:s.src.power||"Нет данных",faction:s.controller,conflict:conflict(s),campaign:s.power||neutral})[mode.value]||"Нет данных";
+const col=s=>campaign()?powerColour(s.power):mode.value=="conflict"?(s.active.length?"#ff7162":s.controller!==s.src.controller?"#ffd273":"#60829b"):group(s)=="Нет данных"?"#6f869a":colour(group(s));
+// Rebuild from the opening catalogue on every seek. Plans are visible from the opening
+// boundary, but only closed weeks contribute an outcome, ownership or disruption.
+function campaigns(){
+ week=weeks.find(w=>w.start<=day&&day<w.end);
+ for(const r of byId.values()){
+  r.power=r.src.power||"";r.claims=[];r.outcomes=[];r.cuts=[];
+ }
+ for(const w of weeks){
+  if(w.end>day)continue;
+  for(const t of w.results){const r=byId.get(t.system);r.power=t.to;r.outcomes.push({...t,day:w.end})}
+  for(const id of w.disruptions)byId.get(id).cuts.push(w.end)
+ }
+ if(!week)return;
+ for(const c of week.claims)byId.get(c.system).claims.push(c);
+ for(const r of byId.values()){
+  const active=new Set(r.claims.map(c=>c.power));
+  if(r.power)active.add(r.power);
+  r.mark=active.size>1?"contested":r.claims[0]?.kind
+ }
+}
+function matches(r,name){
+ const owner=!name||(r.power||neutral)===name;
+ const relevant=r.claims.filter(c=>!name||c.power===name);
+ if(action==="owner")return owner&&!!r.power;
+ if(action==="contested")return r.mark==="contested"&&(owner||relevant.length>0);
+ return action?relevant.some(c=>c.kind===action):owner||relevant.length>0
+}
+function ring(kind){return make("i",null,"ring "+kind)}
+function orderFilters(){
+ const holder=$("orders");holder.hidden=!campaign();holder.replaceChildren();
+ $("caption").textContent=campaign()?"Кампании · модель по неделям. Цвет точки — сила, кольцо — заявка. Контроль меняется при подведении итогов.":baseCaption;
+ if(!campaign())return;
+ for(const [kind,name] of Object.entries({"":"Все",owner:"Контроль",...actions})){
+  const b=btn(name,()=>{action=kind;refreshFilter()},action===kind?"on":"");
+  b.dataset.action=kind;b.setAttribute("aria-pressed",String(kind===action));if(tones[kind])b.prepend(ring(kind));holder.append(b)
+ }
+}
+function pair(s){const [a,b]=$("plane").value.toLowerCase();return [s[a]-origin[a],origin[b]-s[b]]}
+const radius=Math.ceil(Math.max(...systems.map(s=>hypot(s,origin))))||1;
+function grid(s){let [u,v]=pair(s);let i=t=>Math.min(3,Math.max(0,Math.floor(2+2*t/radius)));return "ABCD"[i(u)]+(1+i(v))}
+for(const s of systems){s.search=[s.name,s.government,s.economy,s.power,...s.markets.map(m=>m.name),...s.bodies.map(b=>b.name)].join(" ").toLowerCase()}
+function snapshot(){
+ byId=new Map(systems.map(s=>[s.id,{src:s,controller:s.controller,owners:new Map(s.markets.map(m=>[m.id,m.owner])),factions:new Map(s.factions.map(f=>[f.name,f])),active:[],moves:0}]));
+ let moved=0;
+ for(const d of data.deltas){if(d.day>day)break;const r=byId.get(d.system);r.controller=d.controller;for(const f of d.arrivals)r.factions.set(f.name,f);for(const f of d.departures)r.factions.delete(f);for(const t of d.transfers){r.owners.set(t.market,t.to);r.moves++;moved++}}
+ const wars=new Map();
+ for(const row of data.wars){if(row[0]>day)break;if(row[3]=="end")wars.delete(row[2]);else wars.set(row[2],row)}
+ for(const war of wars.values())byId.get(war[1]).active.push(war);
+ for(const s of byId.values())s.bloc=s.factions.get(s.controller)?.allegiance||(s.controller===s.src.controller?s.src.allegiance:"")||"Нет данных";
+ if(weeks.length)campaigns();
+ $("kpis").replaceChildren();
+ for(const [label,val] of [["Системы",systems.length],["Фракции",new Set([...byId.values()].flatMap(s=>[...s.factions.keys()])).size],["Войны сейчас",wars.size],["Смены владельца объекта",moved],["Новости",data.news.filter(n=>n[0]<=day).length]]){
+ const n=make("div");n.append(make("b",fmt(val),label.startsWith("Войны")?"hot":""),make("small",label));$("kpis").append(n)}
+}
+function filters(){
+ const f=$("filter"),last=f.value, options=new Set([...byId.values()].map(group));
+ orderFilters();
+ if(campaign())for(const p of powers)options.add(p.name);
+ if(mode.value=="faction")for(const s of byId.values())for(const name of s.factions.keys())options.add(name);
+ f.replaceChildren(new Option(campaign()?"Все силы":"Все группы",""));for(const k of [...options].sort())if(k)f.add(new Option(k,k));if(options.has(last))f.value=last;
+ const q=$("search").value.trim().toLowerCase();
+ visible=sorted(systems.filter(s=>{const r=byId.get(s.id);
+ const keep=campaign()?matches(r,f.value):!f.value||f.value==group(r)||(mode.value=="faction"&&r.factions.has(f.value));
+ const terms=campaign()?[r.power,...r.claims.flatMap(c=>[c.executor,c.power,c.partner])]:[];
+ return (!sector||sector==grid(s))&&keep&&(!q||s.search.includes(q)||[...r.factions.keys(),r.controller,...terms].some(x=>x.toLowerCase().includes(q)))}));
+ $("count").textContent=visible.length+" из "+systems.length;
+ $("sectors").replaceChildren();
+ for(let j=1;j<5;j++)for(const c of "ABCD"){
+ const id=c+j, items=systems.filter(s=>grid(s)==id);const b=btn(id,()=>{sector=sector==id?"":id;filters();if(visible.length&&!visible.includes(focus))focus=visible[0];zoomRegion();list();details();draw()},sector==id?"on":"");
+ b.title=items.length+" систем";b.disabled=!items.length;$("sectors").append(b)}
+ list();const summary=new Map();
+ for(const s of systems){const r=byId.get(s.id),k=group(r);summary.set(k,[r,(summary.get(k)?.[1]||0)+1])}
+ $("key").replaceChildren();
+ if(campaign()){
+   const legend=make("small",null,"legend");
+   for(const [kind,name] of Object.entries(actions)){const n=make("span",name);n.prepend(ring(kind));legend.append(n)}
+   legend.append(make("span","Числа — системы под контролем"));
+   $("key").append(legend)
+ }
+ for(const [name,[r,count]] of [...summary].sort((a,b)=>b[1][1]-a[1][1]).slice(0,mode.value=="faction"?6:14)){
+ const b=btn(name+" · "+count,()=>{f.value=f.value==name?"":name;refreshFilter()},name===f.value?"on":"");b.prepend(dot(campaign()?powerColour(name):col(r)));$("key").append(b)}
+}
+function dot(c){const d=make("i",null,"dot");d.style.setProperty("--dot",c);return d}
+function list(){
+ $("list").replaceChildren();
+ for(const s of visible){const r=byId.get(s.id),b=btn(s.name,()=>pick(s,true),s===focus?"on":"");b.dataset.system=s.id;b.prepend(dot(col(r)));if(r.active.length)b.append(make("span","  ⚔","hot"));b.append(make("span",group(r),"sub"));
+  if(campaign()&&r.mark){const badge=make("span",actions[r.mark]+" · "+r.claims.length,"sub label "+r.mark);badge.prepend(ring(r.mark));b.append(badge)}
+  $("list").append(b)}
+ if(!visible.length)$("list").append(make("p","Нет совпадений","blank"))
+}
+function headquarters(r,block,line,at){
+ const s=r.src;
+ function jumpTo(id){const n=$(id);if(n)$("detail").scrollTop+=n.getBoundingClientRect().top-$("detail").getBoundingClientRect().top}
+ function power(name,showPortfolio=false){
+  if(!name)return make("span",neutral,"dim");
+  const b=btn(name,()=>{sector="";action="";$("search").value="";$("filter").value=name;refreshFilter();$("detail").scrollTop=0;if(showPortfolio)jumpTo("portfolio")},"link");
+  b.dataset.power=name;b.prepend(dot(powerColour(name)));return b
+ }
+ function system(id){
+  const dest=index.get(id);
+  if(!dest)return make("span","Цель не указана","dim");
+  const b=btn(dest.name,()=>{
+   if(!visible.includes(dest)){action="";sector="";$("filter").value="";$("search").value="";filters()}
+   pick(dest,true)
+  },"link");
+  b.dataset.dest=id;return b
+ }
+ function pairOf(label,link){
+  const item=make("div",null,"line");item.append(make("span",label,"dim"),link);return item
+ }
+ const status=block();
+ const cycle=make("div",null,"row week spread");
+ for(const shift of [-1,1]){
+   const target=week?week.start+7*shift:Math.floor((day-1)/7)*7;
+   const b=btn(shift<0?"←":"→",()=>setDay(target));
+   b.title=shift<0?"Предыдущая неделя":"Следующая неделя";b.setAttribute("aria-label",b.title);
+   b.disabled=target<0||target>data.days||(!week&&shift>0);
+   if(shift>0)cycle.append(make("strong",week?"Неделя "+(week.start/7+1)+" · дни "+week.start+"–"+(week.end-1):"Кампания завершена"));
+   cycle.append(b)
+ }
+ status.append(cycle,pairOf("Контроль в модели",power(r.power)));
+ line(status,"Powerplay на старте",s.power||neutral);
+ if(week)status.append(make("small",week.end<=data.days?"Итог на день "+week.end+". До него действуют заявки.":"Запись заканчивается до итогов недели."));
+ if(week){
+  const jumps=make("div",null,"row shortcuts");
+  for(const [id,label] of [["claims","Заявки · "+r.claims.length],["pacts","Союзы · "+week.pacts.length],["portfolio","Бюджет и силы"]]){
+   jumps.append(btn(label,()=>jumpTo(id)))
+  }
+  status.append(jumps)
+  const calls=week.goals.filter(g=>g.order?.id);
+  if(calls.length){
+   const group=make("div",null,"row shortcuts");
+   group.append(make("span","Цели недели","tag"));
+   for(const g of calls){
+    const link=system(g.system);
+    link.addEventListener("click",()=>jumpTo("report-"+g.order.id));
+    group.append(link)
+   }
+   status.append(group,make("small","Прогон без поставок. Выберите систему, чтобы прочитать выпуск GalNet."))
+  }
+ }
+ if(r.outcomes.length||r.cuts.length){
+  const history=block("Итоги закрытых недель"),all=make("details");
+  const events=[...r.outcomes,...r.cuts.map(day=>({day,cut:true}))].sort((a,b)=>b.day-a.day);
+  all.append(make("summary","Ранее · "+(events.length-1)));
+  events.forEach((e,i)=>{
+    const row=make("div",null,"entry outcome");row.dataset.day=e.day;
+    row.append(at(e.day),make("div",e.cut?"Срыв снабжения":(e.from||neutral)+" → "+(e.to||neutral),"gold"));
+    if(e.reason)row.append(make("small",e.reason));
+    (i?all:history).append(row)
+  });
+  if(events.length>1)history.append(all)
+ }
+ if(!week)return;
+ const orders=block((r.mark==="contested"?"Спор за систему":"Заявки в системе")+" · "+r.claims.length);
+ orders.id="claims";
+ if(!r.claims.length)orders.append(make("small","Штабы не направили сюда сил на этой неделе."));
+ for(const c of r.claims){
+  const item=make("div",null,"stack claim "+c.kind),title=make("div",null,"line");
+  const kind=make("span",actions[c.kind],"label");kind.prepend(ring(c.kind));
+  title.append(kind,power(c.power));item.append(title);
+  if(c.reason)item.append(make("div",c.reason,"reason"));
+  if(c.executor)line(item,"Исполнитель",c.executor);
+  if(c.partner)item.append(pairOf("Союзник",power(c.partner)));
+  if(c.target&&c.target!==c.power)item.append(pairOf("Противник",power(c.target)));
+  item.append(make("small","Сила "+fmt(Math.round(c.effort*10)/10)+" · расход "+fmt(c.cost)+" · ожидаемая выгода "+fmt(c.gain)));
+  orders.append(item)
+ }
+ const plans=week.goals.filter(g=>g.system===s.id),battles=week.wars.filter(w=>w.system===s.id);
+ if(plans.length||battles.length){
+  const proposed=block(plans.some(g=>g.order)?"Снабжение и решения штаба":"Предложения штаба");
+  proposed.append(make("small",plans.some(g=>g.order)?"Симуляция. Новые войны по заявкам штаба не подтверждены.":"Планы на неделю. Принятие цели и начало войны не подтверждены."));
+  const types={supply:"Снабжение",convoy:"Конвой",evacuation:"Эвакуация"};
+  for(const g of plans){
+   const row=make("div",null,"plan");row.append(power(g.power),make("div",[types[g.kind],g.executor].filter(Boolean).join(" · ")));proposed.append(row)
+   if(!g.order)continue;
+   const o=g.order;
+   if(!o.id){
+    const reasons={"capacity":"достигнут лимит заказов","no-owned-port":"нет своего порта","no-eligible-board-or-pad":"нет подходящего порта с доской заданий","no-import":"нет спроса на нужный груз","no-quoted-route":"нет подтверждённого маршрута","no-active-war":"нет подтверждения боёв","no-backed-mandate":"нет оплаченного поручения","already-requested":"груз уже заказан","no-actor":"исполнитель недоступен"};
+    row.append(make("small","Заявка отклонена. Причина — "+(reasons[o.reason]||"не выполнены условия поставки")+"."));continue
+   }
+   const posts=o.articles.filter(p=>p.day<=day);
+   const latest=posts.at(-1);
+   if(!latest)continue;
+   const report=make("div",null,"stack");
+   report.dataset.order=o.id;
+   report.id="report-"+o.id;
+   report.append(make("div","GalNet · день "+latest.day+" · "+(posts.length===1?"Идёт сбор":"Сбор закрыт"),"tag"),
+    make("strong",translation?latest.titleEn:latest.title));
+   for(const p of (translation?latest.textEn:latest.text).split("\n\n"))report.append(make("div",p));
+   if(posts.length>1)report.append(at(posts[0].day));
+   row.append(report)
+  }
+  for(const w of battles)proposed.append(make("div","Возможный конфликт · "+w.a+" — "+w.b,"plan"))
+ }
+ const chosen=$("filter").value;
+ const name=chosen&&chosen!==neutral?chosen:r.claims[0]?.power||r.power||week.claims[0]?.power||powers[0]?.name;
+ const agent=powers.find(p=>p.name===name),budget=week.budgets.find(b=>b.power===name);
+ // A bloc directive is political intent. It does not grant system or local faction control.
+ for(const d of week.directives||[]){
+  if(!agent||d.bloc!==agent.bloc)continue;
+  const guide=make("div",null,"stack directive");
+  guide.style.setProperty("--dot",colour(d.bloc));
+  const blocName={Alliance:"Альянса",Empire:"Империи",Federation:"Федерации"}[d.bloc]||d.bloc;
+  guide.append(make("strong","Курс "+blocName+" · "+fmt(d.value)+" / 100"),
+    make("small","Для "+agent.name),pairOf("Приоритет",system(d.system)),make("div",d.motive));
+  status.append(guide)
+ }
+ const pacts=block("Временные союзы · "+week.pacts.length);
+ pacts.id="pacts";
+ if(!week.pacts.length)pacts.append(make("small","На эту неделю соглашений нет."));
+ for(const p of week.pacts){
+  const card=make("div",null,"pact stack"),members=make("div",null,"row");
+  members.append(power(p.a)," + ",power(p.b));card.append(members,pairOf("Против",power(p.target)),
+    pairOf("Удар",system(p.assault)),pairOf("Подрыв",system(p.cut)),make("small","Плата "+fmt(p.fee)+" · до дня "+week.end));
+  pacts.append(card)
+ }
+ if(!agent)return;
+ const owned=sorted(systems.filter(s=>byId.get(s.id).power===name));
+ const claims=week.claims.filter(c=>c.power===name);
+ const ledger=block("Силы в секторе");
+ ledger.id="portfolio";
+ const tabs=make("div",null,"stack");
+ for(const p of powers){
+  const choice=power(p.name,true);choice.classList.add("scope");choice.classList.toggle("on",p.name===name);
+  const ownedCount=[...byId.values()].filter(v=>v.power===p.name).length;
+  choice.append(make("span"," · "+ownedCount+" сист. / "+week.claims.filter(c=>c.power===p.name).length+" заяв.","dim"));tabs.append(choice)
+ }
+ const portfolio=make("div",null,"stack portfolio");
+ const methods={order:"Порядок",relief:"Помощь населению",raiding:"Рейды",mandate:"Мандат",trade:"Торговля",research:"Исследования",autonomy:"Автономия"};
+ portfolio.append(make("h3",name),make("small",[agent.bloc,methods[agent.method]||agent.method].filter(Boolean).join(" · ")));
+ if(budget){
+  const metrics=make("div",null,"budget");
+  for(const [title,n] of [["На старте",budget.opening],["Расход",budget.spent],["Резерв",budget.reserve]]){
+   const item=make("div");item.append(make("small",title),make("b",fmt(n)));metrics.append(item)
+  }
+  portfolio.append(metrics,make("small","Казна "+fmt(budget.treasury)+" + доход "+fmt(budget.income)+". Платежи союзников учтены. Все суммы в единицах кампании."))
+ }
+ portfolio.append(make("strong","Заявки по системам · "+claims.length));
+ for(const c of claims)portfolio.append(pairOf(actions[c.kind]+" · "+fmt(c.cost),system(c.system)));
+ const holdings=make("details",null,"holdings");holdings.append(make("summary","Под контролем · "+owned.length));
+ for(const v of owned)holdings.append(system(v.id));
+ portfolio.append(holdings);ledger.append(portfolio,tabs)
+}
+function details(){
+ const s=focus,r=byId.get(s.id),head=$("head"),panel=$("detail");head.replaceChildren();panel.replaceChildren();
+ head.append(make("div","Участок "+grid(s)+"   /   "+hypot(s,origin).toFixed(2)+" св. г. от "+origin.name,"tag"),make("h2",s.name),make("div",r.controller?"Фракция · "+r.controller:"Власть не указана","gold"));
+ const address=make("div",[s.x,s.y,s.z].map(v=>v.toFixed(2)).join("   ·   ")+"    /    "+s.id,"sub mono");head.append(address);
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab==tab));
+ function block(title=""){const n=make("div",null,"block stack");if(title)n.append(make("div",title,"tag"));panel.append(n);return n}
+ function line(node,k,v){const x=make("div",null,"line");x.append(make("span",k,"dim"),make("span",v||"—"));node.append(x)}
+ function fact(name){return btn(name,()=>{mode.value="faction";$("search").value="";sector="";filters();$("filter").value=name;filters();draw()}, "link")}
+ function at(n){return btn("День "+n,()=>setDay(n),"jump")}
+ function warRow(w){const row=make("div",null,"stack");row.append(make("div",w[4]+"  ·  "+w[6]+" — "+w[7]+"  ·  "+w[5],"hot"));return row}
+ function article(container,a){const n=make("div",null,"block");n.append(at(a[0]),make("article",a[4+translation]));container.append(n)}
+ const news=data.news.filter(a=>a[1]==s.id&&a[0]<=day).reverse();
+ if(tab==="hq"){
+   headquarters(r,block,line,at)
+ }else if(tab==="info"){
+   if(r.active.length){const wars=block("Активные конфликты · дни побед");for(const w of r.active)wars.append(warRow(w))}
+   const polity=block("Политика");
+   line(polity,"Сверхдержава",r.bloc);line(polity,"Powerplay · старт",s.power||"Без контроля");
+   if(weeks.length)polity.append(btn("Кампании · "+(r.power||neutral)+" →",()=>openTab("hq"),"link"));
+   if(s.power)line(polity,"Статус на старте",s.powerStatus);
+   if(s.powers?.length)line(polity,"Силы в каталоге",s.powers.join(" · "));
+   line(polity,"Население на старте",fmt(s.population));line(polity,"Экономика",s.economy);
+   const hosts=block("Местные фракции · "+r.factions.size);
+   const tally=new Map();for(const name of r.owners.values())tally.set(name,(tally.get(name)||0)+1);
+   for(const f of [...r.factions.values()].sort((a,b)=>Number(b.name==r.controller)-Number(a.name==r.controller)||(tally.get(b.name)||0)-(tally.get(a.name)||0))){
+    const bar=make("div",null,"line");bar.append(fact(f.name),make("span",tally.get(f.name)||"0","mono"));
+    hosts.append(bar,make("small",(f.allegiance||"—")+" · "+(f.government||"—")+(f.name==r.controller?" · контроль":"")));
+   }
+   const outside=[...tally.keys()].filter(k=>!r.factions.has(k));if(outside.length)hosts.append(make("small","Объекты вне списка активных фракций · "+outside.reduce((a,k)=>a+tally.get(k),0)));
+   const here=block();here.append(btn(s.bodies.length+" тел · "+s.markets.length+" объектов →",()=>openTab("bodies")));
+   if(news.length){const t=block("Последняя сводка");article(t,news[0])}
+ }else if(tab==="bodies"){
+   const known=new Map(s.bodies.map(b=>[String(b.id),[]])),other=[];
+   const order=(a,b)=>(a.distanceLs??1e12)-(b.distanceLs??1e12);
+   for(const m of s.markets)(known.get(String(m.bodyId))||other).push(m);
+   const title=block(s.bodies.length+" небесных тел · "+s.markets.length+" объектов");
+   title.append(make("small","Носители исключены. Откройте объект, чтобы увидеть владельца и переходы между фракциями."));
+   let match;
+   function object(m,n){
+    const owner=r.owners.get(m.id),v=make("details"),sm=make("summary",m.name||"Объект "+m.id);v.append(sm);
+    line(v,"Тип",m.type||"Тип не указан");line(v,"Экономика",m.economy);
+    line(v,"Рынок",m.id);line(v,"От звезды",m.distanceLs==null?"—":fmt(m.distanceLs)+" св. с.");
+    v.append(make("span","Владелец · ","dim"),fact(owner||"Не указан"));
+    for(const d of data.deltas)if(d.system==s.id&&d.day<=day)for(const t of d.transfers)if(t.market==m.id){
+       const move=make("div");move.append(at(d.day),make("span","  "+t.from+" → "+t.to));v.append(move)}
+    n.append(v);
+    const q=$("search").value.trim().toLowerCase();if(q&&m.name.toLowerCase().includes(q)){n.open=true;v.open=true;match??=v}
+   }
+   function body(name,b,items){
+    const n=make("details"),summary=make("summary",name+"  ·  "+items.length);n.append(summary);
+    if(b){n.append(make("small",[b.type,b.class,b.landable?"Посадка":null,b.distanceLs==null?null:fmt(b.distanceLs)+" св. с."].filter(Boolean).join(" · ")));
+        const q=$("search").value.trim().toLowerCase();if(q&&name.toLowerCase().includes(q))n.open=true}
+    for(const m of items.sort(order))object(m,n);panel.append(n)
+   }
+   for(const b of [...s.bodies].sort(order))body(b.name||"Тело "+b.id,b,known.get(String(b.id)));
+   if(other.length)body("Без подтверждённой привязки",null,other);
+   if(match)panel.scrollTop=match.offsetTop-panel.offsetTop-42;
+ }else if(tab==="history"){
+   block("Архив переходов").append(make("small","Вся запись до дня "+data.days+". Нажмите дату для перехода. Сейчас день "+day+"."));
+   const ms=new Map(s.markets.map(m=>[m.id,m.name]));
+   const changes=data.deltas.filter(d=>d.system===s.id).map(d=>[d.day,[
+      ...(d.beforeController!==d.controller?["Власть · "+d.beforeController+" → "+d.controller]:[]),
+      ...d.transfers.map(t=>(ms.get(t.market)||t.market)+" · "+t.from+" → "+t.to),
+      ...d.arrivals.map(f=>"+ "+f.name),...d.departures.map(f=>"− "+f)
+   ]]);
+   for(const w of data.wars)if(w[1]===s.id&&w[3]!=="progress")changes.push([w[0],[(w[3]==="end"?"Завершение ":"Начало ")+(w[8]==="civilwar"?"гражданской войны":"войны")+" · "+w[4]+" "+w[6]+" — "+w[7]+" "+w[5]]]);
+   if(!changes.length)panel.append(make("p","Переходов нет.","blank"));
+   for(const [t,lines] of changes.sort((a,b)=>b[0]-a[0])){const n=block();n.append(at(t));if(t>day)n.classList.add("dim");for(const text of lines)n.append(make("div",text))}
+ }else{
+   const all=block("Лента на день "+day);
+   const local=btn("Система · "+news.length,()=>show(news)),total=btn("Весь сектор",()=>show(data.news.filter(a=>a[0]<=day).reverse()));
+   const controls=make("div",null,"row");controls.append(local,total);all.append(controls);
+   const feed=make("div");panel.append(feed);
+   function show(items,thread=false){
+     feed.replaceChildren();local.classList.toggle("on",items===news);total.classList.toggle("on",items!==news);
+     if(!items.length)feed.append(make("p","До выбранного дня сводок нет.","blank"));
+     if(thread)feed.append(make("p","Один конфликт · от начала до выбранного дня","tag block"));
+     let cursor=0;
+     function more(){
+      const end=Math.min(cursor+24,items.length);
+      for(;cursor<end;cursor++){const a=items[cursor],holder=make("div");
+      if(items!==news)holder.append(btn(index.get(a[1]).name,()=>pick(index.get(a[1]),true),"link"));
+      article(holder,a);
+      if(!thread)holder.append(btn("Вся цепочка →",()=>{show(data.news.filter(x=>x[2]===a[2]&&x[0]<=day),true);panel.scrollTop=0},"link"));
+      feed.append(holder)}
+      if(cursor<items.length){let b=btn("Ещё сводки",()=>{b.remove();more()});feed.append(b)}
+     } more()
+   }
+   show(news)
+ }
+}
+function openTab(name){
+ tab=name;$("detail").scrollTop=0;
+ if(tab==="hq"&&!campaign()){mode.value="campaign";$("filter").value="";action="";filters();draw()}
+ details()
+}
+function pick(s,center=false){
+ focus=s;if(center){const [x,y]=pair(s);dx=-x*base*scale;dy=-y*base*scale}
+ $("detail").scrollTop=0;list();details();draw()
+}
+function refreshFilter(){
+ filters();if(visible.length&&!visible.includes(focus))focus=visible[0];
+ const needle=$("search").value.trim().toLowerCase();
+ if(needle.length>=3&&visible.length&&focus.markets.some(m=>m.name.toLowerCase().includes(needle)))tab="bodies";
+ if(visible.length)zoomRegion();details();list();draw()
+}
+function zoomRegion(){
+ const pts=visible.map(pair);if(!pts.length)return;
+ const range=i=>[Math.min(...pts.map(p=>p[i])),Math.max(...pts.map(p=>p[i]))];
+ const [x0,x1]=range(0),[y0,y1]=range(1);
+ scale=Math.max(1,Math.min(5,(w-100)/Math.max(1,x1-x0)/base,(h-180)/Math.max(1,y1-y0)/base));
+ dx=-(x0+x1)*base*scale/2;dy=-(y0+y1)*base*scale/2
+}
+function resize(){
+ const dpr=Math.min(2,devicePixelRatio||1),previousBase=base;
+ w=canvas.clientWidth;h=canvas.clientHeight;canvas.width=w*dpr;canvas.height=h*dpr;
+ ctx.setTransform(dpr,0,0,dpr,0,0);base=Math.max(1,Math.min(w-86,h-174)/(radius*2));
+ dx*=base/previousBase;dy*=base/previousBase;draw()
+}
+function draw(){
+ const g=ctx,k=base*scale,cx=w/2+dx,cy=h/2+dy-5;
+ g.clearRect(0,0,w,h);
+ let rnd=17;function rand(){rnd=(Math.imul(rnd,1664525)+1013904223)>>>0;return rnd/4294967296}
+ for(let i=0;i<540;i++){g.fillStyle="rgba(162,200,225,"+(.06+rand()*.29)+")";g.fillRect(rand()*w,rand()*h,1.3,1.3)}
+ g.lineWidth=1;g.font="11px Consolas, monospace";
+ for(let i=-2;i<=2;i++){
+  g.strokeStyle="#36516785";g.setLineDash([4,5]);g.beginPath();g.moveTo(cx+i*k*radius/2,cy-radius*k);g.lineTo(cx+i*k*radius/2,cy+radius*k);g.moveTo(cx-radius*k,cy+i*k*radius/2);g.lineTo(cx+radius*k,cy+i*k*radius/2);g.stroke();
+ }
+ g.setLineDash([]);
+ for(let i=0;i<16;i++){
+   const left=cx+(i%4-2)*radius*k/2,top=cy+(Math.floor(i/4)-2)*radius*k/2,id="ABCD"[i%4]+(1+Math.floor(i/4));
+   if(id===sector){g.fillStyle="#61e0de13";g.fillRect(left,top,radius*k/2,radius*k/2)}
+   g.fillStyle="#7799b98f";g.fillText(id,left+6,top+16)
+ }
+ const visibleSet=new Set(visible);
+ points=systems.map(s=>{const p=pair(s);return {x:cx+k*p[0],y:cy+k*p[1],s,r:byId.get(s.id),lit:visibleSet.has(s)}});
+ // Voronoi cells are hit areas in the chosen projection only.
+ for(const p of points){
+    let poly=[[0,0],[w,0],[w,h],[0,h]];
+    for(const q of points){
+      if(p===q||!poly.length)continue;
+      const a=q.x-p.x,b=q.y-p.y,c=(p.x+q.x)*a/2+(p.y+q.y)*b/2;
+      const out=[];let u=poly[poly.length-1],v=u[0]*a+u[1]*b-c;
+      for(const x of poly){
+        const d=x[0]*a+x[1]*b-c;
+        if((v<=0)!=(d<=0)){const z=v/(v-d);out.push([u[0]+z*(x[0]-u[0]),u[1]+z*(x[1]-u[1])])}
+        if(d<=0)out.push(x);u=x;v=d
+      }poly=out;
+    }
+    if(!poly.length)continue;
+    g.beginPath();for(const xy of poly)g.lineTo(...xy);g.closePath();g.fillStyle=col(p.r);g.globalAlpha=p.s===focus?.23:p.lit?.073:.012;g.fill();g.globalAlpha=1;g.strokeStyle=p.s===focus?"#b1eaf1aa":"#a7cde115";g.stroke()
+ }
+ const used=[];const labels=[];const circle=(p,r)=>{g.beginPath();g.arc(p.x,p.y,r,0,Math.PI*2)};
+ for(const p of [...points].sort((a,b)=>Number(b.s===focus)-Number(a.s===focus)||Number(b.lit)-Number(a.lit)||b.s.population-a.s.population)){
+   const selected=p.s===focus;
+   g.globalAlpha=p.lit||selected?1:.15;
+   const size=selected?6:Math.min(5,1.8+Math.log10(1+p.s.population)*.35);
+   if(campaign()&&p.r.mark){
+    if(p.r.mark==="contested"){
+     g.shadowBlur=9;g.shadowColor=tones.contested;g.strokeStyle=tones.contested;g.lineWidth=1.2;
+     circle(p,size+6);g.stroke();g.shadowBlur=0
+    }
+    const kinds=[...new Set(p.r.claims.map(c=>c.kind))],arc=2*Math.PI/kinds.length;
+    g.lineWidth=1.9;
+    kinds.forEach((kind,i)=>{
+      g.strokeStyle=tones[kind];if(kind==="undermine")g.setLineDash([3,2]);
+      g.beginPath();g.arc(p.x,p.y,size+3.2,i*arc,(i+1)*arc);g.stroke();g.setLineDash([])
+    });
+    g.lineWidth=1
+   }else if(!campaign()&&p.r.active.length){circle(p,size+4);g.strokeStyle="#ff746b";g.lineWidth=1.6;g.stroke();g.lineWidth=1}
+   if(selected){circle(p,campaign()?16:14);g.strokeStyle="white";g.stroke()}
+   circle(p,size);g.fillStyle=col(p.r);g.shadowBlur=selected?20:7;g.shadowColor=g.fillStyle;g.fill();g.shadowBlur=0;
+   if(p.lit||selected){
+     g.font=selected?"600 14px Segoe UI":"12px Segoe UI";
+     const len=g.measureText(p.s.name).width;
+     if(scale<=1.5&&used.length>=(w<500?10:23))continue;
+     const spots=[[p.x+13,p.y-6],[p.x-len-13,p.y-6],[p.x-len/2,p.y+24],[p.x-len/2,p.y-16]];
+     for(const [x,y] of spots){
+       if(x<3||x+len>w-4||y<67||y>h-66||used.some(t=>Math.abs(t.y-y)<17&&x+len>t.x-6&&x<t.end+6))continue;
+       if(!selected&&points.some(q=>q!==p&&q.lit&&q.x>x-7&&q.x<x+len+7&&q.y>y-16&&q.y<y+8))continue;
+       used.push({x,y,end:x+len});labels.push({x,y,name:p.s.name,font:g.font,selected});break
+     }
+   }
+ }
+ g.globalAlpha=1;
+ for(const t of labels.reverse()){
+   g.font=t.font;g.lineWidth=3;g.strokeStyle="#07121e";g.strokeText(t.name,t.x,t.y);g.lineWidth=1;
+   g.fillStyle=t.selected?"white":"#ccdaea";g.fillText(t.name,t.x,t.y)
+ }
+ const len=k*(scale<2?5:1);g.fillStyle="#aac3d5";g.fillRect(16,h-102,len,1);
+ g.font="11px Consolas";g.fillText((scale<2?"5":"1")+" св. г.",16,h-108)
+}
+function setDay(n){
+ $("tip").style.display="none";
+ day=Math.min(data.days,Math.max(0,Number(n)));$("time").value=day;$("day").textContent="День "+day;
+ snapshot();filters();details();draw()
+}
+function fit(){scale=1;dx=dy=0;draw()}
+function zoom(f,x=w/2,y=h/2-5){
+ const k=Math.max(1,Math.min(16,scale*f))/scale;
+ dx=(dx-(x-w/2))*k+(x-w/2);dy=(dy-(y-h/2+5))*k+(y-h/2+5);scale*=k;draw()
+}
+function nearest(e){let d=Infinity,hit;for(const p of points){if(!p.lit)continue;const t=(p.x-e.offsetX)**2+(p.y-e.offsetY)**2;if(t<d){d=t;hit=p}}return hit}
+canvas.addEventListener("pointerdown",e=>{drag={x:e.offsetX,y:e.offsetY,dx,dy};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener("pointermove",e=>{
+ const tip=$("tip");if(drag){dx=drag.dx+e.offsetX-drag.x;dy=drag.dy+e.offsetY-drag.y;tip.style.display="none";draw();return}
+ const p=nearest(e);if(!p)return;
+ tip.textContent=p.s.name+"\n"+group(p.r)+" · "+grid(p.s)+"\n"+hypot(focus,p.s).toFixed(2)+" св. г. от "+focus.name;
+ if(campaign())for(const c of p.r.claims)tip.textContent+="\n"+actions[c.kind]+" · "+c.power;
+ tip.style.display="block";tip.style.left=Math.max(6,Math.min(w-tip.offsetWidth-5,e.offsetX+14))+"px";tip.style.top=Math.max(6,Math.min(h-tip.offsetHeight-6,e.offsetY+16))+"px"
+});
+canvas.addEventListener("pointerup",e=>{if(drag&&Math.hypot(drag.x-e.offsetX,drag.y-e.offsetY)<5){const p=nearest(e);if(p)pick(p.s)}drag=null});
+canvas.addEventListener("pointercancel",()=>drag=null);
+canvas.addEventListener("pointerleave",()=>$("tip").style.display="none");
+canvas.addEventListener("wheel",e=>{e.preventDefault();zoom(e.deltaY<0?1.25:.8,e.offsetX,e.offsetY)},{passive:false});
+$("search").addEventListener("input",refreshFilter);$("filter").addEventListener("change",refreshFilter);
+$("clear").addEventListener("click",()=>{sector="";action="";$("filter").value="";$("search").value="";refreshFilter();fit()});
+mode.addEventListener("change",()=>{
+ action="";$("filter").value="";
+ if(campaign())tab="hq";else if(tab==="hq")tab="info";
+ $("detail").scrollTop=0;refreshFilter()
+});
+$("plane").addEventListener("change",()=>{sector="";fit();refreshFilter()});
+$("fit").addEventListener("click",fit);$("plus").addEventListener("click",()=>zoom(1.5));$("minus").addEventListener("click",()=>zoom(1/1.5));
+$("time").max=data.days;$("time").addEventListener("input",e=>setDay(e.target.value));
+$("prev").addEventListener("click",()=>setDay(day-1));$("next").addEventListener("click",()=>setDay(day+1));
+for(const t of [0,60,180,365,545,data.days])if(t<=data.days)$("ticks").append(btn(t,()=>setDay(t)));
+function pause(){clearInterval(clock);clock=null;$("play").textContent="▶ Пуск"}
+$("play").addEventListener("click",()=>{if(clock)return pause();if(day===data.days)setDay(0);$("play").textContent="Ⅱ Пауза";clock=setInterval(()=>{setDay(day+1);if(day===data.days)pause()},260)});
+for(const b of document.querySelectorAll("nav button"))b.addEventListener("click",()=>openTab(b.dataset.tab));
+$("lang").addEventListener("click",()=>{translation=1-translation;$("lang").textContent=translation?"EN / RU":"RU / EN";details()});
+$("sectorlabel").textContent=origin.name+" · участки";
+setDay(day);
+if(campaign()&&week?.claims.length){
+ const first=[...byId.values()].sort((a,b)=>b.claims.length-a.claims.length)[0];
+ if(first.claims.length)pick(first.src)
+}
+resize();new ResizeObserver(resize).observe(canvas);
+</script></body></html>

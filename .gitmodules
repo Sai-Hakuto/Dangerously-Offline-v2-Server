@@ -1,0 +1,3 @@
+[submodule "WorldData"]
+	path = WorldData
+	url = ../Dangerously-Offline-v2-Data.git

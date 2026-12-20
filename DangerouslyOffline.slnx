@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Client/DangerouslyOffline.Client/DangerouslyOffline.Client.csproj" />
+  <Project Path="Client/DangerouslyOffline.NativeFormat/DangerouslyOffline.NativeFormat.csproj" />
+  <Project Path="Local/DangerouslyOffline.Core/DangerouslyOffline.Core.csproj" />
+  <Project Path="Local/DangerouslyOffline.ReadBusiness/DangerouslyOffline.ReadBusiness.csproj" />
+  <Project Path="Server/DangerouslyOffline.Server/DangerouslyOffline.Server.csproj" />
+  <Project Path="Local/Tests/DangerouslyOffline.Tests/DangerouslyOffline.Tests.csproj" />
+</Solution>

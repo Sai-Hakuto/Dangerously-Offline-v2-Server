@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup Label="Projects">
+    <ProjectReference
+        Include="../../Client/DangerouslyOffline.NativeFormat/DangerouslyOffline.NativeFormat.csproj" />
+    <ProjectReference
+        Include="../../Client/DangerouslyOffline.Client/DangerouslyOffline.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Bundled data">
+
+    <EmbeddedResource Include="../../WorldData/embedded/*.json" LogicalName="DangerouslyOffline.Core.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../data/*.json;../data/*.tsv" />
+
+    <EmbeddedResource Include="Resources/i18n/*.json" LogicalName="DangerouslyOffline.Core.i18n.%(Filename)%(Extension)" />
+
+    <EmbeddedResource Include="../../WorldData/rules/war-stories.json" LogicalName="DangerouslyOffline.Core.Economy.FactionWars.war-stories.json" />
+    <EmbeddedResource Include="../../WorldData/rules/mission-gate.json" LogicalName="DangerouslyOffline.Core.mission-gate.json" />
+    <EmbeddedResource Include="../../WorldData/rules/mission-quarantine.json" LogicalName="DangerouslyOffline.Core.mission-quarantine.json" />
+  </ItemGroup>
+
+</Project>

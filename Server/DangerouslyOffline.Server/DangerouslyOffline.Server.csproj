@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+
+  <PropertyGroup Label="Server host">
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <PublishSingleFile>false</PublishSingleFile>
+  </PropertyGroup>
+
+
+  <ItemGroup Label="Projects">
+    <ProjectReference Include="../../Local/DangerouslyOffline.Core/DangerouslyOffline.Core.csproj" />
+  </ItemGroup>
+
+
+  <ItemGroup Label="Test access">
+    <InternalsVisibleTo Include="DangerouslyOffline.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <EmbeddedResource Include="Web/SectorMap.html" LogicalName="Director.SectorMap.html" />
+  </ItemGroup>
+
+</Project>
