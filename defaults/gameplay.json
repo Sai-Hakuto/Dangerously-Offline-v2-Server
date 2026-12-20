@@ -1,0 +1,55 @@
+{
+  "format": "edo-server-defaults/1",
+  "settings": {
+    "EDO_ENGINEER_ACCESS": "faithful",
+    "EDO_ENGINEER_INVITE_QTY": "3",
+    "EDO_ENGINEER_OPEN_RANK": "5",
+    "EDO_ENGINEER_PRICING": "coins",
+    "EDO_MERC_COINS_PER_PIRATE_MISSION": "3",
+    "EDO_MISSION_OPTIN": "all,ShadowBroker,OnFootSettlementRules,-OnFootHackUpload,-OnFootHackUploadOvert,-OnFootOnslaughtOffline,-CollectWing,-MiningWing,-EvacuationIllegal,-EvacuationIllegalReturn,-DeliveryFounder",
+    "EDO_SHADOW_IDENTITY": "1",
+    "EDO_ONFOOT_INFERRED": "1",
+    "EDO_COLONISATION": "1",
+    "EDO_COLONISATION_CARRIER": "1",
+    "EDO_CARRIER_CONTRACTS": "1",
+    "EDO_ZONE_FLOW_45": "1",
+    "EDO_HONK_REVEAL": "dss",
+    "EDO_SIGHTS_BEACONS": "1",
+    "EDO_UNKEYED_SURFACE": "remap",
+    "EDO_UNKEYED_STATIONS": "planet",
+    "EDO_SYSTEM_KEYS_PACK_TRUSTED": "1",
+    "EDO_LOCKED_MODULES": "mk2,variants",
+    "EDO_TW_WORLD": "1",
+    "EDO_TW_HUNTING": "1",
+    "EDO_FACTION_WARS": "1"
+  },
+  "online": {
+    "carrierSupport": {
+      "enabled": true
+    },
+    "economy": {
+      "colonyLevels": true,
+      "colonyPiracy": true,
+      "stateMarketEffects": true,
+      "liveStates": true,
+      "liveBoard": true,
+      "liveImpact": true,
+      "passengerRoutes": true,
+      "passengerLongRange": true
+    },
+    "missions": {
+      "logic": "diversity",
+      "premiums": true,
+      "scanDefenders": true
+    },
+    "director": {
+      "enabled": true,
+      "markets": true,
+      "states": true,
+      "news": true,
+      "devCommands": false,
+      "realised": true,
+      "missions": true
+    }
+  }
+}

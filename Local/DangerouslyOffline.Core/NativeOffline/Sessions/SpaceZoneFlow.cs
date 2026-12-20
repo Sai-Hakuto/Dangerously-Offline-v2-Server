@@ -4,13 +4,15 @@ using DangerouslyOffline.NativeFormat.Replication;
 
 namespace DangerouslyOffline.Core;
 
-/// <summary>TEST policy for the two-sided space conflict. No independent reward or BGS write here.</summary>
+/// <summary>4.5 policy for the two-sided space conflict. No independent reward or BGS write here.</summary>
 internal static class SpaceZoneFlow
 {
     internal const string Low="Warzone_PointRace_Low_01",Medium="Warzone_PointRace_Med_01",High="Warzone_PointRace_High_01";
     private const string Objective="$LUASC_Scenario_Warzone_PointRace_PrimaryObjective_Intro;";
     internal const int LowGoal=1000,MediumGoal=1500,HighGoal=2000;
-    internal static readonly bool Enabled=Environment.GetEnvironmentVariable("EDO_ZONE_FLOW_45")=="1";
+    internal const string Variable="EDO_ZONE_FLOW_45";
+    internal static bool EnabledFromValue(string? value)=>value=="1";
+    internal static readonly bool Enabled=EnabledFromValue(Environment.GetEnvironmentVariable(Variable));
 
     private static bool Primary(ScenarioEventTemplate e)=>e.Kind==15&&e.Objects.Count==2
         &&e.Objects.All(o=>o.Name==Objective&&o.ByteA==4&&o.ByteB==1&&o.ByteC==6)

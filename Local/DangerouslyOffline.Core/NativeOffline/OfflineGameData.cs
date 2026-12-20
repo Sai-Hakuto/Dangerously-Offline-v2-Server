@@ -388,7 +388,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
     private readonly NativeCarrierRouteService carrierRoutes;
     /// <summary>POLICY mod: the owned carrier's delivery orders (CARRIER-ORDERS.md): the service the chat and the terminal share.</summary>
     private readonly NativeCarrierOrderService carrierOrders;
-    /// <summary>Shipyard contracts (CARRIER-CONTRACTS.md; EDO_CARRIER_CONTRACTS, TEST server only).</summary>
+    /// <summary>Shipyard contracts (CARRIER-CONTRACTS.md; EDO_CARRIER_CONTRACTS).</summary>
     private readonly NativeCarrierContractService carrierContracts;
     /// <summary>Test seam: the shipyard contract service (tests switch it on).</summary>
     internal NativeCarrierContractService CarrierContracts=>carrierContracts;
@@ -836,8 +836,8 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             id => NativeStoreServices.FindCosmetic45(lawAndDisorderReferences.Read, store2.CosmeticSkus, store2.Sells, library.Read, id));
         // Shipyard contracts (CARRIER-CONTRACTS.md): the catalogue reads the same price list, module catalogue and unlocks, plus the staged broker list.
         carrierContracts = new(shipyard, () => NativeTechBrokerServices.EveryUnlockedModule(BrokerReference)) { Enabled = NativeCarrierContractService.EnabledFromEnvironment() };
-        if (carrierContracts.Enabled) OfflineDiagnostics.Current?.Write("warning", "business.carrier", "carrier.contracts.on",
-            "Shipyard contracts are on (EDO_CARRIER_CONTRACTS, TEST server only): the terminal orders ships and modules for the owned carriers.");
+        if (carrierContracts.Enabled) OfflineDiagnostics.Current?.Write("info", "business.carrier", "carrier.contracts.on",
+            "Shipyard contracts are on (EDO_CARRIER_CONTRACTS). The terminal can order ships and modules for owned carriers.");
         // Remote-workshop crafts check the docked market's Workshop service in the same view the starsystem document serves (carriers included).
         engineering = NativeEngineeringServices.FromEnvironment(UnixNow, (system, market) =>
         {

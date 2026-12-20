@@ -1,6 +1,6 @@
 # Local data
 
-The `WorldData` submodule pins the rule tables for this revision. Its [inventory](WorldData/catalog/runtime.json) lists the external resources the server expects.
+The `WorldData` submodule pins the rule tables for this revision. Its [inventory](WorldData/catalog/runtime.json) lists the external resources the server expects. The [gameplay preset](defaults/gameplay.json) contains the settings used for a fresh Windows installation. It leaves diagnostic shortcuts off.
 
 For a gameplay build, place the matching local JSON and TSV files in `Local/data/` before building. Check them against the [local input list](WorldData/catalog/local.json) with Python 3.11 or later.
 

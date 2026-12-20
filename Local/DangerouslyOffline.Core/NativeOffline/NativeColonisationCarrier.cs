@@ -4,7 +4,7 @@ using DangerouslyOffline.Core.Economy;
 namespace DangerouslyOffline.Core;
 
 /// <summary>
-/// Carrier colonisation contact (owner request 2026-11-28, TEST switch <see cref="CarrierVariable"/>, default off; needs <see cref="OptInVariable"/>):
+/// Carrier colonisation contact (<see cref="CarrierVariable"/>, opt-in on a bare server, enabled by the Windows alpha; needs <see cref="OptInVariable"/>):
 /// the commander's own fleet carrier (personal or squadron, the ones in <see cref="NativeFleetCarrierLedger.Owned"/>) offers the System Colonisation
 /// contact, so a claim can be bought anywhere the carrier is parked.
 /// <para>EVIDENCE (client 334925, static): the starsystem services parser (EliteDangerous64.exe 0x1BF6320) maps "registeringcolonisation" to service
@@ -24,7 +24,8 @@ internal sealed partial class NativeColonisationServices
     internal const string CarrierVariable="EDO_COLONISATION_CARRIER";
     /// <summary>The owned carrier offers the colonisation contact and accepts claims (<see cref="CarrierVariable"/>; effective only with <see cref="Enabled"/>).</summary>
     internal bool CarrierContact{get;init;}
-    internal static bool CarrierFromEnvironment()=>Environment.GetEnvironmentVariable(CarrierVariable)?.Trim().ToLowerInvariant() is "1" or "on" or "true";
+    internal static bool CarrierFromValue(string? value)=>value?.Trim().ToLowerInvariant() is "1" or "on" or "true";
+    internal static bool CarrierFromEnvironment()=>CarrierFromValue(Environment.GetEnvironmentVariable(CarrierVariable));
     /// <summary>Whether owned carriers serve the contact: the opt-in and the carrier switch both on.</summary>
     internal bool CarrierContactServed=>Enabled&&CarrierContact;
 

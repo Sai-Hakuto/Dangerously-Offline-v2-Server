@@ -1,9 +1,9 @@
 namespace DangerouslyOffline.Core;
 
 /// <summary>
-/// The shipyard contracts of this host (CARRIER-CONTRACTS.md): the TEST-only switch, the shipyard catalogue (prices, module catalogue, unlocks) and the staged
+/// The shipyard contracts of this host (CARRIER-CONTRACTS.md): the server switch, the shipyard catalogue (prices, module catalogue, unlocks) and the staged
 /// technology broker list the contract catalogue is built from. Off (the default): the terminal's contract endpoints answer 404 and no contract can be
-/// ordered; a contract already ordered on a TEST host is still charged, delivered and sold, so nothing a commander paid for is stranded.
+/// ordered; an existing contract is still charged, delivered and sold, so nothing a commander paid for is stranded.
 /// </summary>
 internal sealed class NativeCarrierContractService(ShipyardCatalogue shop,Func<IReadOnlyCollection<string>> brokerSymbols)
 {
