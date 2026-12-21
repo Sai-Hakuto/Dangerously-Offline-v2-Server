@@ -67,6 +67,9 @@ internal sealed class NativeThargoidWar
         internal NativeThargoidStationState? StationDefault{get;init;}
         /// <summary>True for an entry of the war escalation (section 15), false for the file's own.</summary>
         internal bool Escalated{get;init;}
+        /// <summary>Actual campaign timing and credited effort. A static war entry has neither.</summary>
+        internal long? StageDue{get;init;}
+        internal double? Progress{get;init;}
     }
 
     /// <summary>The effective war list: the file's systems, then the escalation's fronts the file does not name (section 15.6). Swapped whole
@@ -95,6 +98,8 @@ internal sealed class NativeThargoidWar
     internal IReadOnlyList<WarSystem> FileSystems{get;}
     /// <summary>True for the escalatable copy <see cref="Escalatable"/> (EDO_TW_ESCALATION on); the file's own instance is never changed.</summary>
     internal bool Escalating{get;private init;}
+    /// <summary>The built-in multi-region campaign owns the opening attack instead of pinning it to the file.</summary>
+    internal bool Campaign{get;private init;}
     /// <summary>Moves with every <see cref="SetEscalated"/> (a reader's cache key).</summary>
     internal long Revision=>ReadListing().Revision;
     /// <summary>The "here:" test form: the phase of the current system and the station state of every station (null: the phase default).</summary>
@@ -127,8 +132,8 @@ internal sealed class NativeThargoidWar
 
     // ---------------------------------------------------------------- the escalation (docs/TW-WAR-BOARDS-SPEC.md section 15)
     /// <summary>A fresh copy of this war list that the escalation may extend (<see cref="SetEscalated"/>); this instance stays as it is.</summary>
-    internal NativeThargoidWar Escalatable()=>new(FileSystems,Here,RewardScale,MassacreRadiusLy)
-        {NeighbourRadiusLy=NeighbourRadiusLy,BoardTabs=BoardTabs,FileWritten=FileWritten,Escalating=true};
+    internal NativeThargoidWar Escalatable(bool campaign=false)=>new(campaign?[]:FileSystems,Here,RewardScale,MassacreRadiusLy)
+        {NeighbourRadiusLy=NeighbourRadiusLy,BoardTabs=BoardTabs,FileWritten=FileWritten,Escalating=true,Campaign=campaign};
     /// <summary>Replaces the escalation's entries: the effective list is the file's systems, then every front the file does not name.</summary>
     internal void SetEscalated(IReadOnlyList<WarSystem> fronts)
     {

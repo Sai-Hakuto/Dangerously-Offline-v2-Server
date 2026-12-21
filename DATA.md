@@ -9,6 +9,8 @@ python WorldData/tools/verify.py local Local/data
 dotnet build -c Release
 ```
 
-The [Data release](https://github.com/Sai-Hakuto/Dangerously-Offline-v2-Data/releases/tag/v4.5.0.2-alpha.1) includes the base resources and the economy and galaxy archives. Use a new workspace for this alpha. Build the native business module and the server from the same revision.
+Get the [Patch 1 base resources](https://github.com/Sai-Hakuto/Dangerously-Offline-v2-Data/releases/tag/edo-web-40456047) and the original [economy and galaxy archives](https://github.com/Sai-Hakuto/Dangerously-Offline-v2-Data/releases/tag/v4.5.0.2-alpha.1). Build the native business module and the server from the same revision.
+
+The default campaign opens with an invasion in Deciat, an alert in Asterope and non-human signals in Coalsack Sector VU-O b6-6. Keep the original Deciat scenario file for campaign mode. Upgrades preserve custom scenarios and explicit escalation settings.
 
 This is an independent project. The project licence covers original code and tables. Game content belongs to its respective owners. The server references item identifiers from [EDCD FDevIDs](https://github.com/EDCD/FDevIDs). Tests use xUnit and the .NET test SDK.

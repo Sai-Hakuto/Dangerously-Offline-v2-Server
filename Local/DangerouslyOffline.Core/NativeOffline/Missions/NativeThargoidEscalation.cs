@@ -178,10 +178,19 @@ internal static class NativeEscalationMachine
     /// <param name="candidates">The seeding candidates, or null while they cannot be known yet (nothing is seeded; the next call retries).</param>
     /// <param name="staticNamed">True for a system the static war file names (id64, name).</param>
     internal static Result Advance(NativeEscalationState state,long now,NativeEscalationPolicy policy,Func<IReadOnlyList<NativeEscalationCandidate>?> candidates,
-        Func<ulong,string,bool> staticNamed)
+        Func<ulong,string,bool> staticNamed,bool campaign=false)
     {
         var changes=new List<NativeEscalationChange>();long paused=0;var none=false;
         if(now<=0||now<state.LastSeen)return new(changes,0,false);
+        if(campaign&&NativeThargoidCampaign.Fresh(state))
+        {
+            foreach(var front in NativeThargoidCampaign.Opening(now,policy))
+            {
+                state.Fronts.Add(front);
+                changes.Add(new(front.System,front.Address,NativeEscalationStage.Calm,front.Stage,"seed",0,now));
+            }
+            state.NextSeedAt=checked(now+policy.SeedEveryDays*policy.DaySeconds);
+        }
         var horizon=checked(policy.HorizonDays*policy.DaySeconds);
         if(state.LastSeen>0&&now-state.LastSeen>horizon)
         {
@@ -205,6 +214,7 @@ internal static class NativeEscalationMachine
         if(state.Fronts.Count<policy.MaximumFronts&&now>=state.NextSeedAt&&candidates() is {} list)
         {
             var eligible=list.Where(candidate=>candidate.Address!=0&&candidate.Name.Length>0&&!staticNamed(candidate.Address,candidate.Name)
+                    &&(!campaign||NativeThargoidCampaign.Available(candidate,state,policy.SeedRadiusLy))
                     &&!state.Fronts.Any(front=>Same(front.Address,candidate.Address))
                     &&!state.Retired.Any(retired=>Same(retired.Address,candidate.Address)&&retired.Until>now))
                 .GroupBy(candidate=>candidate.Address&FactionIdentity.SystemMask).Select(group=>group.First())
@@ -440,7 +450,8 @@ internal sealed class NativeThargoidEscalation
         invalid=false;
         var text=(value??"").Trim();
         if(text.Length==0||text is "0"||text.Equals("off",StringComparison.OrdinalIgnoreCase)||text.Equals("false",StringComparison.OrdinalIgnoreCase))return null;
-        if(text=="1"||text.Equals("on",StringComparison.OrdinalIgnoreCase)||text.Equals("true",StringComparison.OrdinalIgnoreCase))return [];
+        if(text=="1"||text.Equals("on",StringComparison.OrdinalIgnoreCase)||text.Equals("true",StringComparison.OrdinalIgnoreCase)
+            ||text.Equals(NativeThargoidCampaign.Setting,StringComparison.OrdinalIgnoreCase))return [];
         var names=text.Split([',',';'],StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries);
         if(names.Length is 0 or >MaximumSeeds||!names.All(NativeEscalationFile.ValidName)||names.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=names.Length)
         {invalid=true;return null;}
@@ -454,16 +465,23 @@ internal sealed class NativeThargoidEscalation
     {
         var seeds=ParseSeeds(value,out var invalid);
         if(invalid)OfflineDiagnostics.Current?.Write("warning","missions","tw.escalation.invalid",
-            "EDO_TW_ESCALATION accepts 1 or up to 8 distinct system names separated by , or ;. The escalation stays off.");
+            "EDO_TW_ESCALATION accepts campaign, 1 or up to 8 distinct system names separated by , or ;. The escalation stays off.");
         if(seeds is null)return war;
         if(war.Here is not null)
         {
             OfflineDiagnostics.Current?.Write("warning","missions","tw.escalation.here","EDO_TW_WAR is the here: test form, which names no system; the escalation stays off.");
             return war;
         }
+        var campaign=NativeThargoidCampaign.Setting.Equals(value?.Trim(),StringComparison.OrdinalIgnoreCase);
+        if(campaign&&!NativeThargoidCampaign.Stock(war))
+        {
+            OfflineDiagnostics.Current?.Write("warning","missions","tw.escalation.custom",
+                "The campaign requires the stock Deciat war file. Custom listings are unchanged. Use 1 or a list of names for other fronts.");
+            return war;
+        }
         OfflineDiagnostics.Current?.Write("warning","missions","tw.escalation.on","The Thargoid war escalation is on: fronts start, grow and recede over the days.",
-            new Dictionary<string,string?>{["seeds"]=seeds.Count==0?"near-war-file":string.Join(";",seeds),["staticSystems"]=war.Systems.Count.ToString(CultureInfo.InvariantCulture)});
-        return war.Escalatable();
+            new Dictionary<string,string?>{["seeds"]=campaign?NativeThargoidCampaign.Setting:seeds.Count==0?"near-war-file":string.Join(";",seeds),["staticSystems"]=(campaign?0:war.Systems.Count).ToString(CultureInfo.InvariantCulture)});
+        return war.Escalatable(campaign);
     }
 
     private static readonly object sharedGate=new();
@@ -489,6 +507,31 @@ internal sealed class NativeThargoidEscalation
         }
     }
 
+    /// <summary>Read-only launcher view. No manual scenario, save write, hunting signal or real-time clock is started by looking at the map.</summary>
+    internal static NativeEscalationSnapshot MapSnapshot(string workspace,long now)=>
+        Environment.GetEnvironmentVariable(NativeThargoidWorld.Variable)?.Trim()=="1"
+            ?FromEnvironment(workspace,NativeThargoidWar.FromEnvironment())?.MapView(now)??NativeEscalationSnapshot.Empty
+            :NativeEscalationSnapshot.Empty;
+
+    internal NativeEscalationSnapshot MapView(long now)
+    {
+        lock(gate)
+        {
+            Refresh();
+            if(faulted)return NativeEscalationSnapshot.Empty;
+            if(War.Campaign&&NativeThargoidCampaign.Fresh(state))
+            {
+                // A zero deadline marks the preview. The first game call starts the clocks.
+                return new(NativeThargoidCampaign.Opening(0,Policy).Select(front=>
+                    new NativeEscalationSnapshot.Front(front.System,front.Address,front.Stage,0,0,0,Policy.Threshold(front.Stage),0)).ToArray(),[],revision);
+            }
+            if(now<NextDue()&&now-state.LastSeen<=Policy.HorizonDays*Policy.DaySeconds)return Snapshot;
+            var copy=state.Copy();
+            NativeEscalationMachine.Advance(copy,now,Policy,()=>null,War.FileNames,War.Campaign);
+            return Describe(copy,revision);
+        }
+    }
+
     // ---------------------------------------------------------------- reads and writes
     /// <summary>
     /// Advances the fronts to <paramref name="now"/> (15.5) when something is due or <see cref="CheckSeconds"/> passed; persists and publishes a change.
@@ -503,9 +546,10 @@ internal sealed class NativeThargoidEscalation
             Refresh();
             if(faulted){nextCheck=now+CheckSeconds;return;}
             // A seed may be due once the due transitions ran: a free slot now, or a front whose stage runs out (it may retire).
-            seedDue=now>=state.NextSeedAt&&(state.Fronts.Count<Policy.MaximumFronts||state.Fronts.Any(front=>NativeEscalationMachine.Due(front,Policy)<=now));
+            seedDue=now>=state.NextSeedAt&&(!War.Campaign||!NativeThargoidCampaign.Fresh(state))
+                &&(state.Fronts.Count<Policy.MaximumFronts||state.Fronts.Any(front=>NativeEscalationMachine.Due(front,Policy)<=now));
         }
-        var candidates=seedDue?world.Candidates(Seeds,War.FileSystems,Policy.SeedRadiusLy):null;
+        var candidates=seedDue?world.Candidates(Seeds,War.Campaign?NativeThargoidCampaign.Centres:War.FileSystems,Policy.SeedRadiusLy):null;
         Step(now,candidates,[],null);
     }
 
@@ -531,7 +575,7 @@ internal sealed class NativeThargoidEscalation
             var before=Structure(state);
             try
             {
-                var result=NativeEscalationMachine.Advance(state,now,Policy,()=>candidates,War.FileNames);
+                var result=NativeEscalationMachine.Advance(state,now,Policy,()=>candidates,War.FileNames,War.Campaign);
                 changes.AddRange(result.Changes);paused=result.Paused;noCandidates=result.NoCandidates;
                 for(var i=0;i<efforts.Count;i++)
                 {
@@ -577,7 +621,7 @@ internal sealed class NativeThargoidEscalation
             var front=state.Fronts.FirstOrDefault(candidate=>NativeEscalationMachine.Same(candidate.Address,change.Address));
             try
             {
-                if(change.To==NativeEscalationStage.Incursion)
+                if(change.To==NativeEscalationStage.Incursion||change is {From:NativeEscalationStage.Calm,To:NativeEscalationStage.Alert or NativeEscalationStage.Invasion})
                 {
                     // A catch-up that passed through Incursion and out again in this call stores nothing.
                     if(front is not {Stage:NativeEscalationStage.Incursion or NativeEscalationStage.Alert or NativeEscalationStage.Invasion or NativeEscalationStage.Controlled})continue;
@@ -642,20 +686,27 @@ internal sealed class NativeThargoidEscalation
         }
     }
 
+    private NativeEscalationSnapshot Describe(NativeEscalationState source,long version)
+    {
+        var fronts=faulted?[]:source.Fronts.Select(front=>new NativeEscalationSnapshot.Front(front.System,front.Address,front.Stage,front.Since,front.Changed,front.Score,
+            Policy.Threshold(front.Stage),NativeEscalationMachine.Due(front,Policy))).ToArray();
+        var ended=faulted?[]:source.Retired.Select(retired=>new NativeEscalationSnapshot.Retired(retired.System,retired.Address,retired.Changed,retired.Outcome)).ToArray();
+        return new(fronts,ended,version);
+    }
+
     /// <summary>Builds the readers' snapshot and the war list's fronts from the state (under the lock).</summary>
     private void Publish()
     {
-        var fronts=faulted?[]:state.Fronts.Select(front=>new NativeEscalationSnapshot.Front(front.System,front.Address,front.Stage,front.Since,front.Changed,front.Score,
-            Policy.Threshold(front.Stage),NativeEscalationMachine.Due(front,Policy))).ToArray();
-        var ended=faulted?[]:state.Retired.Select(retired=>new NativeEscalationSnapshot.Retired(retired.System,retired.Address,retired.Changed,retired.Outcome)).ToArray();
-        var next=new NativeEscalationSnapshot(fronts,ended,++revision);
+        var next=Describe(state,++revision);
         if(next.Fronts.SequenceEqual(Snapshot.Fronts)&&next.Ended.SequenceEqual(Snapshot.Ended))return;
         // The war list first, then the snapshot (whose stamps key the document caches): a reader that sees the new stamp also sees the new list, so a
         // document is never cached under a new stamp with the old phase (at worst one extra rebuild).
-        War.SetEscalated(fronts.Where(front=>NativeEscalationMachine.Phase(front.Stage) is not null).Select(front=>
+        War.SetEscalated(next.Fronts.Where(front=>NativeEscalationMachine.Phase(front.Stage) is not null).Select(front=>
             new NativeThargoidWar.WarSystem(front.Address,front.System,NativeEscalationMachine.Phase(front.Stage)!.Value,new Dictionary<string,NativeThargoidStationState>())
             {
                 Modified=front.Changed,Escalated=true,
+                StageDue=front.Due,
+                Progress=front.Threshold is >0?Math.Clamp((double)front.Score/front.Threshold.Value,0,1):null,
                 // Escalated Controlled serves Burning: never a dark look (15.1; docs/STATION-STATES.md).
                 StationDefault=front.Stage==NativeEscalationStage.Controlled?NativeThargoidStationState.Burning:null,
             }).ToArray());

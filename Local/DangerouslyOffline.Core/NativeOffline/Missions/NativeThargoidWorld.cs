@@ -229,10 +229,10 @@ internal sealed class NativeThargoidWorld
         if(success is not null)row["success_state"]=success;
         if(failure is not null)row["failure_state"]=failure;
         row["should_be_populated"]=true;   // keeps the system with its human owner on the map (false in a Controlled row makes the client mark it Thargoid-owned)
-        row["progress"]=progress;
+        row["progress"]=listed.Progress??progress;
         row["complete"]=0;
         row["remaining_ports"]=listed.Phase==NativeThargoidWarPhase.Invasion?Ports(address,portCount):0;
-        row["est_state_change_time"]=tick;
+        row["est_state_change_time"]=listed.StageDue??tick;
         row["tick_time"]=tick;
         if(listed.Phase==NativeThargoidWarPhase.Controlled)row["thargoidControlledUSS"]=true;
         if(listed.Titan)row["titan_system"]=true;

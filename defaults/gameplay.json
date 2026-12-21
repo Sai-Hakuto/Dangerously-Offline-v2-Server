@@ -21,7 +21,9 @@
     "EDO_LOCKED_MODULES": "mk2,variants",
     "EDO_TW_WORLD": "1",
     "EDO_TW_HUNTING": "1",
-    "EDO_FACTION_WARS": "1"
+    "EDO_FACTION_WARS": "1",
+    "EDO_TW_ESCALATION": "campaign",
+    "EDO_NEWS_WORLD": "1"
   },
   "online": {
     "carrierSupport": {

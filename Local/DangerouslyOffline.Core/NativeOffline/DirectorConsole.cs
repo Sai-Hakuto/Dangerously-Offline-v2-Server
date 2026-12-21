@@ -74,6 +74,9 @@ internal static partial class DirectorConsole
                 ["relief"]=p.Relief,["diplomacy"]=p.Diplomacy,["research"]=p.Research};
         }
         result["personas"]=profiles;
+        result["surveys"]=MapSurveys(root,workspace,account.NativeSave!.Profile.CurrentSystem);
+        if(Environment.GetEnvironmentVariable(NativeThargoidWorld.Variable)?.Trim()=="1")
+            result["fronts"]=MapFronts(NativeThargoidWar.FromEnvironment(),NativeThargoidEscalation.MapSnapshot(workspace,now));
         // Colonies and NPC changes since the atlas (DirectorLive.cs); a launcher that predates it ignores the member.
         if(Live(state,account,pack,workspace,now) is {} live)result["live"]=live;
         return result;
@@ -147,7 +150,8 @@ internal static partial class DirectorConsole
         var liveWar=system.BgsConflicts.Any(c=>c.Status is BgsModel.Pending or BgsModel.Active)
             ||system.Factions.Any(f=>f.ActiveStates.Append(f.State).Select(MarketModel.NormalizeState)
                 .Any(s=>s is BgsModel.War or BgsModel.CivilWar or BgsModel.Election));
-        var ax=NativeThargoidWar.FromEnvironment().Listed(address,system.Name)!=null;
+        var ax=NativeThargoidWar.FromEnvironment().Listed(address,system.Name)!=null
+            ||NativeThargoidEscalation.MapSnapshot(workspace,now).Find(address)!=null;
         var populated=system.Population>0&&factions.Length>0&&system.Markets.Any(m=>!m.IsFleetCarrier);
         var table=locked||!populated?null:stars.Factions(address);
         var service=new NativeCommunityGoalServices(null,()=>now,Resolve,stars.Factions){OrdersEnabled=_=>true};
