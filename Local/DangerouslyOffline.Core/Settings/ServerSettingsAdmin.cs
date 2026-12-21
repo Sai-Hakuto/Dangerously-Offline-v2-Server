@@ -43,7 +43,7 @@ public sealed record AdminSettingChange(string Name, string? Value);
 /// The server side of the launcher's server admin tab (docs/SERVER-ADMIN-TAB.md): reads the registry settings from the live files, validates and stages changes, and asks the
 /// helper to apply them when nobody plays. It never writes server.json, settings.json, server.env or the staged manifest: everything it writes is under <c>admin/</c>.
 /// </summary>
-public sealed class ServerSettingsAdmin
+public sealed partial class ServerSettingsAdmin
 {
     public const string Format = "edo-admin-settings/1", PendingFormat = "edo-admin-pending/1", RequestFormat = "edo-admin-apply/1", RestartFormat = "edo-admin-restart/1", ResultFormat = "edo-admin-result/1", HelperFormat = "edo-admin-helper/1";
     public const int HelperVersion = 1;
@@ -120,6 +120,7 @@ public sealed class ServerSettingsAdmin
             foreach (var change in changes)
             {
                 var setting = Find(change.Name);
+                if (!Editable(setting) && setting.Kind == GameSettingKind.Path) throw Refuse(setting, PathOnServer);
                 var value = Canonical(setting, change.Value, out Refusal? refusal);
                 if (refusal is { } reason) throw Refuse(setting, reason);
                 normalized.Add(new(setting.Name, value));
@@ -190,7 +191,7 @@ public sealed class ServerSettingsAdmin
                     ["value"] = pair.Value, ["old"] = live.Values.GetValueOrDefault(pair.Key)
                 }).ToArray())
             };
-            var written = await whenIdle(() => { WriteAtomic(requestFile, Encoding.UTF8.GetBytes(request.ToJsonString())); return Task.CompletedTask; }).ConfigureAwait(false);
+            var written = await whenIdle(() => QueueRequest(request)).ConfigureAwait(false);
             var view = View(Live(), language);
             view["result"] = written ? "requested" : "waiting_players";
             if (written) OfflineDiagnostics.Current?.Write("info", "management", "admin.settings.apply-requested", "Settings apply requested; the helper restarts the server.",
@@ -220,7 +221,7 @@ public sealed class ServerSettingsAdmin
             var id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
             var requestedAt = clock.GetUtcNow().ToString("O", CultureInfo.InvariantCulture);
             var request = new JsonObject { ["format"] = RestartFormat, ["id"] = id, ["requestedAt"] = requestedAt, ["actor"] = actor };
-            if (!await whenIdle(() => { WriteAtomic(requestFile, Encoding.UTF8.GetBytes(request.ToJsonString())); return Task.CompletedTask; }).ConfigureAwait(false)) throw PlayersOnline();
+            if (!await whenIdle(() => QueueRequest(request)).ConfigureAwait(false)) throw PlayersOnline();
             OfflineDiagnostics.Current?.Write("info", "management", "admin.settings.restart-requested", "Server restart requested by the administrator; the helper restarts the server, no configuration changes.",
                 new Dictionary<string, string?> { ["account"] = actor, ["id"] = id, ["at"] = requestedAt });
             var view = View(Live(), language);
@@ -356,7 +357,9 @@ public sealed class ServerSettingsAdmin
 
     // ---------------------------------------------------------------- validation
 
-    public static bool Editable(GameSetting setting) => setting.Kind != GameSettingKind.Path || LiteralsOf(setting).Count > 0;
+    // Keep legacy keys in the server contract. Only the separate test client process reads them.
+    private static bool ClientOnly(GameSetting setting) => setting.Name is "EDO_HONK_TREE" or "EDO_GUARD_LOOKUP_RVA";
+    public static bool Editable(GameSetting setting) => !ClientOnly(setting) && (setting.Kind != GameSettingKind.Path || LiteralsOf(setting).Count > 0);
 
     /// <summary>What a value may be for this setting other than a path. EDO_NPC_CARRIERS: the verifier treats anything but on/off as a path, so only those two.</summary>
     private static IReadOnlyList<string> LiteralsOf(GameSetting setting) => setting.Name == "EDO_NPC_CARRIERS" ? ["on", "off"] : setting.Values;
@@ -387,6 +390,12 @@ public sealed class ServerSettingsAdmin
     private static string? Canonical(GameSetting setting, string? value, out Refusal? refusal)
     {
         refusal = null;
+        if (ClientOnly(setting))
+        {
+            refusal = new("Only the test client reads this setting at launch. Starting the server again has no effect on it.",
+                "Параметр читает только тестовый клиент при запуске. Перезапуск сервера на него не влияет.");
+            return null;
+        }
         value = value?.Trim();
         if (value is { Length: 0 }) value = null;
         if (value is null)
@@ -448,6 +457,11 @@ public sealed class ServerSettingsAdmin
                 return literal;
             default:
                 if (value.Split(',', StringSplitOptions.TrimEntries).Any(LooksLikePath)) { refusal = PathOnServer; return null; }
+                if (GameSettingInput.InvalidTextExample(setting.Name, value) is { } example)
+                {
+                    refusal = new($"Invalid format. A valid example is “{example}”.", $"Неверный формат. Например, допустимо «{example}».");
+                    return null;
+                }
                 return value;
         }
     }
@@ -484,6 +498,7 @@ public sealed class ServerSettingsAdmin
 
     private bool HelperInstalled()
     {
+        if (windowsWorker is not null) return windowsWorker.Available;
         try
         {
             if (!File.Exists(helperFile)) return false;

@@ -140,8 +140,8 @@ public static class ReadServices
     private const string Initiatives = "/2.0/elite/initiative/commander/list";
     private const string ColonyInfo = "/2.0/elite/colonisation/starsystem/info";
     private const string ColonyEfforts = "/2.0/elite/colonisation/starsystem/constructioneffortmaterials";
-    private const string CodexSummary = "/2.0/elite/development/summary";
-    private const string CodexRegion = "/2.0/elite/development/region";
+    private const string CodexSummary = "/2.0/elite/codex/discovery/summary";
+    private const string CodexRegion = "/2.0/elite/codex/discovery/region";
 
     private const string NoUsers = "<data><users /></data>";
     private const string NoInitiatives = "<data><initiatives /></data>";

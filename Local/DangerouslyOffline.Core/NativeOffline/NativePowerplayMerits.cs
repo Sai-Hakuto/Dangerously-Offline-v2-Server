@@ -29,8 +29,10 @@ internal static class NativePowerplayMerits
     internal const long PowerMurderMerits=29;
     /// <summary>INFERRED LOCAL POLICY: credits of bounty, sale revenue or exploration earnings per base merit.</summary>
     internal const long CreditsPerMerit=10_000;
-    /// <summary>INFERRED LOCAL POLICY: the most merits one activity event awards.</summary>
+    /// <summary>INFERRED LOCAL POLICY: cap before applying the configured rate.</summary>
     internal const long MaximumPerEvent=1_000;
+    // A saved kill can outlive a change of server settings. Accept the maximum across all supported rates.
+    internal const long MaximumRecordedKill=MaximumPerEvent*4;
     internal const string Bounty="bounty",Trade="trade",Exploration="exploration",Donation="donation",PowerMurder="power-murder";
 
     internal enum Class{None,Acquisition,Reinforcement,Undermining}
@@ -155,6 +157,9 @@ internal static class NativePowerplayMerits
             new Dictionary<string,string?>{["activity"]=Bounty,["merits"]=row.Merits.ToString(CultureInfo.InvariantCulture)});
     }
 
+    internal static long WithRate(long merits,double rate)=>merits<=0?0:
+        rate==1.0?merits:Math.Max(1,(long)Math.Round(merits*rate,MidpointRounding.AwayFromZero));
+
     /// <summary>
     /// The one merit award of every source (§0 D9: assignments, activities, Power Contact hand-ins): the merits × EDO_POWERPLAY_MERIT_RATE (rounded,
     /// at least 1 for a positive base) added to the total and to this turn (the ledger first brought to the current turn), both clamped. Returns the
@@ -164,7 +169,7 @@ internal static class NativePowerplayMerits
     {
         if(merits<=0)return 0;
         var rate=NativePowerplayPolicy.Current.MeritRate;
-        if(rate!=1.0)merits=Math.Max(1,(long)Math.Round(merits*rate,MidpointRounding.AwayFromZero));
+        merits=WithRate(merits,rate);
         NativePowerplayAssignments.Refresh(account,now);
         var ledger=account.NativePowerplay;
         ledger.TotalMerits=Math.Min(NativePowerplayAssignments.MaximumMerits,ledger.TotalMerits+merits);

@@ -44,7 +44,6 @@ public sealed partial class OfflineWorkspace
                 // All or nothing, even across two processes racing to register. Grant only the system permit, no rank.
                 account.NativeProfile.SystemPermits.Add(52); // Founders World (Shinrarta Dezhra), NativeRankRewards
                 account.NativeArx.TotalBalance = 100_000;
-                state.Registration = new RegistrationState { Accepting = false };
             }
             return Json(new { account = account.Public(), commander, start = start.Id, ship = ship.Id, gender });
         });

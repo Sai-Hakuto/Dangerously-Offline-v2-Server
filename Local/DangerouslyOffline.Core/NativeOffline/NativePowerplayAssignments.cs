@@ -182,7 +182,8 @@ internal static class NativePowerplayAssignments
                 var kind=Definition(row);
                 assignments.Add(new JsonObject
                 {
-                    ["id"]=row.Id,["icon"]=kind.Icon,["merits"]=kind.Merits,["turn"]=row.Turn,["targetSystemAddress"]=0,["handInSystemAddress"]=0,
+                    ["id"]=row.Id,["icon"]=kind.Icon,["merits"]=NativePowerplayMerits.WithRate(kind.Merits,NativePowerplayPolicy.Current.MeritRate),
+                    ["turn"]=row.Turn,["targetSystemAddress"]=0,["handInSystemAddress"]=0,
                     ["targetSystemType"]=kind.SystemType,["handInSystemType"]=kind.SystemType,["assignmentName"]=kind.Name,["assignmentType"]=kind.Type,
                     ["assignmentObjectiveText"]=string.Format(CultureInfo.InvariantCulture,kind.Objective,row.Target.ToString("N0",CultureInfo.InvariantCulture)),
                     ["assignmentCompleteText"]=CompleteText,["assignmentDescriptionText"]=kind.Description,["assignmentAction"]=kind.SystemType,
@@ -399,7 +400,7 @@ public sealed class NativePowerplayLedger
                 :row.Current<row.Target))
         &&rows.Select(row=>row.Activity).Distinct(StringComparer.Ordinal).Count()==rows.Count
         &&ledger.KillMerits is {} kills&&kills.Count<=NativePowerplayMerits.MaximumKillMerits
-        &&kills.All(row=>row is not null&&!string.IsNullOrEmpty(row.Uid)&&row.Merits is >0 and <=NativePowerplayMerits.MaximumPerEvent&&row.Turn>=0)
+        &&kills.All(row=>row is not null&&!string.IsNullOrEmpty(row.Uid)&&row.Merits is >0 and <=NativePowerplayMerits.MaximumRecordedKill&&row.Turn>=0)
         &&kills.Select(row=>row.Uid).Distinct(StringComparer.Ordinal).Count()==kills.Count
         &&ledger.ClaimedPackages is {} claimed&&claimed.Count<=NativePowerplayRanks.MaximumRank
         &&claimed.All(rank=>rank is >=NativePowerplayCarePackages.FirstRank and <=NativePowerplayRanks.MaximumRank)&&claimed.Distinct().Count()==claimed.Count

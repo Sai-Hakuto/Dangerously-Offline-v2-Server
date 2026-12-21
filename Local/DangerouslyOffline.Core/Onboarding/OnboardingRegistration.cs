@@ -111,7 +111,7 @@ public sealed class OnboardingRegistrar
     }
 
     /// <summary>Called at startup only, before the loopback listener starts. Existing workspaces keep the regular pack.
-    /// Management always uses the regular pack, as does self-registration if the owner later reopens it.</summary>
+    /// Management always uses the regular pack, as does self-registration after the first pilot.</summary>
     public async Task PrepareLocalTestPilotAsync()
     {
         if (Settings.Mode != RegistrationModes.Open || Settings.OnboardingPack is not null)
@@ -225,13 +225,12 @@ public sealed class OnboardingRegistrar
         try
         {
             if (localTestPilot is not { } pilot) return await Register(Pack).ConfigureAwait(false);
-            // Keep the in-memory gate in step with the same transaction that creates the pilot and closes registration.
+            // Consume the one-time offer only on success. The owner's registration switch is independent.
             await switchGate.WaitAsync().ConfigureAwait(false);
             try
             {
                 if (!accepting || localTestPilot is null) throw new RegistrationClosedException();
                 var reply = await Register(pilot.Pack).ConfigureAwait(false);
-                accepting = false;
                 localTestPilot = null;
                 return reply;
             }
@@ -239,10 +238,14 @@ public sealed class OnboardingRegistrar
         }
         catch (RegistrationClosedException)
         {
-            // The switch was turned off by something this gate did not see (another process, a restore): re-read it under the switch gate,
-            // so a concurrent owner change and this refresh cannot leave the memory copy stale.
+            // Another writer may have closed registration or claimed the one-time offer.
             await switchGate.WaitAsync().ConfigureAwait(false);
-            try { accepting = await workspace.RegistrationAcceptingAsync(ConfiguredAccepting).ConfigureAwait(false); }
+            try
+            {
+                accepting = await workspace.RegistrationAcceptingAsync(ConfiguredAccepting).ConfigureAwait(false);
+                if (localTestPilot is not null && !await workspace.AwaitingFirstPilotAsync().ConfigureAwait(false))
+                    localTestPilot = null;
+            }
             finally { switchGate.Release(); }
             throw;
         }

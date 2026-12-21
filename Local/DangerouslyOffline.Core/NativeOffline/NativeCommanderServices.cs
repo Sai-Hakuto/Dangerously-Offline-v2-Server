@@ -9,7 +9,7 @@ namespace DangerouslyOffline.Core;
 internal static class NativeCommanderServices
 {
     private const string Reputation = "/2.0/elite/commander/reputation", TradeSystems = "/2.0/elite/commander/tradesystems",
-        ArxRedeem = "/2.0/elite/user/arcs/redeem", CodexSummary = "/2.0/elite/development/summary", FssSignals = "/2.0/elite/fss/signals";
+        ArxRedeem = "/2.0/elite/user/arcs/redeem", CodexSummary = "/2.0/elite/codex/discovery/summary", FssSignals = "/2.0/elite/fss/signals";
 
     /// <summary>The rank rows of the reputation document, in served order.</summary>
     internal static readonly string[] RankOrder =

@@ -5,7 +5,7 @@ namespace DangerouslyOffline.Core;
 /// <summary>Commander-only observations. Never copy a global reporter, prices or discovery awards.</summary>
 internal static class NativePersonalCodex
 {
-    internal const string Summary="/2.0/elite/development/summary",Region="/2.0/elite/development/region";
+    internal const string Summary="/2.0/elite/codex/discovery/summary",Region="/2.0/elite/codex/discovery/region";
     private static readonly Lazy<int[][]> Map=new(LoadMap);
     private static int[][] LoadMap()
     {
@@ -18,7 +18,7 @@ internal static class NativePersonalCodex
         return rows.Count==2048?rows.ToArray():throw new InvalidDataException("Invalid Codex map height.");
     }
 
-    // Numeric region runs from klightspeed/EliteDangerousRegionMap. See testing_tools/development
+    // Numeric region runs from klightspeed/EliteDangerousRegionMap. See testing_tools/codex/build_regions.py.
     internal static int Locate(double x,double z)
     {
         double col=Math.Floor((x+49985)*83/4096),row=Math.Floor((z+24105)*83/4096);

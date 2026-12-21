@@ -12,6 +12,9 @@ string? startupErrorLog=null;   // set by PrepareDataRoot as soon as the logs fo
 var exitWait=new ProcessExitWait();   // a process exit (SIGTERM) waits here until the run below has released everything
 try {
     args=RemoveLanguageOption(args);
+    if(args is ["--windows-settings-request",var requestHash,var parent]
+        && int.TryParse(parent, out var parentPid))
+        return await DangerouslyOffline.Core.Settings.WindowsSettingsWorker.RunAsync(requestHash,parentPid);
     if(args is ["--export-settings-contract",var contractPath])
     {
         // New file only (FileMode.CreateNew): a deployed contract is replaced deliberately, with its reviewed manifest.
@@ -42,7 +45,11 @@ try {
     if(options.Online is {Enabled:true,Mode:GameServerCapabilities.RemoteSolo}&&options.ConfigFile is {} configFile)
     {
         var settingsAdmin=new DangerouslyOffline.Core.Settings.ServerSettingsAdmin(configFile,()=>online.OnlinePlayers,online.WhenIdleAsync);
-        if(settingsAdmin.Available){online.Admin=settingsAdmin;settingsAdmin.Tick();}
+        if(settingsAdmin.Available){
+            settingsAdmin.UseInstalledWindowsWorker();
+            online.Admin=settingsAdmin;
+            settingsAdmin.Tick();
+        }
     }
     // EDO_SERVER_MODS (TEST only, docs/mods/SERVER-MODS-S1.md): read once; on a remote-solo server the mod store lives in <data root>/mods. Off: nothing is created.
     if(options.Online is {Enabled:true,Mode:GameServerCapabilities.RemoteSolo}

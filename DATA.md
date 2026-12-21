@@ -9,6 +9,6 @@ python WorldData/tools/verify.py local Local/data
 dotnet build -c Release
 ```
 
-The economy and galaxy archives provide world data. The base resource package, game files, credentials and saves are separate. Use a new workspace for this alpha. Build the native business module and the server from the same revision.
+The [Data release](https://github.com/Sai-Hakuto/Dangerously-Offline-v2-Data/releases/tag/v4.5.0.2-alpha.1) includes the base resources and the economy and galaxy archives. Use a new workspace for this alpha. Build the native business module and the server from the same revision.
 
 This is an independent project. The project licence covers original code and tables. Game content belongs to its respective owners. The server references item identifiers from [EDCD FDevIDs](https://github.com/EDCD/FDevIDs). Tests use xUnit and the .NET test SDK.

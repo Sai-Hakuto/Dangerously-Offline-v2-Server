@@ -278,7 +278,7 @@ internal sealed class NativeHuntingGrounds
     internal IReadOnlyList<string> Seeds=>seeds;
 
     /// <summary>The seeds of a switch value: null = off (absent, empty or invalid; invalid is logged), else the seed names (empty for <c>1</c>).</summary>
-    internal static IReadOnlyList<string>? ParseSeeds(string? value)
+    internal static IReadOnlyList<string>? ParseSeeds(string? value,bool warn=true)
     {
         var text=(value??"").Trim();
         if(text.Length==0||text is "0"||text.Equals("off",StringComparison.OrdinalIgnoreCase)||text.Equals("false",StringComparison.OrdinalIgnoreCase))return null;
@@ -286,7 +286,7 @@ internal sealed class NativeHuntingGrounds
         var names=text.Split([',',';'],StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries);
         if(names.Length is 0 or >MaximumSeeds||!names.All(ValidName)||names.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=names.Length)
         {
-            OfflineDiagnostics.Current?.Write("warning","missions","tw.hunting.invalid",
+            if(warn)OfflineDiagnostics.Current?.Write("warning","missions","tw.hunting.invalid",
                 "EDO_TW_HUNTING accepts 1 or up to 8 distinct system names separated by , or ;. Hunting grounds stay off.");
             return null;
         }

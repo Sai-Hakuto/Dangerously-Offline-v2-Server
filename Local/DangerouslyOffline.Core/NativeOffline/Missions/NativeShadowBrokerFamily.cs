@@ -205,16 +205,28 @@ internal sealed record NativeShadowBrokerSettings(byte TurnInU70=3,bool Records=
     internal static IDisposable Scoped(NativeShadowBrokerSettings settings){var before=scoped.Value;scoped.Value=settings;return new Scope(before);}
     private sealed class Scope(NativeShadowBrokerSettings? before):IDisposable{public void Dispose()=>scoped.Value=before;}
     /// <summary>"u70=1,records=0": unknown tokens and out-of-range values are ignored and logged.</summary>
-    internal static NativeShadowBrokerSettings Parse(string? text)
+    internal static NativeShadowBrokerSettings Parse(string? text)=>Parse(text,true,out _);
+    internal static bool ValidInput(string text)
+    {
+        Parse(text,false,out var valid);
+        return valid;
+    }
+    private static NativeShadowBrokerSettings Parse(string? text,bool log,out bool valid)
     {
         var settings=new NativeShadowBrokerSettings();
-        foreach(var token in (text??"").Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries))
+        var tokens=(text??"").Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
+        valid=tokens.Length>0;
+        foreach(var token in tokens)
         {
             var pair=token.Split('=',2);
             if(pair is ["u70",var u70]&&byte.TryParse(u70,NumberStyles.None,CultureInfo.InvariantCulture,out var value)&&value<=4)settings=settings with{TurnInU70=value};
             else if(pair is ["records","0" or "off" or "false"])settings=settings with{Records=false};
             else if(pair is ["records","1" or "on" or "true"])settings=settings with{Records=true};
-            else OfflineDiagnostics.Current?.Write("warning","missions","shadow.settings.ignored","A token of the broker settings was ignored.",new Dictionary<string,string?>{["token"]=token.Length<=32?token:token[..32]});
+            else
+            {
+                valid=false;
+                if(log)OfflineDiagnostics.Current?.Write("warning","missions","shadow.settings.ignored","A token of the broker settings was ignored.",new Dictionary<string,string?>{["token"]=token.Length<=32?token:token[..32]});
+            }
         }
         return settings;
     }

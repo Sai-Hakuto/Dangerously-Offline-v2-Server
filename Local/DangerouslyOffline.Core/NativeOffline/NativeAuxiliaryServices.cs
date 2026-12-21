@@ -22,7 +22,7 @@ internal static class NativeAuxiliaryServices
         ClaimFilters="/2.0/elite/colonisation/claim/candidate_filters",
         Assignments="/2.0/elite/powerplay2/commander/assignments",AssignmentProgress="/2.0/elite/powerplay2/commander/assignments/progress",
         Leaderboard="/2.0/elite/powerplay2/leaderboard/commander",Quota="/2.0/elite/powerplay2/commander/quota",
-        CodexArchive="/2.0/elite/development",Matchmaking="/2.0/elite/multicrew/matchmaking/status",
+        CodexArchive="/2.0/elite/codex/archive",Matchmaking="/2.0/elite/multicrew/matchmaking/status",
         VolatileSpawn="/2.0/elite/ship/volatilespawn";
     /// <summary>Every planetary (Rhino rig) mining route; checkdeposit, extract and activedeposits are served by NativePlanetaryMining (docs/srv/RHINO.md, slice R2).</summary>
     internal const string PlanetaryMining="/2.0/elite/mining/planetary/";

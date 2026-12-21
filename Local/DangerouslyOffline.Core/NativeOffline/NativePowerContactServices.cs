@@ -174,7 +174,7 @@ internal static class NativePowerContactServices
         NativeStationModel.Commit(account,NativeStationModel.WithShip(save,ship with{Cargo=[..cargo]},save.Snapshot.Credits));
         Consume(ledger.Collected,row=>row.Epoch==ledger.Pledges&&row.Commodity==symbol&&row.OriginSystem!=station.System,units);
         var merits=Scaled(context.Catalogue.MeritsPerCommodity*units,type);
-        NativePowerplayMerits.Award(account,"contact-commodity",merits,context.Now);
+        merits=NativePowerplayMerits.Award(account,"contact-commodity",merits,context.Now);
         NativePowerplayAssignments.Advance(account,NativePowerplayAssignments.TransportActivity,units,type,context.Now);
         Contribute(state,ledger.PowerId,station.System,type,"commodity",units,context.Now);
         Done(Action,("units",units),("merits",merits));
@@ -242,7 +242,7 @@ internal static class NativePowerContactServices
         NativeOnFootLocker.Store(account,locker);
         ledger.DataHandInTurn=turn;ledger.DataHandIns=usedThisTurn+units;
         var merits=Scaled(context.Catalogue.MeritsPerResource*units,type);
-        NativePowerplayMerits.Award(account,"contact-resource",merits,context.Now);
+        merits=NativePowerplayMerits.Award(account,"contact-resource",merits,context.Now);
         Contribute(state,ledger.PowerId,station.System,type,"resource",units,context.Now);
         Done(Action,("units",units),("merits",merits));
         return Locker(account,locker);
