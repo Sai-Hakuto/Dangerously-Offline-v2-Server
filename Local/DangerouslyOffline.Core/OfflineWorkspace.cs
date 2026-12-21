@@ -400,6 +400,30 @@ public sealed partial class OfflineWorkspace : IAsyncDisposable {
     private static byte[] Derive(string password, byte[] salt) =>
         Rfc2898DeriveBytes.Pbkdf2(PasswordEncoding.GetBytes(password), salt, PasswordRounds, HashAlgorithmName.SHA256, HashBytes);
 
+    // A stopped local server cannot answer a login request. Read only its account headers,
+    // without opening the store, running migrations, or creating a session.
+    private sealed record LocalAccountHeader(string? Email, string? Role, bool Disabled, string? PasswordSalt, string? PasswordHash);
+    private sealed record LocalAccessIndex(Dictionary<string, LocalAccountHeader?>? Accounts);
+    private static readonly JsonSerializerOptions AccessJson = new(JsonSerializerDefaults.Web) { MaxDepth = 256 };
+    private static readonly LoginThrottle StartupThrottle = new();
+
+    public static bool LocalAdministrator(Stream state, string email, string? password = null) {
+        var address = email.Trim().ToLowerInvariant();
+        if (address.Length is 0 or > LongestEmail) return false;
+        var index = JsonSerializer.Deserialize<LocalAccessIndex>(state, AccessJson);
+        if (index?.Accounts is null) return false;
+        var matches = index.Accounts.Values.Where(a => string.Equals(a?.Email, address, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+        if (matches is not [{ Disabled: false, Role: AccountRoles.Administrator, PasswordHash: { Length: > 0 } hash, PasswordSalt: { Length: > 0 } salt }])
+            return false;
+        if (password is null) return true; // Visibility only. Commands require a nonempty password.
+        if (password.Length is 0 or > LongestPassword) return false;
+        StartupThrottle.Check(address);
+        var verified = Verify(new AccountState { PasswordHash = hash, PasswordSalt = salt }, password);
+        if (verified) StartupThrottle.Succeeded(address);
+        else StartupThrottle.Failed(address);
+        return verified;
+    }
+
     private static bool Verify(AccountState account, string password) {
         byte[] salt, expected;
         try {

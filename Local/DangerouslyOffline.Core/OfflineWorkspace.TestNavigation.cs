@@ -14,6 +14,7 @@ partial class OfflineWorkspace
     private static OnboardingStart[] PilotStarts => pilotStarts.Value;
     private Dictionary<ulong, string>? pilotNames;
     private NativeReferenceLibrary? pilotReferences;
+    private NativeReferenceLibrary? pilotLawReferences;
 
     private static string NavigationId(ulong id) => id.ToString(CultureInfo.InvariantCulture);
 
@@ -28,13 +29,10 @@ partial class OfflineWorkspace
     private IReadOnlyDictionary<uint, ulong[]> PilotPermits(AccountState account, NativeUniverseResources? fallback)
     {
         var library = LazyInitializer.EnsureInitialized(ref pilotReferences, () => new NativeReferenceLibrary(DirectoryPath, optional: true));
-        var source = library.Read("/2.0/elite/resources/permits") is { Status: 200 } staged
-            ? staged.Payload : account.NativeProfile.PermitDefinitions?.GetRawText();
-        var permits = source is null && fallback is not null
-            ? fallback.Permits.ToDictionary(permit => permit.Id, permit => permit.Systems.ToArray())
-            : NativePermitShop.CatalogueSystems(source);
-        // The one unconditional grant of LocalTestPilot also exists in a minimal workspace without a permit reference.
-        return permits.Count > 0 ? permits : new Dictionary<uint, ulong[]> { [52] = [PilotStarts[0].SystemAddress] };
+        var law = LazyInitializer.EnsureInitialized(ref pilotLawReferences, () =>
+            new NativeReferenceLibrary(DirectoryPath, NativeReferenceLibrary.LawAndDisorderFolder,
+                NativeClientBuild.FromHash(NativeClientBuild.V2Hash).Build, optional: true));
+        return NativePermitShop.CatalogueSystems(NativePermitCatalogue.Resolve(account, library, law, null, fallback).Payload);
     }
 
     private bool Boardable(NativeCommanderSave save, NativeShipSnapshot vessel) =>

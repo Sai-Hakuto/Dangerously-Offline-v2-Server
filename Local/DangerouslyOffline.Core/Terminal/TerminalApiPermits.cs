@@ -63,19 +63,25 @@ public sealed partial class TerminalApi
                     ["total"]=price,["affordable"]=available>=price,["balanceAfter"]=available-price,["shortfall"]=Math.Max(0,price-available)},
             });
         }
-        var closed=new JsonArray(NativePermitShop.NotForSale.Select(row=>(JsonNode)new JsonObject
+        // Both columns describe only systems covered by the pilot's effective catalogue.
+        var served=catalogue.Values.Any(count=>count>0);
+        var closed=new JsonArray(NativePermitShop.NotForSale.Where(row=>NativePermitShop.Served(catalogue,row.Id)).Select(row=>(JsonNode)new JsonObject
         {
-            ["id"]=row.Id.ToString(CultureInfo.InvariantCulture),["name"]=row.Name,["class"]=row.Class,["classLabel"]=ClassLabel(row.Class),
+            ["id"]=row.Id.ToString(CultureInfo.InvariantCulture),["name"]=row.Id==52?"Shinrarta Dezhra (Founders World)":row.Name,["class"]=row.Class,["classLabel"]=ClassLabel(row.Class),
             ["rule"]=Tr(row.RuleRu,row.Rule),["owned"]=NativePermitShop.Owns(c.Account,row.Id),
         }).ToArray());
         return new JsonObject
         {
-            ["items"]=items,["closed"]=closed,["served"]=catalogue.Count>0,["pricePercent"]=NativePermitShop.Percent,
-            ["credits"]=c.Account.Commander.Credits,["available"]=available,["effects"]=PermitEffects(),["settles"]="menu",
-            ["note"]=catalogue.Count==0
-                ?Tr("Сервер не закрывает систем пропусками: покупать нечего.","This server locks no system with a permit: there is nothing to buy.")
-                :Tr("Пропуска в системы и регионы, которые игра держит закрытыми. Пропуска за ранги во флоте, репутацию и сюжет не продаются: их дают в игре. Элита в любом ранге Федерации пилотов открывает все пропуска, кроме сюжетных без официального ключа системы.",
-                    "Permits for systems and regions the game keeps closed. Permits for navy ranks, reputation and the story are not for sale: the game grants them. Elite in any Pilots' Federation rank opens every permit except story ones whose system has no official key."),
+            ["items"]=items,["closed"]=closed,["served"]=served,["pricePercent"]=NativePermitShop.Percent,
+            ["credits"]=c.Account.Commander.Credits,["available"]=available,["effects"]=items.Count>0?PermitEffects():new JsonArray(),["settles"]="menu",
+            ["note"]=!served
+                ?Tr("В каталоге сервера нет систем с ограниченным доступом.","The server catalogue lists no permit-locked systems.")
+                :items.Count==0 && closed.Count==0
+                    ?Tr("В системе действуют ограничения. В терминале нет подходящих пропусков.","Permit restrictions apply. No matching permits are listed in this terminal.")
+                :items.Count==0
+                    ?Tr("Эти пропуска выдаются за игру. Условия получения указаны справа.","Earn these permits through gameplay. See the requirements on the right.")
+                :Tr("Здесь можно купить пропуска в закрытые системы и регионы. Пропуска за ранги, репутацию и сюжет выдаются в игре. Ранг «Элита» открывает все пропуска, кроме сюжетных без официального ключа системы.",
+                    "Buy permits for restricted systems and regions here. Earn the others through rank, reputation or story progress. Elite in any Pilots' Federation rank grants all permits except story permits without an official system key."),
         };
     }
 

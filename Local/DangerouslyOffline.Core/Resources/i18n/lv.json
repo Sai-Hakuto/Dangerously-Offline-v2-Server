@@ -12,7 +12,7 @@
    "lv": "Fiksēts",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:235"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:238"
    ]
   },
   {
@@ -22,7 +22,7 @@
    "lv": "Kardāna",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:235"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:238"
    ]
   },
   {
@@ -32,7 +32,7 @@
    "lv": "Torņa",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:236"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239"
    ]
   },
   {
@@ -42,7 +42,7 @@
    "lv": "Milzīgs",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:242"
    ]
   },
   {
@@ -52,7 +52,7 @@
    "lv": "Liels",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239",
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:242",
     "Local/DangerouslyOffline.Core/NativeOffline/CarrierOrders/NativeCarrierOrderRules.cs:44"
    ]
   },
@@ -63,7 +63,7 @@
    "lv": "Vidējs",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239",
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:242",
     "Local/DangerouslyOffline.Core/NativeOffline/CarrierOrders/NativeCarrierOrderRules.cs:44"
    ]
   },
@@ -74,7 +74,7 @@
    "lv": "Mazs",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239",
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:242",
     "Local/DangerouslyOffline.Core/NativeOffline/CarrierOrders/NativeCarrierOrderRules.cs:44"
    ]
   },
@@ -85,7 +85,7 @@
    "lv": "Sīks",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:242"
    ]
   },
   {
@@ -95,8 +95,8 @@
    "lv": "Kuģi",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:261",
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:270"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:264",
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:273"
    ]
   },
   {
@@ -106,7 +106,7 @@
    "lv": "Ieroču ligzdas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:262"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:265"
    ]
   },
   {
@@ -116,7 +116,7 @@
    "lv": "Palīgaprīkojums",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:263"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:266"
    ]
   },
   {
@@ -126,7 +126,7 @@
    "lv": "Pamataprīkojums",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:264"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:267"
    ]
   },
   {
@@ -136,7 +136,7 @@
    "lv": "Papildaprīkojums",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:265"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:268"
    ]
   },
   {
@@ -146,7 +146,7 @@
    "lv": "Jums nav flotes nesējkuģa.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:331"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:334"
    ]
   },
   {
@@ -156,7 +156,7 @@
    "lv": "Daudzums: no 1 līdz {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:333"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:336"
    ]
   },
   {
@@ -166,7 +166,7 @@
    "lv": "Šāda nesējkuģa jums nav.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:335"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:338"
    ]
   },
   {
@@ -176,7 +176,7 @@
    "lv": "Tā nav līgumu katalogā.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:337"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:340"
    ]
   },
   {
@@ -186,8 +186,8 @@
    "lv": "Cena mainījās: apstipriniet vēlreiz.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:339",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:93"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:342",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:99"
    ]
   },
   {
@@ -197,7 +197,7 @@
    "lv": "Jau atvērti {0} līgumi: sagaidiet piegādi vai atceliet vienu.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:342"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:345"
    ]
   },
   {
@@ -207,7 +207,7 @@
    "lv": "Vienam nesējkuģim var pasūtīt ne vairāk kā {0} kuģus: pasūtīti {1}, vieta vēl {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:345"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:348"
    ]
   },
   {
@@ -217,7 +217,7 @@
    "lv": "Nesējkuģa bankā pietrūkst {0} cr: papildiniet to nesējkuģa pārvaldībā.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:350"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:353"
    ]
   },
   {
@@ -227,7 +227,7 @@
    "lv": "Šāda līguma nav.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:380"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:383"
    ]
   },
   {
@@ -237,7 +237,7 @@
    "lv": "Līgums jau ir slēgts.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:381"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:384"
    ]
   },
   {
@@ -1221,8 +1221,8 @@
    "where": [
     "Local/DangerouslyOffline.Core/NativeOffline/NativeBank.cs:243",
     "Local/DangerouslyOffline.Core/NativeOffline/NativeBankLoans.cs:241",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:300",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:102"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:304",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:108"
    ]
   },
   {
@@ -1476,7 +1476,7 @@
    "format": "none",
    "where": [
     "Local/DangerouslyOffline.Core/NativeOffline/NativeBankPolicy.cs:131",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:436"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:437"
    ]
   },
   {
@@ -1597,7 +1597,8 @@
    "lv": "Investīcijas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeBankPolicy.cs:48"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeBankPolicy.cs:48",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:201"
    ]
   },
   {
@@ -1988,7 +1989,7 @@
    "lv": "sistēma {0}",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1372"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1376"
    ]
   },
   {
@@ -1998,7 +1999,7 @@
    "lv": "{0} ieradās: {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1373"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1377"
    ]
   },
   {
@@ -2008,7 +2009,7 @@
    "lv": "Tas ir {0} km no jūsu pēdējās paziņotās pozīcijas ({1} s atpakaļ).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1382"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1386"
    ]
   },
   {
@@ -2018,7 +2019,7 @@
    "lv": "Ierašanās punkts izvēlēts pēc jūsu pozīcijas {0} s pirms izlidošanas (ziņojums bija {1} s vecs).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1387"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1391"
    ]
   },
   {
@@ -2028,7 +2029,7 @@
    "lv": "Jūsu pozīcijas ziņojums bija vecāks par {0} s, tāpēc tas ieradās izsaukuma brīdī izvēlētajā vietā.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1389"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1393"
    ]
   },
   {
@@ -2038,7 +2039,7 @@
    "lv": "Jūs nebijāt tajā sistēmā, tāpēc tas ieradās izsaukuma brīdī izvēlētajā vietā.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1391"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1395"
    ]
   },
   {
@@ -2048,7 +2049,7 @@
    "lv": "Jūs nelidojāt (bijāt pietauvojies vai kājām), tāpēc tas ieradās izsaukuma brīdī izvēlētajā vietā.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1393"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1397"
    ]
   },
   {
@@ -2058,7 +2059,7 @@
    "lv": "Jūs bijāt uz borta un ieradāties kopā ar to.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1395"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1399"
    ]
   },
   {
@@ -2068,7 +2069,7 @@
    "lv": "Tas ieradās blakus kolonijas būvlaukumam ({0}-{1} km no tā), lai kravu vešana būtu īsa.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1397"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1401"
    ]
   },
   {
@@ -2078,7 +2079,7 @@
    "lv": "Tas ieradās blakus kolonijas ostai ({0}-{1} km no tās), lai kravu vešana būtu īsa.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1400"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1404"
    ]
   },
   {
@@ -2088,7 +2089,7 @@
    "lv": "Tas ieradās blakus kolonizācijas kuģim ({0}-{1} km no tā), lai kravu vešana būtu īsa.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1402"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1406"
    ]
   },
   {
@@ -2098,7 +2099,7 @@
    "lv": "Jūsu tuvumā netika atrasts drošs punkts ({0}), tāpēc tas ieradās izsaukuma brīdī izvēlētajā vietā.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1404"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1408"
    ]
   },
   {
@@ -2108,7 +2109,7 @@
    "lv": "Lēciena aina netika rādīta (online.carrierSupport.sameSystemJump ir izslēgts). Ja nesējkuģis nav redzams jaunajā vietā, izejiet no supercruise vai pieslēdzieties no jauna.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1408"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1412"
    ]
   },
   {
@@ -2118,7 +2119,7 @@
    "lv": "Nesējkuģis ieradās",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1410"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1414"
    ]
   },
   {
@@ -2128,7 +2129,7 @@
    "lv": "izlido pēc {0} ({1} UTC)",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:872"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:876"
    ]
   },
   {
@@ -2138,7 +2139,7 @@
    "lv": "izlidoja pirms {0} s ({1} UTC)",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:873"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:877"
    ]
   },
   {
@@ -2148,7 +2149,7 @@
    "lv": "Nesējkuģa izsaukums",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:961"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:965"
    ]
   },
   {
@@ -2158,7 +2159,7 @@
    "lv": "Nesējkuģis palika savā vietā: pārvietošanās brīdī jūs bijāt pietauvojies uz tā borta. Izsauciet to vēlreiz pēc atiešanas no doka.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:962"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:966"
    ]
   },
   {
@@ -2806,7 +2807,7 @@
    "lv": "{0} jau ir ceļā uz {1}: {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:412",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:424",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierCall.cs:56"
    ]
   },
@@ -2817,7 +2818,7 @@
    "lv": "{0} lēks pie jums ({1}){2}: {3}; lēciens ilgs apmēram {4} s.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:435"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:447"
    ]
   },
   {
@@ -2827,8 +2828,8 @@
    "lv": " kā atbalsts",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:436",
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:439"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:448",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:451"
    ]
   },
   {
@@ -2838,7 +2839,7 @@
    "lv": "{0} lēks no {1} uz {2} ({3} ly){4}: {5}; lēciens ilgs apmēram {6} s.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:437"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:449"
    ]
   },
   {
@@ -2848,7 +2849,7 @@
    "lv": "Tritijs: {0} t no {1} t.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:441",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:453",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierCall.cs:64",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierJump.cs:121"
    ]
@@ -2860,8 +2861,8 @@
    "lv": "Nākamais atbalsta izsaukums pēc {0} min.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:442",
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:548",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:454",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:560",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierCall.cs:44",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierCall.cs:65"
    ]
@@ -2873,7 +2874,7 @@
    "lv": "3 minūtes pirms izlidošanas, ja jūs lidojat tajā sistēmā, ierašanās punkts pārceļas 5-7 km no jūsu pēdējās paziņotās pozīcijas; citādi tas paliek blakus izsaukuma vietai vai savā parastajā stāvvietā.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:455"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:467"
    ]
   },
   {
@@ -2883,7 +2884,7 @@
    "lv": "Tas ieradīsies blakus jums.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:459"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:471"
    ]
   },
   {
@@ -2893,7 +2894,7 @@
    "lv": "Tas ieradīsies netālu no jums ({0}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:460"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:472"
    ]
   },
   {
@@ -2903,7 +2904,7 @@
    "lv": "Kur tas ieradīsies: {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:463"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:475"
    ]
   },
   {
@@ -2913,7 +2914,7 @@
    "lv": "Tas ieradīsies sistēmas parastajā stāvvietā.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:464"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:476"
    ]
   },
   {
@@ -2923,7 +2924,7 @@
    "lv": "3 minūtes pirms izlidošanas, ja jūs lidojat tajā sistēmā, ierašanās punkts pārceļas 15-30 km no jūsu pēdējās paziņotās pozīcijas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:466"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:478"
    ]
   },
   {
@@ -2933,7 +2934,7 @@
    "lv": "Tas ieradīsies blakus kolonijas būvlaukumam, {0}-{1} km no tā.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:475"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:487"
    ]
   },
   {
@@ -2943,7 +2944,7 @@
    "lv": "Tas ieradīsies blakus kolonijas ostai, {0}-{1} km no tās.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:477"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:489"
    ]
   },
   {
@@ -2953,7 +2954,7 @@
    "lv": "Tas ieradīsies blakus kolonizācijas kuģim, {0}-{1} km no tā.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:478"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:490"
    ]
   },
   {
@@ -2963,7 +2964,7 @@
    "lv": "3 minūtes pirms izlidošanas punktu pārbaudīs vēlreiz: ja joprojām esat tur pietauvojies vai lidojat {0} km rādiusā no tā, punkts paliek tur.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:479"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:491"
    ]
   },
   {
@@ -2973,7 +2974,7 @@
    "lv": "Spēle šai pārvietošanai nerādīs atskaiti un lēcienu (online.carrierSupport.sameSystemJump ir izslēgts): nesējkuģis pārvietosies, kad atskaite beigsies.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:484"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:496"
    ]
   },
   {
@@ -2983,7 +2984,7 @@
    "lv": "{0} jau ir ceļā uz {1}; par vēlu to padarīt par atbalsta lēcienu, tas ieradīsies plānotajā vietā: {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:506"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:518"
    ]
   },
   {
@@ -2993,7 +2994,7 @@
    "lv": "{0} jau ir ceļā uz {1} kā atbalsts: {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:509",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:521",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierCall.cs:55"
    ]
   },
@@ -3004,7 +3005,7 @@
    "lv": "Tritijs lēciena brīdī: {0} t no {1} t.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:511"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:523"
    ]
   },
   {
@@ -3145,6 +3146,176 @@
    "format": "none",
    "where": [
     "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationServices.cs:1166"
+   ]
+  },
+  {
+   "key": "The offer changed. Reopen the tab.",
+   "ru": "Условия изменились. Откройте вкладку заново.",
+   "en": "The offer changed. Reopen the tab.",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:104"
+   ]
+  },
+  {
+   "key": "Claim refused.",
+   "ru": "Заявка отклонена.",
+   "en": "Claim refused.",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:108"
+   ]
+  },
+  {
+   "key": "Claim accepted · {0}. Deploy the beacon in the target system. If missing, re-enter from the main menu.",
+   "ru": "Заявка принята · {0}. Установите маяк в целевой системе. Если задание не появилось, перезайдите через главное меню.",
+   "en": "Claim accepted · {0}. Deploy the beacon in the target system. If missing, re-enter from the main menu.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:111"
+   ]
+  },
+  {
+   "key": "Claim accepted · {0}. Deploy the beacon in the target system.",
+   "ru": "Заявка принята · {0}. Установите маяк в целевой системе.",
+   "en": "Claim accepted · {0}. Deploy the beacon in the target system.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:24"
+   ]
+  },
+  {
+   "key": "Construction in progress · {0}.",
+   "ru": "Строительство уже начато · {0}.",
+   "en": "Construction in progress · {0}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:25"
+   ]
+  },
+  {
+   "key": "You and your ship must both be aboard your carrier to claim a system.",
+   "ru": "Для заявки вы и ваш корабль должны быть на своём носителе.",
+   "en": "You and your ship must both be aboard your carrier to claim a system.",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:33"
+   ]
+  },
+  {
+   "key": "Wait for the carrier jump to finish.",
+   "ru": "Дождитесь окончания прыжка носителя.",
+   "en": "Wait for the carrier jump to finish.",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:34"
+   ]
+  },
+  {
+   "key": "Supply data unavailable. Reopen the terminal shortly.",
+   "ru": "Нет данных для расчёта доставки. Откройте терминал чуть позже.",
+   "en": "Supply data unavailable. Reopen the terminal shortly.",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:37"
+   ]
+  },
+  {
+   "key": "Construction catalogue unavailable.",
+   "ru": "Каталог строительства недоступен.",
+   "en": "Construction catalogue unavailable.",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:38"
+   ]
+  },
+  {
+   "key": "No primary ports available.",
+   "ru": "Нет доступных первичных станций.",
+   "en": "No primary ports available.",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:44"
+   ]
+  },
+  {
+   "key": "Commercial Outpost",
+   "ru": "Торговый аванпост",
+   "en": "Commercial Outpost",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:80"
+   ]
+  },
+  {
+   "key": "Industrial Outpost",
+   "ru": "Промышленный аванпост",
+   "en": "Industrial Outpost",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:81"
+   ]
+  },
+  {
+   "key": "Criminal Outpost",
+   "ru": "Пиратский аванпост",
+   "en": "Criminal Outpost",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:82"
+   ]
+  },
+  {
+   "key": "Civilian Outpost",
+   "ru": "Гражданский аванпост",
+   "en": "Civilian Outpost",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:83"
+   ]
+  },
+  {
+   "key": "Scientific Outpost",
+   "ru": "Научный аванпост",
+   "en": "Scientific Outpost",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:84"
+   ]
+  },
+  {
+   "key": "Military Outpost",
+   "ru": "Военный аванпост",
+   "en": "Military Outpost",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:85"
+   ]
+  },
+  {
+   "key": "Confirm the claim.",
+   "ru": "Подтвердите заявку.",
+   "en": "Confirm the claim.",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:99"
    ]
   },
   {
@@ -3876,7 +4047,7 @@
    "lv": "Pārbaudīta tikai daļa sistēmu, un izdevīgs maršruts netika atrasts. Samaziniet rādiusu.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:390"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:384"
    ]
   },
   {
@@ -3886,7 +4057,7 @@
    "lv": "Šajā rādiusā nav izdevīga maršruta šai precei.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:391"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:385"
    ]
   },
   {
@@ -3896,7 +4067,7 @@
    "lv": "Šajā rādiusā nav izdevīgu maršrutu ar šiem nosacījumiem.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:391"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:385"
    ]
   },
   {
@@ -3906,7 +4077,7 @@
    "lv": "Dzīvā ekonomika ir izslēgta: cenas ņemtas no galaktikas momentuzņēmuma un komandiera darījumiem.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:394"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:388"
    ]
   },
   {
@@ -3916,7 +4087,7 @@
    "lv": "cena",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:474"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:489"
    ]
   },
   {
@@ -3926,7 +4097,7 @@
    "lv": "pārdošanas cena",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:474"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:489"
    ]
   },
   {
@@ -3936,7 +4107,7 @@
    "lv": "apjoms ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:484"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:499"
    ]
   },
   {
@@ -4897,7 +5068,7 @@
    "lv": "Nederīga sesija.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:104"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:105"
    ]
   },
   {
@@ -4907,7 +5078,7 @@
    "lv": "Nederīgs pieprasījums.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:107"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:108"
    ]
   },
   {
@@ -4917,7 +5088,7 @@
    "lv": "Pārāk daudz pieprasījumu.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:114"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:115"
    ]
   },
   {
@@ -4927,9 +5098,9 @@
    "lv": "Serveris aizņemts, atkārtojiet.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:120",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:181",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:303",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:121",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:182",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:307",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiBank.cs:28",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrier.cs:55"
    ]
@@ -4941,10 +5112,10 @@
    "lv": "Komandieris nav pieejams.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:167",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:517",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:256",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:294",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:168",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:518",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:257",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:298",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiBank.cs:20",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrier.cs:33"
    ]
@@ -4956,7 +5127,7 @@
    "lv": "Nav atrasts.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:176",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:177",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrier.cs:28",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierContracts.cs:18",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierJump.cs:68",
@@ -4971,7 +5142,7 @@
    "lv": "DRĪZ TERMIŅŠ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:299"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:300"
    ]
   },
   {
@@ -4981,7 +5152,7 @@
    "lv": "KAVĒTS",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:299"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:300"
    ]
   },
   {
@@ -4991,7 +5162,7 @@
    "lv": "Prasība #",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:300",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:301",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:95",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:97"
    ]
@@ -5003,7 +5174,7 @@
    "lv": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:301"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:302"
    ]
   },
   {
@@ -5013,7 +5184,7 @@
    "lv": " spēles laika atlicis.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:301"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:302"
    ]
   },
   {
@@ -5023,7 +5194,7 @@
    "lv": "tiek norakstīta pēc noteikuma.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:301"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:302"
    ]
   },
   {
@@ -5033,7 +5204,7 @@
    "lv": "SODS",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:306"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:307"
    ]
   },
   {
@@ -5043,7 +5214,7 @@
    "lv": "MEKLĒTS",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:306"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:307"
    ]
   },
   {
@@ -5053,7 +5224,7 @@
    "lv": " kr. Apmeklējiet Record Cleaner.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:307"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:308"
    ]
   },
   {
@@ -5063,7 +5234,7 @@
    "lv": " cr. Maksājums rindā: tiks samaksāts nākamajā pietauvošanās reizē vai navigācijas bākas skenēšanā (vai galvenajā izvēlnē); līdz tam drošības dienests jūs uzskata par meklētu.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:308"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:309"
    ]
   },
   {
@@ -5073,7 +5244,7 @@
    "lv": " cr. Maksājums rindā: tiks samaksāts nākamajā pietauvošanās reizē vai navigācijas bākas skenēšanā (vai galvenajā izvēlnē); tad sods tiks dzēsts.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:309"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:310"
    ]
   },
   {
@@ -5083,7 +5254,7 @@
    "lv": " cr. Samaksājiet drošības dienestā, Interstellar Factors vai terminālī (+25%).",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:310"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:311"
    ]
   },
   {
@@ -5093,8 +5264,8 @@
    "lv": "BĒDĪGĀ SLAVA ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:316",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:320"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:317",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:321"
    ]
   },
   {
@@ -5104,7 +5275,7 @@
    "lv": "Viens punkts samazinās ik pēc 2 h spēles laika.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:321"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:322"
    ]
   },
   {
@@ -5114,8 +5285,8 @@
    "lv": "Nezināms periods.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:343",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:389"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:344",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:390"
    ]
   },
   {
@@ -5125,8 +5296,8 @@
    "lv": "Nederīgs limit.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:406",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:621"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:407",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:622"
    ]
   },
   {
@@ -5136,8 +5307,8 @@
    "lv": "Nederīgs cursor.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:410",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:625"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:411",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:626"
    ]
   },
   {
@@ -5147,7 +5318,7 @@
    "lv": "Nezināma kategorija.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:411"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:412"
    ]
   },
   {
@@ -5157,7 +5328,7 @@
    "lv": "Nezināms darījuma veids.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:412"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:413"
    ]
   },
   {
@@ -5167,7 +5338,7 @@
    "lv": "Nederīgs laiks.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:429"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:430"
    ]
   },
   {
@@ -5177,7 +5348,7 @@
    "lv": "Impērija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:436"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:437"
    ]
   },
   {
@@ -5187,7 +5358,7 @@
    "lv": "Federācija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:436"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:437"
    ]
   },
   {
@@ -5197,7 +5368,7 @@
    "lv": "Lielvara ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:438"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:439"
    ]
   },
   {
@@ -5207,7 +5378,7 @@
    "lv": "Frakcija ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:447"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:448"
    ]
   },
   {
@@ -5217,7 +5388,7 @@
    "lv": "Kadets",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:453"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
    ]
   },
   {
@@ -5227,7 +5398,7 @@
    "lv": "Mičmanis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:453"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
    ]
   },
   {
@@ -5237,8 +5408,8 @@
    "lv": "Nav ranga",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:453",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5248,7 +5419,7 @@
    "lv": "Apakšvirsnieks",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:453"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
    ]
   },
   {
@@ -5258,7 +5429,7 @@
    "lv": "Rekrūts",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:453"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
    ]
   },
   {
@@ -5268,7 +5439,7 @@
    "lv": "Galvenais apakšvirsnieks",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
    ]
   },
   {
@@ -5278,7 +5449,7 @@
    "lv": "Ensīns",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
    ]
   },
   {
@@ -5288,7 +5459,7 @@
    "lv": "Leitnants",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
    ]
   },
   {
@@ -5298,7 +5469,7 @@
    "lv": "Praporščiks",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
    ]
   },
   {
@@ -5308,7 +5479,7 @@
    "lv": "Komandleitnants",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
    ]
   },
   {
@@ -5318,7 +5489,7 @@
    "lv": "Post-kapteinis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
    ]
   },
   {
@@ -5328,7 +5499,7 @@
    "lv": "Post-komandors",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
    ]
   },
   {
@@ -5338,7 +5509,7 @@
    "lv": "Admirālis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:457"
    ]
   },
   {
@@ -5348,7 +5519,7 @@
    "lv": "Kontradmirālis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:457"
    ]
   },
   {
@@ -5358,7 +5529,7 @@
    "lv": "Viceadmirālis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:457"
    ]
   },
   {
@@ -5368,7 +5539,7 @@
    "lv": "Bruņinieks",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5378,7 +5549,7 @@
    "lv": "Meistars",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5388,7 +5559,7 @@
    "lv": "Svešinieks",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5398,7 +5569,7 @@
    "lv": "Dzimtcilvēks",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5408,7 +5579,7 @@
    "lv": "Ieroču nesējs",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5418,7 +5589,7 @@
    "lv": "Barons",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5428,7 +5599,7 @@
    "lv": "Grāfs",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5438,7 +5609,7 @@
    "lv": "Erls",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5448,7 +5619,7 @@
    "lv": "Lords",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5458,7 +5629,7 @@
    "lv": "Markīzs",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5468,7 +5639,7 @@
    "lv": "Vikonts",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5478,7 +5649,7 @@
    "lv": "Hercogs",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:463"
    ]
   },
   {
@@ -5488,7 +5659,7 @@
    "lv": "Karalis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:463"
    ]
   },
   {
@@ -5498,7 +5669,7 @@
    "lv": "Princis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:463"
    ]
   },
   {
@@ -5508,7 +5679,7 @@
    "lv": "Anarhija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:505"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
    ]
   },
   {
@@ -5518,7 +5689,7 @@
    "lv": "Komunisms",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:505"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
    ]
   },
   {
@@ -5528,7 +5699,7 @@
    "lv": "Konfederācija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:505"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
    ]
   },
   {
@@ -5538,7 +5709,7 @@
    "lv": "Kooperatīvs",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
    ]
   },
   {
@@ -5548,7 +5719,7 @@
    "lv": "Korporācija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
    ]
   },
   {
@@ -5558,7 +5729,7 @@
    "lv": "Demokrātija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
    ]
   },
   {
@@ -5568,7 +5739,7 @@
    "lv": "Diktatūra",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
    ]
   },
   {
@@ -5578,7 +5749,7 @@
    "lv": "Feodālisms",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
    ]
   },
   {
@@ -5588,7 +5759,7 @@
    "lv": "Patronāts",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
    ]
   },
   {
@@ -5598,7 +5769,7 @@
    "lv": "Cietums",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
    ]
   },
   {
@@ -5608,7 +5779,7 @@
    "lv": "Cietuma kolonija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:509"
    ]
   },
   {
@@ -5618,7 +5789,7 @@
    "lv": "Teokrātija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:509"
    ]
   },
   {
@@ -5628,7 +5799,7 @@
    "lv": "Tīrs",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:584"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:585"
    ]
   },
   {
@@ -5638,7 +5809,7 @@
    "lv": "Prasība",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:591"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:592"
    ]
   },
   {
@@ -5648,7 +5819,7 @@
    "lv": "Drīz termiņš",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:591"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:592"
    ]
   },
   {
@@ -5658,7 +5829,7 @@
    "lv": "Kavēts",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:591"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:592"
    ]
   },
   {
@@ -5668,7 +5839,7 @@
    "lv": " cr; tiek norakstīta pēc noteikuma pēc ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:593"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:594"
    ]
   },
   {
@@ -5678,7 +5849,7 @@
    "lv": " spēlēts",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:593"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:594"
    ]
   },
   {
@@ -5688,8 +5859,8 @@
    "lv": "prasība ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:593",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:594"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:594",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:595"
    ]
   },
   {
@@ -5699,7 +5870,7 @@
    "lv": " cr; tiek norakstīta pēc noteikuma",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:594"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:595"
    ]
   },
   {
@@ -5709,7 +5880,7 @@
    "lv": "Meklēts",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:597"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:598"
    ]
   },
   {
@@ -5719,7 +5890,7 @@
    "lv": " cr drošības dienestā",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:598"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:599"
    ]
   },
   {
@@ -5729,7 +5900,7 @@
    "lv": "samaksāt ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:598"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:599"
    ]
   },
   {
@@ -5739,7 +5910,7 @@
    "lv": "Prasības par nejaušu apšaudi nekad nepadara jūs meklētu; nesamaksātās termiņā tiek norakstītas pēc noteikuma.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:614"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:615"
    ]
   },
   {
@@ -5749,7 +5920,7 @@
    "lv": "Nezināms statuss.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:619"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:620"
    ]
   },
   {
@@ -5919,7 +6090,7 @@
    "lv": "Šī darbība būs pieejama vēlāk.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:219"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:220"
    ]
   },
   {
@@ -5929,7 +6100,7 @@
    "lv": "drīzumā",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:219"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:220"
    ]
   },
   {
@@ -5939,12 +6110,12 @@
    "lv": "Šādas darbības nav.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:220",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:222",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:221",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:223",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:224",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:225",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:226"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:226",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:227"
    ]
   },
   {
@@ -5954,7 +6125,7 @@
    "lv": "Nepieciešama idempotences atslēga (idempotencyKey).",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:232"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:233"
    ]
   },
   {
@@ -5964,7 +6135,7 @@
    "lv": "Pieprasījums ir pārāk liels.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:234"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:235"
    ]
   },
   {
@@ -5974,7 +6145,7 @@
    "lv": "Pieprasījuma pamatteksts nav JSON objekts.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:238"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:239"
    ]
   },
   {
@@ -5984,8 +6155,8 @@
    "lv": "Prasība nav atrasta.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:249",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:370"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:250",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:374"
    ]
   },
   {
@@ -5995,7 +6166,7 @@
    "lv": "Atslēga jau izmantota citam pieprasījumam.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:260"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:261"
    ]
   },
   {
@@ -6005,7 +6176,7 @@
    "lv": "Nepieciešams powerId.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:350"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:354"
    ]
   },
   {
@@ -6015,7 +6186,7 @@
    "lv": "Uzticības zvērests vēl nav pieejams: notiek pauze pēc aiziešanas vai pārbēgšanas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:357"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:361"
    ]
   },
   {
@@ -6025,7 +6196,7 @@
    "lv": "Šai lielvarai nevar zvērēt uzticību.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:358"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:362"
    ]
   },
   {
@@ -6035,7 +6206,7 @@
    "lv": " ielikts rindā: ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:402",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:406",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiFines.cs:172"
    ]
   },
@@ -6046,7 +6217,7 @@
    "lv": "Prasības apmaksa #",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:402"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:406"
    ]
   },
   {
@@ -6056,7 +6227,7 @@
    "lv": "Prasību apmaksa (",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:402"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:406"
    ]
   },
   {
@@ -6066,7 +6237,7 @@
    "lv": " cr tiks norakstīti nākamajā pietauvošanās reizē vai navigācijas bākas skenēšanā (vai galvenajā izvēlnē).",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:403"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:407"
    ]
   },
   {
@@ -6076,7 +6247,7 @@
    "lv": "Apmaksāt visu var tikai pēc zaudējumu summas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:409"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:413"
    ]
   },
   {
@@ -6086,7 +6257,7 @@
    "lv": "Atvērtu prasību nav.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:414"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:418"
    ]
   },
   {
@@ -6097,7 +6268,7 @@
    "format": "none",
    "where": [
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:51",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:417",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:421",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiFines.cs:158",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiLoans.cs:171"
    ]
@@ -6233,7 +6404,7 @@
    "format": "none",
    "where": [
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:69",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:381"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:385"
    ]
   },
   {
@@ -7714,7 +7885,7 @@
    "lv": "No {0} līdz {1} rakstzīmēm: jebkura alfabēta burti, cipari, atstarpe, apostrofs, defise, punkts; vismaz viens burts. Nedrīkst būt cita sistēmas objekta vai stacijas nosaukums. Visus objektus, izņemot galveno ostu, pārdēvē bez maksas un bez ierobežojumiem.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:44"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:46"
    ]
   },
   {
@@ -7724,7 +7895,7 @@
    "lv": "Nosaukums serverī mainās uzreiz. Sistēmas karte un paneļi to parādīs pēc Save and Exit un Continue; uzraksti galvenās ostas iekšienē - pēc pilnas spēles restartēšanas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:48"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:50"
    ]
   },
   {
@@ -7734,7 +7905,7 @@
    "lv": "Galvenā osta",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:64"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:66"
    ]
   },
   {
@@ -7744,7 +7915,7 @@
    "lv": "Odyssey apmetne",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:65"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:67"
    ]
   },
   {
@@ -7754,7 +7925,7 @@
    "lv": "Centrs",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:66"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:68"
    ]
   },
   {
@@ -7764,7 +7935,7 @@
    "lv": "Orbitālā iekārta",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:67"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:69"
    ]
   },
   {
@@ -7774,7 +7945,7 @@
    "lv": "Savam galvenās ostas nosaukumam nepieciešamas pārdēvēšanas tiesības ({0} ARX): nopērciet tās spēlē, ostas RENAME FACILITY panelī.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:73"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:75"
    ]
   },
   {
@@ -7784,7 +7955,7 @@
    "lv": "Nosaukums: no {0} līdz {1} rakstzīmēm — burti, cipari, atstarpe, apostrofs, defise, punkts; vismaz viens burts.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:75"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:77"
    ]
   },
   {
@@ -7794,7 +7965,7 @@
    "lv": "Objektam jau ir šis nosaukums.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:77"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:79"
    ]
   },
   {
@@ -7804,7 +7975,7 @@
    "lv": "Šis nosaukums jau ir citam sistēmas objektam vai stacijai.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:78"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:80"
    ]
   },
   {
@@ -7814,7 +7985,7 @@
    "lv": "Jūsu kolonijās šāda objekta nav.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:79"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:81"
    ]
   },
   {
@@ -7824,7 +7995,7 @@
    "lv": "Jaunais nosaukums: \"{0}\". Spēle to parādīs pēc atkārtotas ieiešanas (Save and Exit, tad Continue).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:91"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:93"
    ]
   },
   {
@@ -7834,7 +8005,7 @@
    "lv": " Būvlaukumam jau ir šis nosaukums; gatavais objekts to saglabās.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:92"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:94"
    ]
   },
   {
@@ -7844,7 +8015,7 @@
    "lv": " Būvlaukumu nomainīs gatavais objekts, kad pametīsiet sistēmu vai ieiesiet spēlē caur galveno izvēlni.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:93"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:95"
    ]
   },
   {
@@ -9847,7 +10018,7 @@
    "lv": ") rindā: ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:109"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:115"
    ]
   },
   {
@@ -9857,7 +10028,7 @@
    "lv": "Atļaujas pirkums (",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:109"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:115"
    ]
   },
   {
@@ -9867,7 +10038,7 @@
    "lv": " cr tiks norakstīti galvenajā izvēlnē. Atļauja parādīsies spēlē pēc Save and Exit, tad Continue.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:110"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:116"
    ]
   },
   {
@@ -9877,7 +10048,7 @@
    "lv": "Šis pirkums nav rindā.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:120"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:126"
    ]
   },
   {
@@ -9887,7 +10058,7 @@
    "lv": "Atļaujas pirkums atcelts: nekas netika norakstīts.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:122"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:128"
    ]
   },
   {
@@ -10051,23 +10222,43 @@
    ]
   },
   {
-   "key": "This server locks no system with a permit: there is nothing to buy.",
-   "ru": "Сервер не закрывает систем пропусками: покупать нечего.",
-   "en": "This server locks no system with a permit: there is nothing to buy.",
-   "lv": "Šis serveris neslēdz nevienu sistēmu ar atļauju: nav ko pirkt.",
+   "key": "The server catalogue lists no permit-locked systems.",
+   "ru": "В каталоге сервера нет систем с ограниченным доступом.",
+   "en": "The server catalogue lists no permit-locked systems.",
+   "lv": "Servera katalogā nav sistēmu, kurās ieceļošanai vajadzīga atļauja.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:76"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:78"
    ]
   },
   {
-   "key": "Permits for systems and regions the game keeps closed. Permits for navy ranks, reputation and the story are not for sale: the game grants them. Elite in any Pilots' Federation rank opens every permit except story ones whose system has no official key.",
-   "ru": "Пропуска в системы и регионы, которые игра держит закрытыми. Пропуска за ранги во флоте, репутацию и сюжет не продаются: их дают в игре. Элита в любом ранге Федерации пилотов открывает все пропуска, кроме сюжетных без официального ключа системы.",
-   "en": "Permits for systems and regions the game keeps closed. Permits for navy ranks, reputation and the story are not for sale: the game grants them. Elite in any Pilots' Federation rank opens every permit except story ones whose system has no official key.",
-   "lv": "Atļaujas sistēmām un reģioniem, kurus spēle tur slēgtus. Atļaujas par flotes rangiem, reputāciju un sižetu netiek pārdotas: tās piešķir spēle. Elite jebkurā Pilotu federācijas rangā atver visas atļaujas, izņemot sižeta atļaujas sistēmām bez oficiālas atslēgas.",
+   "key": "Permit restrictions apply. No matching permits are listed in this terminal.",
+   "ru": "В системе действуют ограничения. В терминале нет подходящих пропусков.",
+   "en": "Permit restrictions apply. No matching permits are listed in this terminal.",
+   "lv": "Pastāv piekļuves ierobežojumi. Šajā terminālī nav norādītas atbilstošās atļaujas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:77"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:80"
+   ]
+  },
+  {
+   "key": "Earn these permits through gameplay. See the requirements on the right.",
+   "ru": "Эти пропуска выдаются за игру. Условия получения указаны справа.",
+   "en": "Earn these permits through gameplay. See the requirements on the right.",
+   "lv": "Šīs atļaujas var nopelnīt spēlē. Prasības redzamas labajā pusē.",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:82"
+   ]
+  },
+  {
+   "key": "Buy permits for restricted systems and regions here. Earn the others through rank, reputation or story progress. Elite in any Pilots' Federation rank grants all permits except story permits without an official system key.",
+   "ru": "Здесь можно купить пропуска в закрытые системы и регионы. Пропуска за ранги, репутацию и сюжет выдаются в игре. Ранг «Элита» открывает все пропуска, кроме сюжетных без официального ключа системы.",
+   "en": "Buy permits for restricted systems and regions here. Earn the others through rank, reputation or story progress. Elite in any Pilots' Federation rank grants all permits except story permits without an official system key.",
+   "lv": "Šeit var iegādāties atļaujas sistēmām un reģioniem ar ierobežotu piekļuvi. Pārējās piešķir par rangu, reputāciju vai sižeta progresu. Elite rangs jebkurā Pilotu federācijas disciplīnā piešķir visas atļaujas, izņemot sižeta atļaujas sistēmām bez oficiālas atslēgas.",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:83"
    ]
   },
   {
@@ -10177,7 +10368,7 @@
    "lv": "Izpildiet uzdevumu un nododiet to: {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:146"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:147"
    ]
   },
   {
@@ -10187,7 +10378,7 @@
    "lv": "Misija neizdevās: tā tiks slēgta pati; reputācijas sods jau piemērots.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:165"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:166"
    ]
   },
   {
@@ -10197,7 +10388,7 @@
    "lv": "Izpildiet uzdevumu (sīkāk zemāk).",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:166"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:167"
    ]
   },
   {
@@ -10207,7 +10398,7 @@
    "lv": "misijas vieta",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:277"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:279"
    ]
   },
   {
@@ -10217,7 +10408,7 @@
    "lv": "Nogādājiet {0} uz {1} un pabeidziet uzdevumu vestibilā pie termināļa.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:287"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:291"
    ]
   },
   {
@@ -10227,7 +10418,7 @@
    "lv": "Lidojiet uz sistēmu {0} un atrodiet uzdevuma vietu (signāls uz virsmas).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:291"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:295"
    ]
   },
   {
@@ -10237,7 +10428,7 @@
    "lv": "Lidojiet uz apmetni {0} uz {1} (sistēma {2}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:292"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:296"
    ]
   },
   {
@@ -10247,7 +10438,7 @@
    "lv": "Lidojiet uz apmetni {0} (sistēma {1}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:293"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:297"
    ]
   },
   {
@@ -10257,7 +10448,7 @@
    "lv": "Lidojiet uz {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:294"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:298"
    ]
   },
   {
@@ -10267,7 +10458,7 @@
    "lv": "Attālinieties no apmetnes (dažus km) vai aizlidojiet.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:295"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:299"
    ]
   },
   {
@@ -10277,7 +10468,7 @@
    "lv": "Paņemiet {0} t preces {1} stacijas {2} kravas noliktavā ({3}/{4}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:297"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:301"
    ]
   },
   {
@@ -10287,7 +10478,7 @@
    "lv": "Iegūstiet {0} un nogādājiet to stacijas {1} kravas noliktavā ({2}/{3} t).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:300"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:304"
    ]
   },
   {
@@ -10297,7 +10488,7 @@
    "lv": "Sagādājiet {0} (nopērciet vai iegūstiet) un nogādājiet to stacijas {1} kravas noliktavā ({2}/{3} t).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:303"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:307"
    ]
   },
   {
@@ -10307,7 +10498,117 @@
    "lv": "Nogādājiet kravu stacijas {0} kravas noliktavā ({1}/{2} t).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:306"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:310"
+   ]
+  },
+  {
+   "key": "Track the surface signal in {0}.",
+   "ru": "В системе {0} отследите сигнал с поверхности.",
+   "en": "Track the surface signal in {0}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:323"
+   ]
+  },
+  {
+   "key": "Locate the satellite crash site in {0}.",
+   "ru": "Найдите место падения спутника в системе {0}.",
+   "en": "Locate the satellite crash site in {0}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:324"
+   ]
+  },
+  {
+   "key": "Head for the mission signal in {0}.",
+   "ru": "Летите к сигналу задания в системе {0}.",
+   "en": "Head for the mission signal in {0}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:325"
+   ]
+  },
+  {
+   "key": "Find the satellite wreckage in {0}.",
+   "ru": "Разыщите обломки спутника в системе {0}.",
+   "en": "Find the satellite wreckage in {0}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:326"
+   ]
+  },
+  {
+   "key": "Search the crash site for the {0}.",
+   "ru": "Обыщите место крушения. Вам нужен предмет «{0}».",
+   "en": "Search the crash site for the {0}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:330"
+   ]
+  },
+  {
+   "key": "Look among the debris for the {0}.",
+   "ru": "Среди обломков найдите предмет «{0}».",
+   "en": "Look among the debris for the {0}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:331"
+   ]
+  },
+  {
+   "key": "Retrieve the {0} from the crash site.",
+   "ru": "Заберите предмет «{0}» с места падения.",
+   "en": "Retrieve the {0} from the crash site.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:332"
+   ]
+  },
+  {
+   "key": "Recover the {0} from the satellite wreckage.",
+   "ru": "Осмотрите обломки спутника и заберите предмет «{0}».",
+   "en": "Recover the {0} from the satellite wreckage.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:333"
+   ]
+  },
+  {
+   "key": "Leave the crash site.",
+   "ru": "Покиньте место крушения.",
+   "en": "Leave the crash site.",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:335"
+   ]
+  },
+  {
+   "key": "Hand in the recovered item at a mission terminal in {0}.",
+   "ru": "Сдайте находку через терминал миссий в {0}.",
+   "en": "Hand in the recovered item at a mission terminal in {0}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:337"
+   ]
+  },
+  {
+   "key": "Return to {0} and deliver the item at a mission terminal.",
+   "ru": "Вернитесь в {0} и сдайте находку через терминал миссий.",
+   "en": "Return to {0} and deliver the item at a mission terminal.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:338"
    ]
   },
   {
@@ -10317,7 +10618,7 @@
    "lv": "Nododiet {0} saņēmējam {2} vietā {1}. Samaksu saņemsiet uz vietas.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:318"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:347"
    ]
   },
   {
@@ -10327,7 +10628,7 @@
    "lv": "Satiecieties ar kontaktpersonu vietā {0} un nododiet {1}: samaksa uz vietas.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:320"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:349"
    ]
   },
   {
@@ -10337,7 +10638,7 @@
    "lv": "Atgriezieties pie kontaktpersonas vietā {0} un runājiet ar to.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:323"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:352"
    ]
   },
   {
@@ -10347,7 +10648,7 @@
    "lv": "Atgriezieties uz {0} un nododiet misiju misiju terminālī.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:324"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:353"
    ]
   },
   {
@@ -10357,7 +10658,7 @@
    "lv": "Lidojiet uz {0} un nododiet datus misiju dēlī.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:327"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:356"
    ]
   },
   {
@@ -10367,7 +10668,7 @@
    "lv": "Nododiet misiju dēlī vietā {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:328"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:357"
    ]
   },
   {
@@ -10377,7 +10678,7 @@
    "lv": "Nogādājiet {0} t preces {1} uz {2} un nododiet misiju dēlī.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:329"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:358"
    ]
   },
   {
@@ -10387,7 +10688,7 @@
    "lv": "Sagādājiet {0} t preces {1} (nopērciet vai iegūstiet) un nododiet vietā {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:330"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:359"
    ]
   },
   {
@@ -10397,7 +10698,7 @@
    "lv": "Ziedojiet {0} cr misiju dēlī vietā {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:331"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:360"
    ]
   },
   {
@@ -10407,7 +10708,7 @@
    "lv": "Nogādājiet pasažierus ({0}) uz {1} un nododiet misiju.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:332"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:361"
    ]
   },
   {
@@ -10417,7 +10718,7 @@
    "lv": "Dodieties uz {0} un nokārtojiet prasības (cilne PRASĪBAS vai misiju dēlis).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:333"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:362"
    ]
   },
   {
@@ -10427,7 +10728,7 @@
    "lv": "Atmaksājiet bankas parādu vietā {0} (misiju dēlis) vai cilnē BANKA.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:334"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:363"
    ]
   },
   {
@@ -10437,7 +10738,7 @@
    "lv": "Nekas nav jādara: šis ieraksts dod piekļuvi visām jūsu apmetnes ēkām.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:335"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:364"
    ]
   },
   {
@@ -10447,7 +10748,7 @@
    "lv": "Samaksājiet {0} cr misiju dēlī vietā {1}; brokeris nodos materiālus.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:336"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:365"
    ]
   },
   {
@@ -10457,7 +10758,7 @@
    "lv": "Atgriezieties uz {0} un nododiet misiju dēlī.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:337"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:366"
    ]
   },
   {
@@ -10467,7 +10768,7 @@
    "lv": "Lidojiet uz {0} un nododiet misiju dēlī.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:338"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:367"
    ]
   },
   {
@@ -10477,7 +10778,7 @@
    "lv": "Atrodiet un likvidējiet mērķi vietā {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:348"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:377"
    ]
   },
   {
@@ -10487,7 +10788,7 @@
    "lv": "Likvidējiet frakcijas {0} biedrus tās apmetnēs, piemēram, {1} ({2}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:351"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:380"
    ]
   },
   {
@@ -10497,7 +10798,7 @@
    "lv": "Likvidējiet frakcijas {0} biedrus tās apmetnēs, piemēram, {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:352"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:381"
    ]
   },
   {
@@ -10507,7 +10808,7 @@
    "lv": "Attīriet {0}: likvidējiet frakcijas {1} kaujiniekus.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:353"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:382"
    ]
   },
   {
@@ -10517,7 +10818,7 @@
    "lv": "Aizsargājiet kravu vietā {0}, līdz uzbrukums beidzas.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:354"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:383"
    ]
   },
   {
@@ -10527,7 +10828,7 @@
    "lv": "Savāciet {0} vietā {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:355"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:384"
    ]
   },
   {
@@ -10537,7 +10838,7 @@
    "lv": "Iegūstiet {0} vietā {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:356"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:385"
    ]
   },
   {
@@ -10547,7 +10848,7 @@
    "lv": "Lejupielādējiet {0} no datu porta vietā {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:357"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:386"
    ]
   },
   {
@@ -10557,7 +10858,7 @@
    "lv": "Augšupielādējiet {0} norādītajā datu portā vietā {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:358"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:387"
    ]
   },
   {
@@ -10567,7 +10868,7 @@
    "lv": "Izslēdziet reaktoru vietā {0} un paņemiet {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:359"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:388"
    ]
   },
   {
@@ -10577,7 +10878,7 @@
    "lv": "Atrodiet un izglābiet {0} vietā {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:360"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:389"
    ]
   },
   {
@@ -10587,7 +10888,7 @@
    "lv": "Satieciet {1} vietā {0} un nododiet {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:362"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:391"
    ]
   },
   {
@@ -10597,7 +10898,27 @@
    "lv": "Satiecieties ar kontaktpersonu vietā {0} un nododiet {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:363"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:392"
+   ]
+  },
+  {
+   "key": "Destroy Thargoid {0} interceptors in {1} ({2}).",
+   "ru": "Уничтожьте перехватчики таргоидов класса {0} в системе {1} ({2}).",
+   "en": "Destroy Thargoid {0} interceptors in {1} ({2}).",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:394"
+   ]
+  },
+  {
+   "key": "Destroy ships of {1} in a conflict zone in {0} ({2}).",
+   "ru": "В зоне конфликта системы {0} уничтожьте корабли фракции {1} ({2}).",
+   "en": "Destroy ships of {1} in a conflict zone in {0} ({2}).",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:397"
    ]
   },
   {
@@ -10607,7 +10928,7 @@
    "lv": "kuģi",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:365"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:400"
    ]
   },
   {
@@ -10617,7 +10938,7 @@
    "lv": "Iznīciniet frakcijas {1} mērķus ({0}) sistēmā {2} ({3}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:366"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:401"
    ]
   },
   {
@@ -10627,7 +10948,7 @@
    "lv": "Atrodiet un iznīciniet mērķi sistēmā {0} ({1}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:367"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:402"
    ]
   },
   {
@@ -10637,7 +10958,7 @@
    "lv": "Pietura {0} no {1}: {2} (sistēma {3}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:372"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:407"
    ]
   },
   {
@@ -10647,7 +10968,7 @@
    "lv": "Parādiet pasažieriem {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:375"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:410"
    ]
   },
   {
@@ -10657,7 +10978,7 @@
    "lv": "Atrodiet {0} ({1} t) signāla avotā sistēmā {2} un savāciet to.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:377"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:412"
    ]
   },
   {
@@ -10667,7 +10988,7 @@
    "lv": "Atrodiet {0} avārijas vietā uz planētas sistēmā {1} un paņemiet to.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:380"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:415"
    ]
   },
   {
@@ -10677,7 +10998,7 @@
    "lv": "izdzīvojušie",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:381"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:416"
    ]
   },
   {
@@ -10687,7 +11008,7 @@
    "lv": "Lidojiet uz sistēmu {0}, noskenējiet navigācijas bāku un atrodiet skenēšanas punktu.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:382"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:417"
    ]
   },
   {
@@ -10697,7 +11018,7 @@
    "lv": "megakuģis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:384"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:419"
    ]
   },
   {
@@ -10707,7 +11028,7 @@
    "lv": "Lidojiet uz {0} sistēmā {1}, atslēdziet {2} tā lielgabalu torņus (šaujiet uz tiem kā apakšsistēmām), tad atgriezieties uz {3}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:389"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:424"
    ]
   },
   {
@@ -10717,7 +11038,7 @@
    "lv": "Lidojiet uz {0} sistēmā {1}, atrodiet tā Ship Log Uplink un noskenējiet to ar Data Link Scanner, tad atgriezieties uz {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:391"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:426"
    ]
   },
   {
@@ -10727,7 +11048,7 @@
    "lv": "Izpildiet uzdevumu vietā {0} (skatiet aprakstu zemāk).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:395"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:430"
    ]
   },
   {
@@ -10737,7 +11058,7 @@
    "lv": "Mērķis: {0} (vārds, ko spēle rāda misijā un uz mērķa).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:405"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:440"
    ]
   },
   {
@@ -10747,7 +11068,7 @@
    "lv": "Mērķa vārds ir misijas nosaukumā un misijas panelī spēlē (cilne Transactions); personai apmetnē ir tas pats vārds.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:407"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:442"
    ]
   },
   {
@@ -10757,7 +11078,58 @@
    "lv": "Mērķa vārds ir misijas nosaukumā un misijas panelī spēlē (cilne Transactions); mērķa kuģa pilotam ir tas pats vārds.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:409"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:444"
+   ]
+  },
+  {
+   "key": "In {0}, select the mission signal in the navigation panel and approach the satellite wreckage.",
+   "ru": "В системе {0} выберите на панели навигации сигнал задания и подлетите к обломкам спутника.",
+   "en": "In {0}, select the mission signal in the navigation panel and approach the satellite wreckage.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:452"
+   ]
+  },
+  {
+   "key": "Land near the wreck and disembark. Look for the {0} requested by {1}.",
+   "ru": "Сядьте рядом с обломками и выйдите из корабля. Ищите предмет «{0}» для {1}.",
+   "en": "Land near the wreck and disembark. Look for the {0} requested by {1}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:454"
+   ]
+  },
+  {
+   "key": "This is an illegal contract.",
+   "ru": "Это незаконное задание.",
+   "en": "This is an illegal contract.",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:457"
+   ]
+  },
+  {
+   "key": "Look for targets at {0} on {1}.",
+   "ru": "Ищите цели в {0} на {1}.",
+   "en": "Look for targets at {0} on {1}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:468",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:470"
+   ]
+  },
+  {
+   "key": "In {0}, look for active settlements controlled by {1}.",
+   "ru": "В системе {0} ищите действующие поселения фракции {1}.",
+   "en": "In {0}, look for active settlements controlled by {1}.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:471"
    ]
   },
   {
@@ -10767,7 +11139,7 @@
    "lv": "Maršruts: izvēlieties sistēmu {0} galaktikas kartē, tad sistēmas kartē izvēlieties {1}, lai apmetne kļūtu par mērķi.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:418"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:474"
    ]
   },
   {
@@ -10777,7 +11149,7 @@
    "lv": "Nolaidieties uz apmetnes laukuma vai tuvumā un izkāpiet: uzdevums turpināsies, kad būsiet tuvāk par 2.5 km.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:420"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:476"
    ]
   },
   {
@@ -10787,7 +11159,7 @@
    "lv": "Apmetnes termināļi rāda, kur atrodas personāls, priekšmeti un interesanti punkti.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:422"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:478"
    ]
   },
   {
@@ -10797,7 +11169,7 @@
    "lv": "Piegādājiet vienu datu ierakstu ({0}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:425"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:481"
    ]
   },
   {
@@ -10807,7 +11179,7 @@
    "lv": "Atrodiet mērķi ar apmetnes termināli (personāla meklēšana). Sitiet spēcīgi: ievainots mērķis bēg.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:429"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:485"
    ]
   },
   {
@@ -10817,7 +11189,7 @@
    "lv": "Datu porti ir sienas termināļi, parasti komandēkā vai administrācijas ēkā.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:433"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:489"
    ]
   },
   {
@@ -10827,7 +11199,7 @@
    "lv": "Ierobežotām zonām nepieciešams piekļuves līmenis: klonējiet profilu ar Profile Analyser vai atveriet slēdzeni ar E-Breach.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:434"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:490"
    ]
   },
   {
@@ -10837,7 +11209,7 @@
    "lv": "Priekšmeti ir konteineros un skapīšos; aizslēgtos atver E-Breach, ierobežotās zonas - klonēts profils.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:437"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:493"
    ]
   },
   {
@@ -10847,7 +11219,7 @@
    "lv": "Reaktors un tā jaudas regulators atrodas apmetnes enerģētikas ēkā.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:440"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:496"
    ]
   },
   {
@@ -10857,7 +11229,7 @@
    "lv": "Palieciet apmetnē: aizlidojot tālu, uzdevums neizdodas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:443"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:499"
    ]
   },
   {
@@ -10867,7 +11239,7 @@
    "lv": "Ieskaita tikai frakcijas {0} biedrus.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:446"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:502"
    ]
   },
   {
@@ -10877,7 +11249,7 @@
    "lv": "Dati jau ir uz klāja; vieta tilpnē nav vajadzīga.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:449"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:505"
    ]
   },
   {
@@ -10887,7 +11259,7 @@
    "lv": "Kravas noliktava ir stacijas pakalpojumos; kravu var vest pa daļām.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:452"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:508"
    ]
   },
   {
@@ -10897,7 +11269,27 @@
    "lv": "Krava ir nelegāla: izvairieties no skenēšanas, pietauvojieties ātri, ja iespējams, lidojiet klusajā režīmā.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:455"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:511"
+   ]
+  },
+  {
+   "key": "Look for interceptors in AX conflict zones and non-human signal sources in {0}. Only {1} kills count.",
+   "ru": "В системе {0} ищите перехватчики в зонах AX и сигналах нечеловеческого происхождения. Засчитывается только класс {1}.",
+   "en": "Look for interceptors in AX conflict zones and non-human signal sources in {0}. Only {1} kills count.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:514"
+   ]
+  },
+  {
+   "key": "Join the side fighting against {0} in the conflict zone. Check the target's faction before firing.",
+   "ru": "В зоне конфликта выберите сторону, которая воюет против {0}. Проверьте фракцию цели перед атакой.",
+   "en": "Join the side fighting against {0} in the conflict zone. Check the target's faction before firing.",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:518"
    ]
   },
   {
@@ -10907,7 +11299,7 @@
    "lv": "Meklējiet sistēmas {0} resursu ieguves vietās, pie navigācijas bākām un signālu avotos; ieskaita tikai frakcijas {1} kuģus.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:458"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:522"
    ]
   },
   {
@@ -10917,7 +11309,7 @@
    "lv": "Noskenējiet sistēmas {0} navigācijas bāku: tā parādīs, kur ir mērķis.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:462"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:526"
    ]
   },
   {
@@ -10927,7 +11319,7 @@
    "lv": "Pasažieriem vajadzīgas brīvas atbilstošas klases kajītes; neļaujiet iznīcināt savu kuģi.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:466"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:530"
    ]
   },
   {
@@ -10937,7 +11329,7 @@
    "lv": "Pie tūristu bākas izejiet no superkruīza un noskenējiet to (turiet to mērķī, tuvu).",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:469"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:533"
    ]
   },
   {
@@ -10947,7 +11339,7 @@
    "lv": "Signālu avoti parādās mērķa sistēmā; izvirziet kravas savācēju vai savācēja dronu.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:472"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:536"
    ]
   },
   {
@@ -10957,7 +11349,7 @@
    "lv": "Skenēšanas vietu apsargā skimeri: paņemiet bruņotu SRV vai attīriet vietu no kuģa. Cīņa ar sargiem uzdevuma vietā nav noziegums.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:476"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:540"
    ]
   },
   {
@@ -10967,7 +11359,7 @@
    "lv": "Atpakaļceļā jūs var pārtvert pirāti.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:478"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:542"
    ]
   },
   {
@@ -10977,7 +11369,7 @@
    "lv": "Slepens uzdevums: palieciet nepamanīts; apmetnes trauksme izjauc līgumu.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:481"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:545"
    ]
   },
   {
@@ -10987,7 +11379,7 @@
    "lv": "Frakcijas {0} kaujinieku nogalināšanu vietā {1} atļauj uzdevums: nav atlīdzības par galvu un meklēšanas.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:486"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:550"
    ]
   },
   {
@@ -10997,7 +11389,7 @@
    "lv": "Frakcijas {0} kaujinieku nogalināšanu atļauj uzdevums: nav atlīdzības par galvu un meklēšanas.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:487"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:551"
    ]
   },
   {
@@ -11007,7 +11399,7 @@
    "lv": "Šis ir nelegāls darbs: meklēšanas nav, bet jūsu reputācija pie apmetnes īpašnieka nedaudz krītas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:490"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:554"
    ]
   },
   {
@@ -11017,7 +11409,7 @@
    "lv": "Termiņš: {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:506"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:570"
    ]
   },
   {
@@ -11027,7 +11419,7 @@
    "lv": "Termiņš beidzies: {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:507"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:571"
    ]
   },
   {
@@ -11037,7 +11429,7 @@
    "lv": "Nāve izjauc misiju.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:511"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:575"
    ]
   },
   {
@@ -11047,7 +11439,7 @@
    "lv": "Ja mērķis aizbēg, misija neizdodas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:512"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:576"
    ]
   },
   {
@@ -11057,7 +11449,7 @@
    "lv": "Apsardzes kravas skenēšana izjauc misiju.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:513"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:577"
    ]
   },
   {
@@ -11067,7 +11459,7 @@
    "lv": "Neieejiet sistēmā, kurai uzbrūk Thargoid, ar pasažieriem uz klāja.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:514"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:578"
    ]
   },
   {
@@ -11077,7 +11469,7 @@
    "lv": "Ja krava tiek iznīcināta, misija neizdodas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:516"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:580"
    ]
   },
   {
@@ -11087,7 +11479,7 @@
    "lv": "Apmetnes trauksme izjauc misiju.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:517"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:581"
    ]
   },
   {
@@ -11097,7 +11489,7 @@
    "lv": "Misija neizdosies, ja saņēmējs ies bojā pirms nodošanas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:518"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:582"
    ]
   },
   {
@@ -11107,7 +11499,7 @@
    "lv": "Misija neizdosies, ja galveno mērķi vairs nevarēs sasniegt.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:519"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:583"
    ]
   },
   {
@@ -11117,7 +11509,7 @@
    "lv": "Aizlidošana tālu no apmetnes uzdevuma laikā to izjauc.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:520"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:584"
    ]
   },
   {
@@ -11127,7 +11519,7 @@
    "lv": "Bez upuriem: jebkura nogalināšana izjauc misiju.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:521"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:585"
    ]
   },
   {
@@ -11137,7 +11529,7 @@
    "lv": "Neizdošanās vai atteikšanās ar savāktu kravu: sods līdz {0} cr.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:523"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:587"
    ]
   },
   {
@@ -11147,7 +11539,7 @@
    "lv": "Atteikšanās samazina jūsu reputāciju pie {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:525"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:589"
    ]
   },
   {
@@ -11157,7 +11549,7 @@
    "lv": "pasūtītāja",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:525"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:589"
    ]
   },
   {
@@ -11167,7 +11559,7 @@
    "lv": "mērķa",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:536"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:600"
    ]
   },
   {
@@ -11177,7 +11569,7 @@
    "lv": "kontaktpersonas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:537"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:601"
    ]
   },
   {
@@ -11187,7 +11579,7 @@
    "lv": "Komandieris",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:538"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:602"
    ]
   },
   {
@@ -11437,7 +11829,7 @@
    "lv": " t ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:178"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:180"
    ]
   },
   {
@@ -11447,7 +11839,7 @@
    "lv": "uz ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:181"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:183"
    ]
   },
   {
@@ -11457,7 +11849,7 @@
    "lv": "nodot: ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:182"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:184"
    ]
   },
   {
@@ -11467,7 +11859,7 @@
    "lv": " mērķis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:183"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:185"
    ]
   },
   {
@@ -11477,7 +11869,7 @@
    "lv": " mērķi",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:183"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:185"
    ]
   },
   {
@@ -11487,7 +11879,7 @@
    "lv": " pasažieris",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:185"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:187"
    ]
   },
   {
@@ -11497,7 +11889,7 @@
    "lv": " pasažieri",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:185"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:187"
    ]
   },
   {
@@ -11507,7 +11899,67 @@
    "lv": " uz ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:186"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:188"
+   ]
+  },
+  {
+   "key": "Famine relief",
+   "ru": "Помощь голодающим",
+   "en": "Famine relief",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:197"
+   ]
+  },
+  {
+   "key": "Outbreak response",
+   "ru": "Борьба с эпидемией",
+   "en": "Outbreak response",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:198"
+   ]
+  },
+  {
+   "key": "Economic downturn",
+   "ru": "Экономический спад",
+   "en": "Economic downturn",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:199"
+   ]
+  },
+  {
+   "key": "Civil unrest",
+   "ru": "Гражданские волнения",
+   "en": "Civil unrest",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:200"
+   ]
+  },
+  {
+   "key": "Education",
+   "ru": "Образование",
+   "en": "Education",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:202"
+   ]
+  },
+  {
+   "key": "Religious community",
+   "ru": "Религиозная община",
+   "en": "Religious community",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:203"
    ]
   },
   {
@@ -11517,7 +11969,7 @@
    "lv": " iznīcināti",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:200"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:215"
    ]
   },
   {
@@ -11527,8 +11979,8 @@
    "lv": " no ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:200",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:202"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:215",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:217"
    ]
   },
   {
@@ -11538,7 +11990,7 @@
    "lv": " t piegādātas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:202"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:217"
    ]
   },
   {
@@ -11548,7 +12000,7 @@
    "lv": "neizdevās",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:204"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:219"
    ]
   },
   {
@@ -11558,7 +12010,7 @@
    "lv": "gatavs nodošanai",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:205"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:220"
    ]
   },
   {
@@ -11568,7 +12020,7 @@
    "lv": "solis {0} no {1}",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:206"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:221"
    ]
   },
   {
@@ -11578,7 +12030,7 @@
    "lv": "procesā",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:207"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:222"
    ]
   },
   {
@@ -11588,7 +12040,87 @@
    "lv": "nav izpildīts",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:207"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:222"
+   ]
+  },
+  {
+   "key": "AX supply",
+   "ru": "Снабжение AX",
+   "en": "AX supply",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:232"
+   ]
+  },
+  {
+   "key": "{0} t · {1}",
+   "ru": "{0} т · {1}",
+   "en": "{0} t · {1}",
+   "lv": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:235"
+   ]
+  },
+  {
+   "key": "Wing · ",
+   "ru": "Звено · ",
+   "en": "Wing · ",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:237"
+   ]
+  },
+  {
+   "key": "Interceptors",
+   "ru": "Перехватчики",
+   "en": "Interceptors",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:241"
+   ]
+  },
+  {
+   "key": "Conflict zone",
+   "ru": "Зона боя",
+   "en": "Conflict zone",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:246"
+   ]
+  },
+  {
+   "key": "Promotion",
+   "ru": "Повышение",
+   "en": "Promotion",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:251"
+   ]
+  },
+  {
+   "key": "Faction dispatch",
+   "ru": "Депеша фракции",
+   "en": "Faction dispatch",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:258"
+   ]
+  },
+  {
+   "key": "Election dispatch",
+   "ru": "Выборы",
+   "en": "Election dispatch",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:259"
    ]
   },
   {
@@ -11599,6 +12131,66 @@
    "format": "none",
    "where": [
     "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:26"
+   ]
+  },
+  {
+   "key": "Blockade dispatch",
+   "ru": "Блокада",
+   "en": "Blockade dispatch",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:260"
+   ]
+  },
+  {
+   "key": "Service dispatch",
+   "ru": "Служебная почта",
+   "en": "Service dispatch",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:261"
+   ]
+  },
+  {
+   "key": "Civil dispatch",
+   "ru": "Гражданская почта",
+   "en": "Civil dispatch",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:262"
+   ]
+  },
+  {
+   "key": "Urgent dispatch",
+   "ru": "Срочная почта",
+   "en": "Urgent dispatch",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:263"
+   ]
+  },
+  {
+   "key": "Wreckage",
+   "ru": "Обломки",
+   "en": "Wreckage",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:277"
+   ]
+  },
+  {
+   "key": "Theft · ",
+   "ru": "Кража · ",
+   "en": "Theft · ",
+   "lv": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:279"
    ]
   },
   {

@@ -12,7 +12,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:235"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:238"
    ]
   },
   {
@@ -22,7 +22,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:235"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:238"
    ]
   },
   {
@@ -32,7 +32,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:236"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239"
    ]
   },
   {
@@ -42,7 +42,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:242"
    ]
   },
   {
@@ -52,7 +52,7 @@
    "lt": "Dideli",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239",
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:242",
     "Local/DangerouslyOffline.Core/NativeOffline/CarrierOrders/NativeCarrierOrderRules.cs:44"
    ]
   },
@@ -63,7 +63,7 @@
    "lt": "Vidutiniai",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239",
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:242",
     "Local/DangerouslyOffline.Core/NativeOffline/CarrierOrders/NativeCarrierOrderRules.cs:44"
    ]
   },
@@ -74,7 +74,7 @@
    "lt": "Maži",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239",
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:242",
     "Local/DangerouslyOffline.Core/NativeOffline/CarrierOrders/NativeCarrierOrderRules.cs:44"
    ]
   },
@@ -85,7 +85,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:239"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:242"
    ]
   },
   {
@@ -95,8 +95,8 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:261",
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:270"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:264",
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:273"
    ]
   },
   {
@@ -106,7 +106,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:262"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:265"
    ]
   },
   {
@@ -116,7 +116,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:263"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:266"
    ]
   },
   {
@@ -126,7 +126,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:264"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:267"
    ]
   },
   {
@@ -136,7 +136,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:265"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:268"
    ]
   },
   {
@@ -146,7 +146,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:331"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:334"
    ]
   },
   {
@@ -156,7 +156,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:333"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:336"
    ]
   },
   {
@@ -166,7 +166,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:335"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:338"
    ]
   },
   {
@@ -176,7 +176,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:337"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:340"
    ]
   },
   {
@@ -186,8 +186,8 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:339",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:93"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:342",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:99"
    ]
   },
   {
@@ -197,7 +197,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:342"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:345"
    ]
   },
   {
@@ -207,7 +207,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:345"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:348"
    ]
   },
   {
@@ -217,7 +217,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:350"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:353"
    ]
   },
   {
@@ -227,7 +227,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:380"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:383"
    ]
   },
   {
@@ -237,7 +237,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:381"
+    "Local/DangerouslyOffline.Core/NativeOffline/CarrierContracts/NativeCarrierContractRules.cs:384"
    ]
   },
   {
@@ -1221,8 +1221,8 @@
    "where": [
     "Local/DangerouslyOffline.Core/NativeOffline/NativeBank.cs:243",
     "Local/DangerouslyOffline.Core/NativeOffline/NativeBankLoans.cs:241",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:300",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:102"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:304",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:108"
    ]
   },
   {
@@ -1476,7 +1476,7 @@
    "format": "none",
    "where": [
     "Local/DangerouslyOffline.Core/NativeOffline/NativeBankPolicy.cs:131",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:436"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:437"
    ]
   },
   {
@@ -1597,7 +1597,8 @@
    "lt": "Investicijos",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeBankPolicy.cs:48"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeBankPolicy.cs:48",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:201"
    ]
   },
   {
@@ -1988,7 +1989,7 @@
    "lt": "sistema {0}",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1372"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1376"
    ]
   },
   {
@@ -1998,7 +1999,7 @@
    "lt": "{0} atvyko į {1}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1373"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1377"
    ]
   },
   {
@@ -2008,7 +2009,7 @@
    "lt": "Jis yra {0} km nuo jūsų paskutinės praneštos padėties (prieš {1} s).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1382"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1386"
    ]
   },
   {
@@ -2018,7 +2019,7 @@
    "lt": "Atvykimo taškas parinktas pagal jūsų padėtį likus {0} s iki išvykimo (pranešimas buvo {1} s senumo).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1387"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1391"
    ]
   },
   {
@@ -2028,7 +2029,7 @@
    "lt": "Jūsų padėties pranešimas buvo senesnis nei {0} s, todėl jis atvyko į vietą, parinktą iškvietimo metu.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1389"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1393"
    ]
   },
   {
@@ -2038,7 +2039,7 @@
    "lt": "Jūsų nebuvo toje sistemoje, todėl jis atvyko į vietą, parinktą iškvietimo metu.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1391"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1395"
    ]
   },
   {
@@ -2048,7 +2049,7 @@
    "lt": "Jūs neskridote (buvote prisišvartavę arba pėsčiomis), todėl jis atvyko į vietą, parinktą iškvietimo metu.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1393"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1397"
    ]
   },
   {
@@ -2058,7 +2059,7 @@
    "lt": "Buvote laive ir atvykote kartu su juo.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1395"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1399"
    ]
   },
   {
@@ -2068,7 +2069,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1397"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1401"
    ]
   },
   {
@@ -2078,7 +2079,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1400"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1404"
    ]
   },
   {
@@ -2088,7 +2089,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1402"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1406"
    ]
   },
   {
@@ -2098,7 +2099,7 @@
    "lt": "Šalia jūsų nerasta saugaus taško ({0}), todėl jis atvyko į vietą, parinktą iškvietimo metu.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1404"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1408"
    ]
   },
   {
@@ -2108,7 +2109,7 @@
    "lt": "Šuolio scena nebuvo rodoma (online.carrierSupport.sameSystemJump išjungtas). Jei nešėjas nematomas naujoje vietoje, išeikite iš superkreiserio arba prisijunkite iš naujo.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1408"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1412"
    ]
   },
   {
@@ -2118,7 +2119,7 @@
    "lt": "Nešėjas atvyko",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1410"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:1414"
    ]
   },
   {
@@ -2128,7 +2129,7 @@
    "lt": "išvyksta po {0} ({1} UTC)",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:872"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:876"
    ]
   },
   {
@@ -2138,7 +2139,7 @@
    "lt": "išvyko prieš {0} s ({1} UTC)",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:873"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:877"
    ]
   },
   {
@@ -2148,7 +2149,7 @@
    "lt": "Nešėjo iškvietimas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:961"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:965"
    ]
   },
   {
@@ -2158,7 +2159,7 @@
    "lt": "Nešėjas liko vietoje: kai atėjo laikas persikelti, buvote prisišvartavę jo laive. Iškvieskite jį dar kartą, kai pakilsite.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:962"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeCarrierManagement.cs:966"
    ]
   },
   {
@@ -2806,7 +2807,7 @@
    "lt": "{0} jau skrenda į {1}: {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:412",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:424",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierCall.cs:56"
    ]
   },
@@ -2817,7 +2818,7 @@
    "lt": "{0} peršoks pas jus sistemoje {1}{2}: {3}; šuolis trunka apie {4} s.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:435"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:447"
    ]
   },
   {
@@ -2827,8 +2828,8 @@
    "lt": " kaip parama",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:436",
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:439"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:448",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:451"
    ]
   },
   {
@@ -2838,7 +2839,7 @@
    "lt": "{0} peršoks iš {1} į {2} ({3} šm){4}: {5}; šuolis trunka apie {6} s.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:437"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:449"
    ]
   },
   {
@@ -2848,7 +2849,7 @@
    "lt": "Tritis: {0} t iš {1} t.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:441",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:453",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierCall.cs:64",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierJump.cs:121"
    ]
@@ -2860,8 +2861,8 @@
    "lt": "Kitas paramos iškvietimas po {0} min.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:442",
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:548",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:454",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:560",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierCall.cs:44",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierCall.cs:65"
    ]
@@ -2873,7 +2874,7 @@
    "lt": "Likus 3 minutėms iki išvykimo, jei skrendate toje sistemoje, atvykimo taškas perkeliamas į 5-7 km nuo jūsų paskutinės praneštos padėties; kitaip jis lieka šalia iškvietimo vietos arba įprastoje stovėjimo vietoje.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:455"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:467"
    ]
   },
   {
@@ -2883,7 +2884,7 @@
    "lt": "Atvyks šalia jūsų.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:459"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:471"
    ]
   },
   {
@@ -2893,7 +2894,7 @@
    "lt": "Jis atvyks netoli jūsų ({0}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:460"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:472"
    ]
   },
   {
@@ -2903,7 +2904,7 @@
    "lt": "Kur jis atvyks: {0}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:463"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:475"
    ]
   },
   {
@@ -2913,7 +2914,7 @@
    "lt": "Jis atvyks į įprastą sistemos stovėjimo vietą.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:464"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:476"
    ]
   },
   {
@@ -2923,7 +2924,7 @@
    "lt": "Likus 3 minutėms iki išvykimo, jei skrendate toje sistemoje, atvykimo taškas perkeliamas į 15-30 km nuo jūsų paskutinės praneštos padėties.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:466"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:478"
    ]
   },
   {
@@ -2933,7 +2934,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:475"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:487"
    ]
   },
   {
@@ -2943,7 +2944,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:477"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:489"
    ]
   },
   {
@@ -2953,7 +2954,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:478"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:490"
    ]
   },
   {
@@ -2963,7 +2964,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:479"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:491"
    ]
   },
   {
@@ -2973,7 +2974,7 @@
    "lt": "Žaidimas šiam perkėlimui nerodys atgalinės atskaitos ir šuolio (online.carrierSupport.sameSystemJump išjungtas): nešėjas persikels, kai atskaita baigsis.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:484"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:496"
    ]
   },
   {
@@ -2983,7 +2984,7 @@
    "lt": "{0} jau skrenda į {1}; per vėlu paversti tai paramos šuoliu, jis atvyks į suplanuotą vietą: {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:506"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:518"
    ]
   },
   {
@@ -2993,7 +2994,7 @@
    "lt": "{0} jau skrenda į {1} kaip parama: {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:509",
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:521",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierCall.cs:55"
    ]
   },
@@ -3004,7 +3005,7 @@
    "lt": "Tritis šuolio metu: {0} t iš {1} t.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:511"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeChatCommands.cs:523"
    ]
   },
   {
@@ -3145,6 +3146,176 @@
    "format": "none",
    "where": [
     "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationServices.cs:1166"
+   ]
+  },
+  {
+   "key": "The offer changed. Reopen the tab.",
+   "ru": "Условия изменились. Откройте вкладку заново.",
+   "en": "The offer changed. Reopen the tab.",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:104"
+   ]
+  },
+  {
+   "key": "Claim refused.",
+   "ru": "Заявка отклонена.",
+   "en": "Claim refused.",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:108"
+   ]
+  },
+  {
+   "key": "Claim accepted · {0}. Deploy the beacon in the target system. If missing, re-enter from the main menu.",
+   "ru": "Заявка принята · {0}. Установите маяк в целевой системе. Если задание не появилось, перезайдите через главное меню.",
+   "en": "Claim accepted · {0}. Deploy the beacon in the target system. If missing, re-enter from the main menu.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:111"
+   ]
+  },
+  {
+   "key": "Claim accepted · {0}. Deploy the beacon in the target system.",
+   "ru": "Заявка принята · {0}. Установите маяк в целевой системе.",
+   "en": "Claim accepted · {0}. Deploy the beacon in the target system.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:24"
+   ]
+  },
+  {
+   "key": "Construction in progress · {0}.",
+   "ru": "Строительство уже начато · {0}.",
+   "en": "Construction in progress · {0}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:25"
+   ]
+  },
+  {
+   "key": "You and your ship must both be aboard your carrier to claim a system.",
+   "ru": "Для заявки вы и ваш корабль должны быть на своём носителе.",
+   "en": "You and your ship must both be aboard your carrier to claim a system.",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:33"
+   ]
+  },
+  {
+   "key": "Wait for the carrier jump to finish.",
+   "ru": "Дождитесь окончания прыжка носителя.",
+   "en": "Wait for the carrier jump to finish.",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:34"
+   ]
+  },
+  {
+   "key": "Supply data unavailable. Reopen the terminal shortly.",
+   "ru": "Нет данных для расчёта доставки. Откройте терминал чуть позже.",
+   "en": "Supply data unavailable. Reopen the terminal shortly.",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:37"
+   ]
+  },
+  {
+   "key": "Construction catalogue unavailable.",
+   "ru": "Каталог строительства недоступен.",
+   "en": "Construction catalogue unavailable.",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:38"
+   ]
+  },
+  {
+   "key": "No primary ports available.",
+   "ru": "Нет доступных первичных станций.",
+   "en": "No primary ports available.",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:44"
+   ]
+  },
+  {
+   "key": "Commercial Outpost",
+   "ru": "Торговый аванпост",
+   "en": "Commercial Outpost",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:80"
+   ]
+  },
+  {
+   "key": "Industrial Outpost",
+   "ru": "Промышленный аванпост",
+   "en": "Industrial Outpost",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:81"
+   ]
+  },
+  {
+   "key": "Criminal Outpost",
+   "ru": "Пиратский аванпост",
+   "en": "Criminal Outpost",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:82"
+   ]
+  },
+  {
+   "key": "Civilian Outpost",
+   "ru": "Гражданский аванпост",
+   "en": "Civilian Outpost",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:83"
+   ]
+  },
+  {
+   "key": "Scientific Outpost",
+   "ru": "Научный аванпост",
+   "en": "Scientific Outpost",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:84"
+   ]
+  },
+  {
+   "key": "Military Outpost",
+   "ru": "Военный аванпост",
+   "en": "Military Outpost",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:85"
+   ]
+  },
+  {
+   "key": "Confirm the claim.",
+   "ru": "Подтвердите заявку.",
+   "en": "Confirm the claim.",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeColonisationTerminalClaim.cs:99"
    ]
   },
   {
@@ -3876,7 +4047,7 @@
    "lt": "Nuskaitytas tik dalis sistemų ir pelningų maršrutų tarp jų nerasta. Sumažinkite spindulį.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:390"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:384"
    ]
   },
   {
@@ -3886,7 +4057,7 @@
    "lt": "Šiame spindulyje šiai prekei pelningo maršruto nėra.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:391"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:385"
    ]
   },
   {
@@ -3896,7 +4067,7 @@
    "lt": "Šiame spindulyje pelningų maršrutų su šiomis sąlygomis nėra.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:391"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:385"
    ]
   },
   {
@@ -3906,7 +4077,7 @@
    "lt": "Gyva ekonomika išjungta: kainos imamos iš galaktikos momentinio vaizdo ir vado prekybos.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:394"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:388"
    ]
   },
   {
@@ -3916,7 +4087,7 @@
    "lt": "kaina",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:474"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:489"
    ]
   },
   {
@@ -3926,7 +4097,7 @@
    "lt": "pardavimo kaina",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:474"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:489"
    ]
   },
   {
@@ -3936,7 +4107,7 @@
    "lt": "tūris ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:484"
+    "Local/DangerouslyOffline.Core/NativeOffline/NativeRouteFinder.cs:499"
    ]
   },
   {
@@ -4897,7 +5068,7 @@
    "lt": "Sesija negalioja.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:104"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:105"
    ]
   },
   {
@@ -4907,7 +5078,7 @@
    "lt": "Netinkama užklausa.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:107"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:108"
    ]
   },
   {
@@ -4917,7 +5088,7 @@
    "lt": "Per daug užklausų.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:114"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:115"
    ]
   },
   {
@@ -4927,9 +5098,9 @@
    "lt": "Serveris užimtas, bandykite dar kartą.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:120",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:181",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:303",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:121",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:182",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:307",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiBank.cs:28",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrier.cs:55"
    ]
@@ -4941,10 +5112,10 @@
    "lt": "Vadas nepasiekiamas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:167",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:517",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:256",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:294",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:168",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:518",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:257",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:298",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiBank.cs:20",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrier.cs:33"
    ]
@@ -4956,7 +5127,7 @@
    "lt": "Nerasta.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:176",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:177",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrier.cs:28",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierContracts.cs:18",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiCarrierJump.cs:68",
@@ -4971,7 +5142,7 @@
    "lt": "ARTĖJA TERMINAS",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:299"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:300"
    ]
   },
   {
@@ -4981,7 +5152,7 @@
    "lt": "TERMINAS PRAĖJO",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:299"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:300"
    ]
   },
   {
@@ -4991,7 +5162,7 @@
    "lt": "Ieškinys #",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:300",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:301",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:95",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:97"
    ]
@@ -5003,7 +5174,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:301"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:302"
    ]
   },
   {
@@ -5013,7 +5184,7 @@
    "lt": " žaidimo laiko liko.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:301"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:302"
    ]
   },
   {
@@ -5023,7 +5194,7 @@
    "lt": "nurašoma pagal taisyklę.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:301"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:302"
    ]
   },
   {
@@ -5033,7 +5204,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:306"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:307"
    ]
   },
   {
@@ -5043,7 +5214,7 @@
    "lt": "PAIEŠKOMAS",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:306"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:307"
    ]
   },
   {
@@ -5053,7 +5224,7 @@
    "lt": " kr. Kreipkitės į Record Cleaner.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:307"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:308"
    ]
   },
   {
@@ -5063,7 +5234,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:308"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:309"
    ]
   },
   {
@@ -5073,7 +5244,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:309"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:310"
    ]
   },
   {
@@ -5083,7 +5254,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:310"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:311"
    ]
   },
   {
@@ -5093,8 +5264,8 @@
    "lt": "NEGARBĖ ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:316",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:320"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:317",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:321"
    ]
   },
   {
@@ -5104,7 +5275,7 @@
    "lt": "Vienas taškas nyksta kas 2 val. žaidimo laiko.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:321"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:322"
    ]
   },
   {
@@ -5114,8 +5285,8 @@
    "lt": "Nežinomas laikotarpis.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:343",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:389"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:344",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:390"
    ]
   },
   {
@@ -5125,8 +5296,8 @@
    "lt": "Netinkamas limit.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:406",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:621"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:407",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:622"
    ]
   },
   {
@@ -5136,8 +5307,8 @@
    "lt": "Netinkamas cursor.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:410",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:625"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:411",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:626"
    ]
   },
   {
@@ -5147,7 +5318,7 @@
    "lt": "Nežinoma kategorija.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:411"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:412"
    ]
   },
   {
@@ -5157,7 +5328,7 @@
    "lt": "Nežinoma operacijos rūšis.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:412"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:413"
    ]
   },
   {
@@ -5167,7 +5338,7 @@
    "lt": "Netinkamas laikas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:429"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:430"
    ]
   },
   {
@@ -5177,7 +5348,7 @@
    "lt": "Imperija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:436"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:437"
    ]
   },
   {
@@ -5187,7 +5358,7 @@
    "lt": "Federacija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:436"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:437"
    ]
   },
   {
@@ -5197,7 +5368,7 @@
    "lt": "Galia ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:438"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:439"
    ]
   },
   {
@@ -5207,7 +5378,7 @@
    "lt": "Frakcija ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:447"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:448"
    ]
   },
   {
@@ -5217,7 +5388,7 @@
    "lt": "Cadet",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:453"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
    ]
   },
   {
@@ -5227,7 +5398,7 @@
    "lt": "Midshipman",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:453"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
    ]
   },
   {
@@ -5237,8 +5408,8 @@
    "lt": "Nėra rango",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:453",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5248,7 +5419,7 @@
    "lt": "Petty Officer",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:453"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
    ]
   },
   {
@@ -5258,7 +5429,7 @@
    "lt": "Recruit",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:453"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
    ]
   },
   {
@@ -5268,7 +5439,7 @@
    "lt": "Chief Petty Officer",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
    ]
   },
   {
@@ -5278,7 +5449,7 @@
    "lt": "Ensign",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
    ]
   },
   {
@@ -5288,7 +5459,7 @@
    "lt": "Lieutenant",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
    ]
   },
   {
@@ -5298,7 +5469,7 @@
    "lt": "Warrant Officer",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:454"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
    ]
   },
   {
@@ -5308,7 +5479,7 @@
    "lt": "Lieutenant Commander",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
    ]
   },
   {
@@ -5318,7 +5489,7 @@
    "lt": "Post Captain",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
    ]
   },
   {
@@ -5328,7 +5499,7 @@
    "lt": "Post Commander",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:455"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
    ]
   },
   {
@@ -5338,7 +5509,7 @@
    "lt": "Admiral",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:457"
    ]
   },
   {
@@ -5348,7 +5519,7 @@
    "lt": "Rear Admiral",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:457"
    ]
   },
   {
@@ -5358,7 +5529,7 @@
    "lt": "Vice Admiral",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:456"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:457"
    ]
   },
   {
@@ -5368,7 +5539,7 @@
    "lt": "Knight",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5378,7 +5549,7 @@
    "lt": "Master",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5388,7 +5559,7 @@
    "lt": "Outsider",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5398,7 +5569,7 @@
    "lt": "Serf",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5408,7 +5579,7 @@
    "lt": "Squire",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:460"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
    ]
   },
   {
@@ -5418,7 +5589,7 @@
    "lt": "Baron",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5428,7 +5599,7 @@
    "lt": "Count",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5438,7 +5609,7 @@
    "lt": "Earl",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5448,7 +5619,7 @@
    "lt": "Lord",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5458,7 +5629,7 @@
    "lt": "Marquis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5468,7 +5639,7 @@
    "lt": "Viscount",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:461"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
    ]
   },
   {
@@ -5478,7 +5649,7 @@
    "lt": "Duke",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:463"
    ]
   },
   {
@@ -5488,7 +5659,7 @@
    "lt": "King",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:463"
    ]
   },
   {
@@ -5498,7 +5669,7 @@
    "lt": "Prince",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:462"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:463"
    ]
   },
   {
@@ -5508,7 +5679,7 @@
    "lt": "Anarchija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:505"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
    ]
   },
   {
@@ -5518,7 +5689,7 @@
    "lt": "Komunizmas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:505"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
    ]
   },
   {
@@ -5528,7 +5699,7 @@
    "lt": "Konfederacija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:505"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
    ]
   },
   {
@@ -5538,7 +5709,7 @@
    "lt": "Kooperatyvas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
    ]
   },
   {
@@ -5548,7 +5719,7 @@
    "lt": "Korporacija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
    ]
   },
   {
@@ -5558,7 +5729,7 @@
    "lt": "Demokratija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:506"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
    ]
   },
   {
@@ -5568,7 +5739,7 @@
    "lt": "Diktatūra",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
    ]
   },
   {
@@ -5578,7 +5749,7 @@
    "lt": "Feodalizmas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
    ]
   },
   {
@@ -5588,7 +5759,7 @@
    "lt": "Patronatas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
    ]
   },
   {
@@ -5598,7 +5769,7 @@
    "lt": "Kalėjimas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:507"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
    ]
   },
   {
@@ -5608,7 +5779,7 @@
    "lt": "Kalėjimo kolonija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:509"
    ]
   },
   {
@@ -5618,7 +5789,7 @@
    "lt": "Teokratija",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:508"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:509"
    ]
   },
   {
@@ -5628,7 +5799,7 @@
    "lt": "Švarus",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:584"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:585"
    ]
   },
   {
@@ -5638,7 +5809,7 @@
    "lt": "Ieškinys",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:591"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:592"
    ]
   },
   {
@@ -5648,7 +5819,7 @@
    "lt": "Artėja terminas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:591"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:592"
    ]
   },
   {
@@ -5658,7 +5829,7 @@
    "lt": "Terminas praėjo",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:591"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:592"
    ]
   },
   {
@@ -5668,7 +5839,7 @@
    "lt": " Cr; nurašoma pagal taisyklę per ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:593"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:594"
    ]
   },
   {
@@ -5678,7 +5849,7 @@
    "lt": " žaista",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:593"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:594"
    ]
   },
   {
@@ -5688,8 +5859,8 @@
    "lt": "ieškinys ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:593",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:594"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:594",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:595"
    ]
   },
   {
@@ -5699,7 +5870,7 @@
    "lt": " Cr; nurašoma pagal taisyklę",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:594"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:595"
    ]
   },
   {
@@ -5709,7 +5880,7 @@
    "lt": "Paieškomas",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:597"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:598"
    ]
   },
   {
@@ -5719,7 +5890,7 @@
    "lt": " Cr saugumo tarnyboje",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:598"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:599"
    ]
   },
   {
@@ -5729,7 +5900,7 @@
    "lt": "sumokėti ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:598"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:599"
    ]
   },
   {
@@ -5739,7 +5910,7 @@
    "lt": "Ieškiniai už atsitiktinį gaisrą niekada nepadaro jūsų paieškomu; nesumokėti nurašomi pagal taisyklę, kai atėjus terminui.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:614"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:615"
    ]
   },
   {
@@ -5749,7 +5920,7 @@
    "lt": "Nežinomas statusas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:619"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApi.cs:620"
    ]
   },
   {
@@ -5919,7 +6090,7 @@
    "lt": "Šis veiksmas atsiras vėliau.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:219"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:220"
    ]
   },
   {
@@ -5929,7 +6100,7 @@
    "lt": "netrukus",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:219"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:220"
    ]
   },
   {
@@ -5939,12 +6110,12 @@
    "lt": "Tokio veiksmo nėra.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:220",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:222",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:221",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:223",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:224",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:225",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:226"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:226",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:227"
    ]
   },
   {
@@ -5954,7 +6125,7 @@
    "lt": "Reikalingas idempotentiškumo raktas (idempotencyKey).",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:232"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:233"
    ]
   },
   {
@@ -5964,7 +6135,7 @@
    "lt": "Užklausa per didelė.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:234"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:235"
    ]
   },
   {
@@ -5974,7 +6145,7 @@
    "lt": "Užklausos turinys nėra JSON objektas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:238"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:239"
    ]
   },
   {
@@ -5984,8 +6155,8 @@
    "lt": "Ieškinys nerastas.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:249",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:370"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:250",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:374"
    ]
   },
   {
@@ -5995,7 +6166,7 @@
    "lt": "Raktas jau panaudotas kitai užklausai.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:260"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:261"
    ]
   },
   {
@@ -6005,7 +6176,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:350"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:354"
    ]
   },
   {
@@ -6015,7 +6186,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:357"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:361"
    ]
   },
   {
@@ -6025,7 +6196,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:358"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:362"
    ]
   },
   {
@@ -6035,7 +6206,7 @@
    "lt": " įtraukta į eilę: ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:402",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:406",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiFines.cs:172"
    ]
   },
@@ -6046,7 +6217,7 @@
    "lt": "Ieškinio apmokėjimas #",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:402"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:406"
    ]
   },
   {
@@ -6056,7 +6227,7 @@
    "lt": "Ieškinių apmokėjimas (",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:402"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:406"
    ]
   },
   {
@@ -6066,7 +6237,7 @@
    "lt": " cr bus nuskaityta kito prisišvartavimo ar navigacijos švyturio skenavimo metu (arba pagrindiniame meniu).",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:403"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:407"
    ]
   },
   {
@@ -6076,7 +6247,7 @@
    "lt": "Apmokėti viską galima tik pagal žalos sumą.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:409"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:413"
    ]
   },
   {
@@ -6086,7 +6257,7 @@
    "lt": "Atvirų ieškinių nėra.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:414"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:418"
    ]
   },
   {
@@ -6097,7 +6268,7 @@
    "format": "none",
    "where": [
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:51",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:417",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:421",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiFines.cs:158",
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiLoans.cs:171"
    ]
@@ -6233,7 +6404,7 @@
    "format": "none",
    "where": [
     "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:69",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:381"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiActions.cs:385"
    ]
   },
   {
@@ -7714,7 +7885,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:44"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:46"
    ]
   },
   {
@@ -7724,7 +7895,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:48"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:50"
    ]
   },
   {
@@ -7734,7 +7905,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:64"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:66"
    ]
   },
   {
@@ -7744,7 +7915,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:65"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:67"
    ]
   },
   {
@@ -7754,7 +7925,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:66"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:68"
    ]
   },
   {
@@ -7764,7 +7935,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:67"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:69"
    ]
   },
   {
@@ -7774,7 +7945,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:73"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:75"
    ]
   },
   {
@@ -7784,7 +7955,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:75"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:77"
    ]
   },
   {
@@ -7794,7 +7965,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:77"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:79"
    ]
   },
   {
@@ -7804,7 +7975,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:78"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:80"
    ]
   },
   {
@@ -7814,7 +7985,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:79"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:81"
    ]
   },
   {
@@ -7824,7 +7995,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:91"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:93"
    ]
   },
   {
@@ -7834,7 +8005,7 @@
    "lt": " Statybvietė jau turi šį pavadinimą; baigtas objektas jį išlaikys.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:92"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:94"
    ]
   },
   {
@@ -7844,7 +8015,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:93"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiColony.cs:95"
    ]
   },
   {
@@ -9847,7 +10018,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:109"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:115"
    ]
   },
   {
@@ -9857,7 +10028,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:109"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:115"
    ]
   },
   {
@@ -9867,7 +10038,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:110"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:116"
    ]
   },
   {
@@ -9877,7 +10048,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:120"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:126"
    ]
   },
   {
@@ -9887,7 +10058,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:122"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:128"
    ]
   },
   {
@@ -10051,23 +10222,43 @@
    ]
   },
   {
-   "key": "This server locks no system with a permit: there is nothing to buy.",
-   "ru": "Сервер не закрывает систем пропусками: покупать нечего.",
-   "en": "This server locks no system with a permit: there is nothing to buy.",
-   "lt": "",
+   "key": "The server catalogue lists no permit-locked systems.",
+   "ru": "В каталоге сервера нет систем с ограниченным доступом.",
+   "en": "The server catalogue lists no permit-locked systems.",
+   "lt": "Serverio kataloge nėra sistemų, į kurias įskristi reikia leidimo.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:76"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:78"
    ]
   },
   {
-   "key": "Permits for systems and regions the game keeps closed. Permits for navy ranks, reputation and the story are not for sale: the game grants them. Elite in any Pilots' Federation rank opens every permit except story ones whose system has no official key.",
-   "ru": "Пропуска в системы и регионы, которые игра держит закрытыми. Пропуска за ранги во флоте, репутацию и сюжет не продаются: их дают в игре. Элита в любом ранге Федерации пилотов открывает все пропуска, кроме сюжетных без официального ключа системы.",
-   "en": "Permits for systems and regions the game keeps closed. Permits for navy ranks, reputation and the story are not for sale: the game grants them. Elite in any Pilots' Federation rank opens every permit except story ones whose system has no official key.",
-   "lt": "",
+   "key": "Permit restrictions apply. No matching permits are listed in this terminal.",
+   "ru": "В системе действуют ограничения. В терминале нет подходящих пропусков.",
+   "en": "Permit restrictions apply. No matching permits are listed in this terminal.",
+   "lt": "Taikomi prieigos apribojimai. Šiame terminale atitinkami leidimai nenurodyti.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:77"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:80"
+   ]
+  },
+  {
+   "key": "Earn these permits through gameplay. See the requirements on the right.",
+   "ru": "Эти пропуска выдаются за игру. Условия получения указаны справа.",
+   "en": "Earn these permits through gameplay. See the requirements on the right.",
+   "lt": "Šiuos leidimus galima užsitarnauti žaidžiant. Reikalavimai pateikti dešinėje.",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:82"
+   ]
+  },
+  {
+   "key": "Buy permits for restricted systems and regions here. Earn the others through rank, reputation or story progress. Elite in any Pilots' Federation rank grants all permits except story permits without an official system key.",
+   "ru": "Здесь можно купить пропуска в закрытые системы и регионы. Пропуска за ранги, репутацию и сюжет выдаются в игре. Ранг «Элита» открывает все пропуска, кроме сюжетных без официального ключа системы.",
+   "en": "Buy permits for restricted systems and regions here. Earn the others through rank, reputation or story progress. Elite in any Pilots' Federation rank grants all permits except story permits without an official system key.",
+   "lt": "Čia galite įsigyti leidimų į ribotos prieigos sistemas ir regionus. Kiti leidimai suteikiami už rangą, reputaciją ar siužeto pažangą. Pasiekę Elite rangą bet kurioje Pilotų federacijos srityje gausite visus leidimus, išskyrus siužeto leidimus sistemoms be oficialaus rakto.",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalApiPermits.cs:83"
    ]
   },
   {
@@ -10177,7 +10368,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:146"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:147"
    ]
   },
   {
@@ -10187,7 +10378,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:165"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:166"
    ]
   },
   {
@@ -10197,7 +10388,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:166"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:167"
    ]
   },
   {
@@ -10207,7 +10398,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:277"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:279"
    ]
   },
   {
@@ -10217,7 +10408,7 @@
    "lt": "Pristatykite {0} į {1} ir užbaikite užduotį vestibiulio terminale.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:287"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:291"
    ]
   },
   {
@@ -10227,7 +10418,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:291"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:295"
    ]
   },
   {
@@ -10237,7 +10428,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:292"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:296"
    ]
   },
   {
@@ -10247,7 +10438,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:293"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:297"
    ]
   },
   {
@@ -10257,7 +10448,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:294"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:298"
    ]
   },
   {
@@ -10267,7 +10458,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:295"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:299"
    ]
   },
   {
@@ -10277,7 +10468,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:297"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:301"
    ]
   },
   {
@@ -10287,7 +10478,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:300"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:304"
    ]
   },
   {
@@ -10297,7 +10488,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:303"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:307"
    ]
   },
   {
@@ -10307,7 +10498,117 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:306"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:310"
+   ]
+  },
+  {
+   "key": "Track the surface signal in {0}.",
+   "ru": "В системе {0} отследите сигнал с поверхности.",
+   "en": "Track the surface signal in {0}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:323"
+   ]
+  },
+  {
+   "key": "Locate the satellite crash site in {0}.",
+   "ru": "Найдите место падения спутника в системе {0}.",
+   "en": "Locate the satellite crash site in {0}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:324"
+   ]
+  },
+  {
+   "key": "Head for the mission signal in {0}.",
+   "ru": "Летите к сигналу задания в системе {0}.",
+   "en": "Head for the mission signal in {0}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:325"
+   ]
+  },
+  {
+   "key": "Find the satellite wreckage in {0}.",
+   "ru": "Разыщите обломки спутника в системе {0}.",
+   "en": "Find the satellite wreckage in {0}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:326"
+   ]
+  },
+  {
+   "key": "Search the crash site for the {0}.",
+   "ru": "Обыщите место крушения. Вам нужен предмет «{0}».",
+   "en": "Search the crash site for the {0}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:330"
+   ]
+  },
+  {
+   "key": "Look among the debris for the {0}.",
+   "ru": "Среди обломков найдите предмет «{0}».",
+   "en": "Look among the debris for the {0}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:331"
+   ]
+  },
+  {
+   "key": "Retrieve the {0} from the crash site.",
+   "ru": "Заберите предмет «{0}» с места падения.",
+   "en": "Retrieve the {0} from the crash site.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:332"
+   ]
+  },
+  {
+   "key": "Recover the {0} from the satellite wreckage.",
+   "ru": "Осмотрите обломки спутника и заберите предмет «{0}».",
+   "en": "Recover the {0} from the satellite wreckage.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:333"
+   ]
+  },
+  {
+   "key": "Leave the crash site.",
+   "ru": "Покиньте место крушения.",
+   "en": "Leave the crash site.",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:335"
+   ]
+  },
+  {
+   "key": "Hand in the recovered item at a mission terminal in {0}.",
+   "ru": "Сдайте находку через терминал миссий в {0}.",
+   "en": "Hand in the recovered item at a mission terminal in {0}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:337"
+   ]
+  },
+  {
+   "key": "Return to {0} and deliver the item at a mission terminal.",
+   "ru": "Вернитесь в {0} и сдайте находку через терминал миссий.",
+   "en": "Return to {0} and deliver the item at a mission terminal.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:338"
    ]
   },
   {
@@ -10317,7 +10618,7 @@
    "lt": "Perduokite {0} gavėjui {2} vietovėje {1}. Atlygį gausite vietoje.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:318"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:347"
    ]
   },
   {
@@ -10327,7 +10628,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:320"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:349"
    ]
   },
   {
@@ -10337,7 +10638,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:323"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:352"
    ]
   },
   {
@@ -10347,7 +10648,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:324"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:353"
    ]
   },
   {
@@ -10357,7 +10658,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:327"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:356"
    ]
   },
   {
@@ -10367,7 +10668,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:328"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:357"
    ]
   },
   {
@@ -10377,7 +10678,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:329"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:358"
    ]
   },
   {
@@ -10387,7 +10688,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:330"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:359"
    ]
   },
   {
@@ -10397,7 +10698,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:331"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:360"
    ]
   },
   {
@@ -10407,7 +10708,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:332"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:361"
    ]
   },
   {
@@ -10417,7 +10718,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:333"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:362"
    ]
   },
   {
@@ -10427,7 +10728,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:334"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:363"
    ]
   },
   {
@@ -10437,7 +10738,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:335"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:364"
    ]
   },
   {
@@ -10447,7 +10748,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:336"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:365"
    ]
   },
   {
@@ -10457,7 +10758,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:337"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:366"
    ]
   },
   {
@@ -10467,7 +10768,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:338"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:367"
    ]
   },
   {
@@ -10477,7 +10778,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:348"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:377"
    ]
   },
   {
@@ -10487,7 +10788,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:351"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:380"
    ]
   },
   {
@@ -10497,7 +10798,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:352"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:381"
    ]
   },
   {
@@ -10507,7 +10808,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:353"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:382"
    ]
   },
   {
@@ -10517,7 +10818,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:354"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:383"
    ]
   },
   {
@@ -10527,7 +10828,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:355"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:384"
    ]
   },
   {
@@ -10537,7 +10838,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:356"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:385"
    ]
   },
   {
@@ -10547,7 +10848,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:357"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:386"
    ]
   },
   {
@@ -10557,7 +10858,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:358"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:387"
    ]
   },
   {
@@ -10567,7 +10868,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:359"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:388"
    ]
   },
   {
@@ -10577,7 +10878,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:360"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:389"
    ]
   },
   {
@@ -10587,7 +10888,7 @@
    "lt": "Susitikite su {1} vietovėje {0} ir perduokite {2}.",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:362"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:391"
    ]
   },
   {
@@ -10597,7 +10898,27 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:363"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:392"
+   ]
+  },
+  {
+   "key": "Destroy Thargoid {0} interceptors in {1} ({2}).",
+   "ru": "Уничтожьте перехватчики таргоидов класса {0} в системе {1} ({2}).",
+   "en": "Destroy Thargoid {0} interceptors in {1} ({2}).",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:394"
+   ]
+  },
+  {
+   "key": "Destroy ships of {1} in a conflict zone in {0} ({2}).",
+   "ru": "В зоне конфликта системы {0} уничтожьте корабли фракции {1} ({2}).",
+   "en": "Destroy ships of {1} in a conflict zone in {0} ({2}).",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:397"
    ]
   },
   {
@@ -10607,7 +10928,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:365"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:400"
    ]
   },
   {
@@ -10617,7 +10938,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:366"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:401"
    ]
   },
   {
@@ -10627,7 +10948,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:367"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:402"
    ]
   },
   {
@@ -10637,7 +10958,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:372"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:407"
    ]
   },
   {
@@ -10647,7 +10968,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:375"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:410"
    ]
   },
   {
@@ -10657,7 +10978,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:377"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:412"
    ]
   },
   {
@@ -10667,7 +10988,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:380"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:415"
    ]
   },
   {
@@ -10677,7 +10998,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:381"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:416"
    ]
   },
   {
@@ -10687,7 +11008,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:382"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:417"
    ]
   },
   {
@@ -10697,7 +11018,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:384"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:419"
    ]
   },
   {
@@ -10707,7 +11028,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:389"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:424"
    ]
   },
   {
@@ -10717,7 +11038,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:391"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:426"
    ]
   },
   {
@@ -10727,7 +11048,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:395"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:430"
    ]
   },
   {
@@ -10737,7 +11058,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:405"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:440"
    ]
   },
   {
@@ -10747,7 +11068,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:407"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:442"
    ]
   },
   {
@@ -10757,7 +11078,58 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:409"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:444"
+   ]
+  },
+  {
+   "key": "In {0}, select the mission signal in the navigation panel and approach the satellite wreckage.",
+   "ru": "В системе {0} выберите на панели навигации сигнал задания и подлетите к обломкам спутника.",
+   "en": "In {0}, select the mission signal in the navigation panel and approach the satellite wreckage.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:452"
+   ]
+  },
+  {
+   "key": "Land near the wreck and disembark. Look for the {0} requested by {1}.",
+   "ru": "Сядьте рядом с обломками и выйдите из корабля. Ищите предмет «{0}» для {1}.",
+   "en": "Land near the wreck and disembark. Look for the {0} requested by {1}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:454"
+   ]
+  },
+  {
+   "key": "This is an illegal contract.",
+   "ru": "Это незаконное задание.",
+   "en": "This is an illegal contract.",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:457"
+   ]
+  },
+  {
+   "key": "Look for targets at {0} on {1}.",
+   "ru": "Ищите цели в {0} на {1}.",
+   "en": "Look for targets at {0} on {1}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:468",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:470"
+   ]
+  },
+  {
+   "key": "In {0}, look for active settlements controlled by {1}.",
+   "ru": "В системе {0} ищите действующие поселения фракции {1}.",
+   "en": "In {0}, look for active settlements controlled by {1}.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:471"
    ]
   },
   {
@@ -10767,7 +11139,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:418"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:474"
    ]
   },
   {
@@ -10777,7 +11149,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:420"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:476"
    ]
   },
   {
@@ -10787,7 +11159,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:422"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:478"
    ]
   },
   {
@@ -10797,7 +11169,7 @@
    "lt": "Pristatykite vieną duomenų įrašą ({0}).",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:425"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:481"
    ]
   },
   {
@@ -10807,7 +11179,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:429"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:485"
    ]
   },
   {
@@ -10817,7 +11189,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:433"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:489"
    ]
   },
   {
@@ -10827,7 +11199,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:434"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:490"
    ]
   },
   {
@@ -10837,7 +11209,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:437"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:493"
    ]
   },
   {
@@ -10847,7 +11219,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:440"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:496"
    ]
   },
   {
@@ -10857,7 +11229,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:443"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:499"
    ]
   },
   {
@@ -10867,7 +11239,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:446"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:502"
    ]
   },
   {
@@ -10877,7 +11249,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:449"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:505"
    ]
   },
   {
@@ -10887,7 +11259,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:452"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:508"
    ]
   },
   {
@@ -10897,7 +11269,27 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:455"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:511"
+   ]
+  },
+  {
+   "key": "Look for interceptors in AX conflict zones and non-human signal sources in {0}. Only {1} kills count.",
+   "ru": "В системе {0} ищите перехватчики в зонах AX и сигналах нечеловеческого происхождения. Засчитывается только класс {1}.",
+   "en": "Look for interceptors in AX conflict zones and non-human signal sources in {0}. Only {1} kills count.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:514"
+   ]
+  },
+  {
+   "key": "Join the side fighting against {0} in the conflict zone. Check the target's faction before firing.",
+   "ru": "В зоне конфликта выберите сторону, которая воюет против {0}. Проверьте фракцию цели перед атакой.",
+   "en": "Join the side fighting against {0} in the conflict zone. Check the target's faction before firing.",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:518"
    ]
   },
   {
@@ -10907,7 +11299,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:458"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:522"
    ]
   },
   {
@@ -10917,7 +11309,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:462"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:526"
    ]
   },
   {
@@ -10927,7 +11319,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:466"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:530"
    ]
   },
   {
@@ -10937,7 +11329,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:469"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:533"
    ]
   },
   {
@@ -10947,7 +11339,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:472"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:536"
    ]
   },
   {
@@ -10957,7 +11349,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:476"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:540"
    ]
   },
   {
@@ -10967,7 +11359,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:478"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:542"
    ]
   },
   {
@@ -10977,7 +11369,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:481"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:545"
    ]
   },
   {
@@ -10987,7 +11379,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:486"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:550"
    ]
   },
   {
@@ -10997,7 +11389,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:487"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:551"
    ]
   },
   {
@@ -11007,7 +11399,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:490"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:554"
    ]
   },
   {
@@ -11017,7 +11409,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:506"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:570"
    ]
   },
   {
@@ -11027,7 +11419,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:507"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:571"
    ]
   },
   {
@@ -11037,7 +11429,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:511"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:575"
    ]
   },
   {
@@ -11047,7 +11439,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:512"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:576"
    ]
   },
   {
@@ -11057,7 +11449,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:513"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:577"
    ]
   },
   {
@@ -11067,7 +11459,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:514"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:578"
    ]
   },
   {
@@ -11077,7 +11469,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:516"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:580"
    ]
   },
   {
@@ -11087,7 +11479,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:517"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:581"
    ]
   },
   {
@@ -11097,7 +11489,7 @@
    "lt": "Misija nepavyks, jei gavėjas žus prieš perdavimą.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:518"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:582"
    ]
   },
   {
@@ -11107,7 +11499,7 @@
    "lt": "Misija nepavyks, jei nebegalėsite pasiekti pagrindinio tikslo.",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:519"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:583"
    ]
   },
   {
@@ -11117,7 +11509,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:520"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:584"
    ]
   },
   {
@@ -11127,7 +11519,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:521"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:585"
    ]
   },
   {
@@ -11137,7 +11529,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:523"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:587"
    ]
   },
   {
@@ -11147,7 +11539,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:525"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:589"
    ]
   },
   {
@@ -11157,7 +11549,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:525"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:589"
    ]
   },
   {
@@ -11167,7 +11559,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:536"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:600"
    ]
   },
   {
@@ -11177,7 +11569,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:537"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:601"
    ]
   },
   {
@@ -11187,7 +11579,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:538"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalMissionGuide.cs:602"
    ]
   },
   {
@@ -11437,7 +11829,7 @@
    "lt": " t ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:178"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:180"
    ]
   },
   {
@@ -11447,7 +11839,7 @@
    "lt": "į ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:181"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:183"
    ]
   },
   {
@@ -11457,7 +11849,7 @@
    "lt": "pristatyti į ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:182"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:184"
    ]
   },
   {
@@ -11467,7 +11859,7 @@
    "lt": " taikinys",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:183"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:185"
    ]
   },
   {
@@ -11477,7 +11869,7 @@
    "lt": " taikiniai",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:183"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:185"
    ]
   },
   {
@@ -11487,7 +11879,7 @@
    "lt": " keleivis",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:185"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:187"
    ]
   },
   {
@@ -11497,7 +11889,7 @@
    "lt": " keleiviai",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:185"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:187"
    ]
   },
   {
@@ -11507,7 +11899,67 @@
    "lt": " į ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:186"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:188"
+   ]
+  },
+  {
+   "key": "Famine relief",
+   "ru": "Помощь голодающим",
+   "en": "Famine relief",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:197"
+   ]
+  },
+  {
+   "key": "Outbreak response",
+   "ru": "Борьба с эпидемией",
+   "en": "Outbreak response",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:198"
+   ]
+  },
+  {
+   "key": "Economic downturn",
+   "ru": "Экономический спад",
+   "en": "Economic downturn",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:199"
+   ]
+  },
+  {
+   "key": "Civil unrest",
+   "ru": "Гражданские волнения",
+   "en": "Civil unrest",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:200"
+   ]
+  },
+  {
+   "key": "Education",
+   "ru": "Образование",
+   "en": "Education",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:202"
+   ]
+  },
+  {
+   "key": "Religious community",
+   "ru": "Религиозная община",
+   "en": "Religious community",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:203"
    ]
   },
   {
@@ -11517,7 +11969,7 @@
    "lt": " sunaikinta",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:200"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:215"
    ]
   },
   {
@@ -11527,8 +11979,8 @@
    "lt": " iš ",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:200",
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:202"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:215",
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:217"
    ]
   },
   {
@@ -11538,7 +11990,7 @@
    "lt": " t pristatyta",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:202"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:217"
    ]
   },
   {
@@ -11548,7 +12000,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:204"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:219"
    ]
   },
   {
@@ -11558,7 +12010,7 @@
    "lt": "",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:205"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:220"
    ]
   },
   {
@@ -11568,7 +12020,7 @@
    "lt": "",
    "format": "composite",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:206"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:221"
    ]
   },
   {
@@ -11578,7 +12030,7 @@
    "lt": "vykdoma",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:207"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:222"
    ]
   },
   {
@@ -11588,7 +12040,87 @@
    "lt": "neatlikta",
    "format": "none",
    "where": [
-    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:207"
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:222"
+   ]
+  },
+  {
+   "key": "AX supply",
+   "ru": "Снабжение AX",
+   "en": "AX supply",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:232"
+   ]
+  },
+  {
+   "key": "{0} t · {1}",
+   "ru": "{0} т · {1}",
+   "en": "{0} t · {1}",
+   "lt": "",
+   "format": "composite",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:235"
+   ]
+  },
+  {
+   "key": "Wing · ",
+   "ru": "Звено · ",
+   "en": "Wing · ",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:237"
+   ]
+  },
+  {
+   "key": "Interceptors",
+   "ru": "Перехватчики",
+   "en": "Interceptors",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:241"
+   ]
+  },
+  {
+   "key": "Conflict zone",
+   "ru": "Зона боя",
+   "en": "Conflict zone",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:246"
+   ]
+  },
+  {
+   "key": "Promotion",
+   "ru": "Повышение",
+   "en": "Promotion",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:251"
+   ]
+  },
+  {
+   "key": "Faction dispatch",
+   "ru": "Депеша фракции",
+   "en": "Faction dispatch",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:258"
+   ]
+  },
+  {
+   "key": "Election dispatch",
+   "ru": "Выборы",
+   "en": "Election dispatch",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:259"
    ]
   },
   {
@@ -11599,6 +12131,66 @@
    "format": "none",
    "where": [
     "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:26"
+   ]
+  },
+  {
+   "key": "Blockade dispatch",
+   "ru": "Блокада",
+   "en": "Blockade dispatch",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:260"
+   ]
+  },
+  {
+   "key": "Service dispatch",
+   "ru": "Служебная почта",
+   "en": "Service dispatch",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:261"
+   ]
+  },
+  {
+   "key": "Civil dispatch",
+   "ru": "Гражданская почта",
+   "en": "Civil dispatch",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:262"
+   ]
+  },
+  {
+   "key": "Urgent dispatch",
+   "ru": "Срочная почта",
+   "en": "Urgent dispatch",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:263"
+   ]
+  },
+  {
+   "key": "Wreckage",
+   "ru": "Обломки",
+   "en": "Wreckage",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:277"
+   ]
+  },
+  {
+   "key": "Theft · ",
+   "ru": "Кража · ",
+   "en": "Theft · ",
+   "lt": "",
+   "format": "none",
+   "where": [
+    "Local/DangerouslyOffline.Core/Terminal/TerminalViews.cs:279"
    ]
   },
   {

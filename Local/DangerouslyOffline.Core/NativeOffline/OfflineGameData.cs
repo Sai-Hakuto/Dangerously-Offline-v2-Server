@@ -99,13 +99,13 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
     /// <summary>The personal terminal's read API for this session's commander (TerminalConcept API-CONTRACT.md; Kind "overlay" of the game link).
     /// The account is this session's, never one named in the request.</summary>
     public Task<GameLinkReply> TerminalAsync(TerminalApi api,GameLinkRequest request)=>api.HandleAsync(accountId,request,this);
-    Task<T> ITerminalSource.ReadAsync<T>(Func<DatabaseState,T> read)=>store.Read(read);
+    Task<T> ITerminalSource.ReadAsync<T>(Func<DatabaseState,T> read)=>store.Read(state=>read(ObservePermitResources(state)));
     /// <summary>A terminal action: serialized with the native data calls (the call gate, then the store transaction, the order InvokeAsync and the
     /// live grant use); never takes the world gate.</summary>
     async Task<T> ITerminalSource.UpdateAsync<T>(Func<DatabaseState,T> update)
     {
         await calls.WaitAsync(CancellationToken.None).ConfigureAwait(false);
-        try{return await store.Update(update).ConfigureAwait(false);}
+        try{return await store.Update(state=>update(ObservePermitResources(state))).ConfigureAwait(false);}
         finally{calls.Release();}
     }
     /// <summary>The longest the reputation read waits for the game's data calls before it answers state_busy.</summary>
@@ -640,7 +640,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         // System names: the stable-host pack (as the carrier documents), else the market-data pack.
         // Carrier routes: the digest + body-pack-index catalogue (background build on first use) and the service the chat and the terminal share.
         carrierRouteCatalogs=new(starsystems.OpenPack,()=>universe?.Root);
-        carrierRoutes=new(carrierManagement,carrierRouteCatalogs,PermitSystems,
+        carrierRoutes=new(carrierManagement,carrierRouteCatalogs,account=>NativePermitCatalogue.Systems(PermitDocument(account)),
             system=>starsystems.OpenPack()?.GetSystem(system)?.Name??markets.SystemInfo(system)?.Name??ReportedName(system),UnixNow);
         // A carrier call more than 500 ly away plots its route with the same planner (owner rule 2026-11-13; NativeCarrierManagement.CallRules.cs).
         carrierManagement.CallRoutes=carrierRoutes.PlanCall;
@@ -1310,7 +1310,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         var (permits,reserved)=store.Read(state=>
         {
             var account=Account(state);
-            var locked=PermitSystems(account);
+            var locked=PermitSystems(account, state.NativeResources);
             var owned=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach(var carrier in account.NativeFleetCarrier?.Owned??[])if(carrier.Callsign is {Length:>0} callsign)owned.Add(callsign);
             return (locked,owned);
@@ -1524,7 +1524,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
                 powerNotice=null;
                 var account=Account(state);changedPlayer=null;transactionState=state;transactionAccount=account;interceptorChanged=false;operationLogin=null;inFlightCrimeUser=0;crime2Pushes=[];
                 dataEfforts.Discard();   // a retried attempt counts only its own effort (section 15.3)
-                if(Escalation is not null&&UnixNow()-Interlocked.Read(ref escalationPermitsAt)>=600){escalationPermits=PermitSystems(account);Interlocked.Exchange(ref escalationPermitsAt,UnixNow());}
+                if(Escalation is not null&&UnixNow()-Interlocked.Read(ref escalationPermitsAt)>=600){escalationPermits=PermitSystems(account, state.NativeResources);Interlocked.Exchange(ref escalationPermitsAt,UnixNow());}
                 // colonisationUpdate rows staged by an earlier (failed or retried) attempt never leave (NativeColonisationServices.FlushPushes).
                 colonisation.DiscardPushes();
                 var interceptorBefore=NativeMissionHost.InterceptorTag(account);priorInterceptor=interceptorBefore;
@@ -1890,6 +1890,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
     }
     private AccountState Account(DatabaseState state)
     {
+        ObservePermitResources(state);
         // Only a stored account that was not disabled can own a data source.
         if (state.Accounts.TryGetValue(accountId, out var owner) && !owner.Disabled) return owner;
         throw new NativeDataException(401, "The selected local account is unavailable.");
@@ -2204,7 +2205,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
     private double GoodsValue(Economy.SystemEconomy system, Economy.EconomyReference reference, long now) =>
         system.Markets.Where(market => !market.IsFleetCarrier).Sum(market => Economy.ColonyPiracy.GoodsValue(market, markets.ListedRows(system, market, null, now * 1000, reference)));
     private static int eliteFailureReported;
-    private void SettlePermits(AccountState account)
+    private void SettlePermits(AccountState account, NativeUniverseResources resources)
     {
         var now = UnixNow();
         // The owner's Elite rule first (docs/PERMITS.md "Elite"), so a queued purchase of a permit it grants is skipped without a charge. The served
@@ -2212,7 +2213,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         try
         {
             IReadOnlyDictionary<uint, ulong[]>? catalogue = null;
-            NativePermitShop.GrantElite(account, id => (catalogue ??= NativePermitShop.CatalogueSystems(PermitDocument(account))).GetValueOrDefault(id),
+            NativePermitShop.GrantElite(account, id => (catalogue ??= NativePermitShop.CatalogueSystems(PermitDocument(account, resources))).GetValueOrDefault(id),
                 NativeSystemKeys.HasOfficial, "main-menu");
         }
         catch (Exception error) when (error is not OutOfMemoryException)
@@ -2466,7 +2467,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         if (loggedIn && !selected) NativeRankRewards.Grant(account, "main-menu");
         // Permits (docs/PERMITS.md): Elite opens every permit but the unkeyed story ones, the queued terminal purchases are charged and granted, the
         // purchased ones come back after a re-import, and the faction-reputation permits follow the Allied band. Same window and transaction as the rank permits; never throws.
-        if (loggedIn && !selected) SettlePermits(account);
+        if (loggedIn && !selected) SettlePermits(account, state.NativeResources);
         // In flight (PAYMENT-SETTLE-MOMENTS.md, 2026-11-23): the client sends PUT starsystem/traderoutes by itself at every docking and nav beacon scan,
         // with cost 0 and its balance, and stores the reply's absolute credits (NativeTravelServices answers them after this). The main-menu window above
         // stays the fallback.
@@ -2556,6 +2557,11 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         if (powerplay.Handle(account, method, path, fields, body) is {} powerplayReply) return powerplayReply;
         // Technology broker unlocks (PUT techbroker/trade) and the list marking them; test policies EDO_TECHBROKER_PRICE_CREDITS / _STORE_MODULES.
         if (NativeTechBrokerServices.Handle(account, method, path, fields, body, techBrokerPrice, BrokerReference, shipyard.Prices, shipyard.Modules, techBrokerStore) is {} broker) return broker;
+        if (path == NativePermitCatalogue.Route)
+        {
+            ReadGuard(account, method, fields, body);
+            return NativePermitCatalogue.Resolve(account, references, lawAndDisorderReferences, galaxy, state.NativeResources);
+        }
         // 4.5 definitions (docs/v2/V2-CONTENT.md): a 337337 commander reads the native-resources-337337 document first (before a shared or
         // ordinary definition); a document it lacks falls through. A legacy commander never reads this folder. The store's featured list stays with
         // the ledger-aware store handler below.
@@ -2847,11 +2853,6 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
                 return new(200, new XElement("response", new XElement("systemAddress", address), new XElement("key", systemKey)).ToString(SaveOptions.DisableFormatting));
             case CommoditiesRoute:
                 return Commodities(state, account, method, fields, body);
-            case PermitsRoute:
-                Read();
-                // A staged reference document wins (above); then the imported profile's captured catalogue (PROFILE-IMPORT.md).
-                if (account.NativeProfile.PermitDefinitions is {} importedPermits) return NativeDataReply.Json(importedPermits);
-                return NativeDataReply.Json(new { permits = state.NativeResources.Permits.ToDictionary(value=>value.Id.ToString(CultureInfo.InvariantCulture),value=>value.Public()) });
             case PrivateGroupRoute:
                 return PrivateGroup(account, method, fields, body);
             case ArxBalanceRoute:
@@ -3292,33 +3293,26 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         catch(IOException){return null;}
         catch(UnauthorizedAccessException){return null;}
     }
-    /// <summary>The permit catalogue the client is served (staged resources/permits reference, else the imported profile's); null without one.</summary>
-    private string? PermitDocument(AccountState account)
+    // Shop, carrier and survey callbacks receive only the account. Bind a custom resource override to that
+    // transaction's account object, never to the player ID or session. No nested read of the store lease.
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<AccountState, NativeUniverseResources> permitResources = new();
+    private DatabaseState ObservePermitResources(DatabaseState state)
     {
-        if(references.Read("/2.0/elite/resources/permits") is {Status:200} staged)return staged.Payload;
-        return account.NativeProfile.PermitDefinitions is {} imported?imported.GetRawText():null;
+        if (state.Accounts.TryGetValue(accountId, out var owner))
+        {
+            if (state.NativeResources.Permits.Count > 0) permitResources.AddOrUpdate(owner, state.NativeResources);
+            else permitResources.Remove(owner);
+        }
+        return state;
     }
+    private string PermitDocument(AccountState account, NativeUniverseResources? resources = null) =>
+        NativePermitCatalogue.Resolve(account, references, lawAndDisorderReferences, galaxy,
+            resources ?? (permitResources.TryGetValue(account, out var current) ? current : null)).Payload;
     /// <summary>The permit shop's view of the served catalogue (NativePermitShop.Catalogue): id to listed system count.</summary>
     Func<AccountState,IReadOnlyDictionary<uint,int>>? ITerminalSource.PermitCatalogue=>account=>NativePermitShop.Catalogue(PermitDocument(account));
-    /// <summary>Every system of the permit catalogue (staged resources/permits reference, else the imported profile's); empty without one.</summary>
-    private HashSet<ulong> PermitSystems(AccountState account)
-    {
-        var found=new HashSet<ulong>();
-        var document=PermitDocument(account);
-        if(document is null)return found;
-        try
-        {
-            using var json=JsonDocument.Parse(document);
-            if(json.RootElement.TryGetProperty("permits",out var permits)&&permits.ValueKind==JsonValueKind.Object)
-                foreach(var permit in permits.EnumerateObject())
-                    if(permit.Value.ValueKind==JsonValueKind.Object&&permit.Value.TryGetProperty("systems",out var systems)&&systems.ValueKind==JsonValueKind.Array)
-                        foreach(var value in systems.EnumerateArray())if(value.ValueKind==JsonValueKind.Number&&value.TryGetUInt64(out var address))found.Add(address);
-        }
-        catch(JsonException){}
-        return found;
-    }
+    private HashSet<ulong> PermitSystems(AccountState account, NativeUniverseResources resources) =>
+        new(NativePermitCatalogue.Systems(PermitDocument(account, resources)));
 
-    /// <summary>A permit system (staged resources/permits reference, else the imported profile's catalogue) offers no carrier location.</summary>
     /// <summary>Advances the war escalation (section 15.5); a fault is logged and never fails the data call.</summary>
     private void AdvanceEscalation()
     {
@@ -3337,29 +3331,12 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         {OfflineDiagnostics.Current?.Write("error","missions","tw.escalation.failed","The war escalation could not count an effort.",exception:error);}
     }
 
-    private bool PermitLocked(AccountState account,ulong system)
-    {
-        string? document=null;
-        if(references.Read("/2.0/elite/resources/permits") is {Status:200} staged)document=staged.Payload;
-        else if(account.NativeProfile.PermitDefinitions is {} imported)document=imported.GetRawText();
-        if(document is null)return false;
-        try
-        {
-            using var json=JsonDocument.Parse(document);
-            if(!json.RootElement.TryGetProperty("permits",out var permits)||permits.ValueKind!=JsonValueKind.Object)return false;
-            foreach(var permit in permits.EnumerateObject())
-                if(permit.Value.ValueKind==JsonValueKind.Object&&permit.Value.TryGetProperty("systems",out var systems)&&systems.ValueKind==JsonValueKind.Array
-                    &&systems.EnumerateArray().Any(value=>value.ValueKind==JsonValueKind.Number&&value.TryGetUInt64(out var address)&&address==system))
-                    return true;
-        }
-        catch(JsonException){}
-        return false;
-    }
+    private bool PermitLocked(AccountState account,ulong system) => NativePermitCatalogue.Systems(PermitDocument(account)).Contains(system);
 
     // ---- The call envelope and the routes the data source answers itself (docs/contracts/core-data/OfflineGameData.md, "Extracted sections").
     private const string ServerListRoute = "/2.0/elite/server/list", CommanderLoginRoute = "/2.0/elite/commander/login", CommanderLogoutRoute = "/2.0/elite/commander/logout",
         UserRoute = "/2.0/elite/user", SavegameRoute = "/2.0/elite/commander/savegame", SystemKeyRoute = "/2.0/elite/starsystem/key", CommoditiesRoute = "/2.0/elite/resources/commodities",
-        PermitsRoute = "/2.0/elite/resources/permits", PrivateGroupRoute = "/2.0/elite/user/privategroup", ArxBalanceRoute = "/2.0/elite/user/arcs/balance", EventRoute = "/2.0/elite/event",
+        PrivateGroupRoute = "/2.0/elite/user/privategroup", ArxBalanceRoute = "/2.0/elite/user/arcs/balance", EventRoute = "/2.0/elite/event",
         JournalRoute = "/2.0/elite/journal", UserLogoutRoute = "/2.0/elite/user/logout";
     private static OfflineDiagnosticLog.Operation? BeginCall(string method, string operation, IReadOnlyDictionary<string,string> fields, byte[] body)
     {
