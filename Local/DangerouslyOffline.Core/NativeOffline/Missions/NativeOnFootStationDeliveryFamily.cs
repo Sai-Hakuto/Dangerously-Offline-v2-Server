@@ -65,7 +65,7 @@ internal sealed class NativeOnFootStationDeliveryFamily:NativeCourierFamily
         uint Draw(uint bound)=>BitConverter.ToUInt32(context.Random(4))%bound;
         var destination=candidates[Draw((uint)candidates.Length)];
         var drawn=RewardLow+Draw(RewardHigh-RewardLow+1);
-        var reward=NativeMissionPads.Premium(NativeFarStationReward.Scale(drawn,destination.DistanceLs),destination.Surface);
+        var reward=context.VanillaLike?drawn:NativeMissionPads.Premium(NativeFarStationReward.Scale(drawn,destination.DistanceLs),destination.Surface);
         yield return new()
         {
             Family=Key,DeliveryDataId=NativeDeliveryData.Pick(Draw),Expiry=context.Now+OfferSeconds,BaseReward=reward,Options=Options(reward),TradeRank=Math.Clamp(context.TradeRank,0,8),

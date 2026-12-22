@@ -63,6 +63,7 @@ public sealed class NativeInterventionFailure
 /// <summary>The offers generated for one docked market. A board is rebuilt when the market changes or it ages out (POLICY).</summary>
 public sealed class NativeMissionBoard
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]public bool VanillaLike{get;set;}
     /// <summary>The RPC80 u8_10 the board answers: 0 for the shared terminal/ship board, 6 or 7 for an NPC board.</summary>
     public byte Kind{get;set;}
     public ulong Market{get;set;}
@@ -87,6 +88,8 @@ public sealed class NativeMissionBoard
 /// <summary>One offer, stored with everything needed to re-serialize it and to serve the mission after accept.</summary>
 public sealed class NativeMissionOffer
 {
+    // Both legs of a reserved evacuation use the pricing agreed at the first offer.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]public bool VanillaReturn{get;set;}
     // Missing in legacy saves: preserve the family's existing station/port/settlement form rather than infer from a name or id.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]public NativeMissionDestinationKind GiverDestinationKind{get;set;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]public NativeMissionDestinationKind DestinationKind{get;set;}

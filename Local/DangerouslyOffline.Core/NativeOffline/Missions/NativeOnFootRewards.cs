@@ -251,7 +251,7 @@ internal static class NativeOnFootRewards
             }
             // EVIDENCE (3 official ship-material hand-ins, journal Materials counts): the stack grows by round(offered × 1.075), the squadron perk the
             // commodity reward also gets (8 → 9, 5 → 5, 12 → 13); S50 names the offered quantity.
-            var credited=NativeMissionServices.RewardQuantity(quantity);
+            var credited=NativeMissionServices.RewardQuantity(quantity,account);
             var row=rows[index];var next=Math.Min(row.Capacity,row.Quantity+credited);
             if(next-row.Quantity<credited)
                 OfflineDiagnostics.Current?.Write("info","missions","reward.material.capped","A mission material reward reached the material's capacity.",

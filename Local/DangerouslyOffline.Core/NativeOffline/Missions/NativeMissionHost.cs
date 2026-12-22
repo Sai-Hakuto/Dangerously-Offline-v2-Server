@@ -328,6 +328,8 @@ internal sealed class OfflineMissionWorld(Func<ulong,SystemEconomy?> system,INat
     internal NativeMissionLogic MissionLogic{get;init;}
     NativeMissionLogic INativeMissionWorld.MissionLogic=>MissionLogic;
     /// <summary>The far-star and time-limit premiums (server.json online.missions.premiums); off by default.</summary>
+    internal bool VanillaLike{get;init;}
+    bool INativeMissionWorld.VanillaLike=>VanillaLike;
     internal bool MissionPremiums{get;init;}
     bool INativeMissionWorld.MissionPremiums=>MissionPremiums;
     /// <summary>The smuggling scan evasion base chance (server.json online.missions.smuggleEvasion, NativeSmuggleEvasion); 0: off.</summary>

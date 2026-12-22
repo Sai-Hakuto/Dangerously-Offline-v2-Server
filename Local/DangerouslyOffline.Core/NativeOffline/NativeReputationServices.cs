@@ -35,8 +35,8 @@ internal sealed record NativeReputationPolicy
 {
     internal const string ExplorationVariable="EDO_REPUTATION_EXPLORATION_PER_MCR",ExplorationSuperpowerVariable="EDO_REPUTATION_EXPLORATION_SUPERPOWER_PER_MCR";
     internal static readonly NativeReputationPolicy Default=new();
-    /// <summary>PROVEN (9 gains): a positive RPC87 / offer Reputation_Effect is stored × 1.075; penalties are not scaled.</summary>
-    public double MissionFactor{get;init;}=1.075;
+    /// <summary>Baseline multiplier before any active reputation perk. Penalties never get a perk.</summary>
+    public double MissionFactor{get;init;}=1.0;
     /// <summary>Faction aligned with a superpower (2/3/5) on a gain: × 2.5 while the commander's standing with that superpower is at
     /// least <see cref="MissionAlliedThreshold"/>, else × 2.0. Captured for Federation only (2.5 at 90.2-91.5 and 90.8; 2.0 at 87.6-88.9).</summary>
     public double MissionAlignedGain{get;init;}=2.5;
@@ -84,6 +84,8 @@ internal sealed record NativeReputationPolicy
 /// </summary>
 internal static class NativeReputationServices
 {
+    private static double GainFactor(AccountState account,NativeReputationPolicy rules)=>
+        rules.MissionFactor*(1+(double)NativeProfileImport.MissionBoost(account,"reputation"));
     internal const double Minimum=-100,Maximum=100;
     /// <summary>Bound on stored rows (the captured table held about 100). A full table saturates: new factions are not added, existing rows still change.</summary>
     internal const int MaximumEntries=2048;
@@ -119,7 +121,7 @@ internal static class NativeReputationServices
         Met(account,faction);
         var row=Find(account.NativeReputation,faction);
         if(row is null)return 0;
-        var delta=Change(row,(policy??NativeReputationPolicy.Default).MissionFactor*effect);
+        var delta=Change(row,(effect>0?GainFactor(account,policy??NativeReputationPolicy.Default):1)*effect);
         row.Max=Math.Max(row.Max??row.Value,row.Value);
         return delta;
     }
@@ -136,7 +138,7 @@ internal static class NativeReputationServices
         RequireFaction(faction);RequireDelta(nominal);
         var rules=policy??NativeReputationPolicy.Default;
         if(faction==FactionIdentity.Independent||FactionIdentity.IsSuperpower(faction))return 0;
-        var bonus=nominal>0?rules.MissionFactor:1;
+        var bonus=nominal>0?GainFactor(account,rules):1;
         var aligned=FactionIdentity.IsAlignedSuperpower(superpower);
         var multiplier=!aligned?1:nominal<0?rules.MissionAlignedPenalty
             :Value(account,superpower)>=rules.MissionAlliedThreshold?rules.MissionAlignedGain:rules.MissionAlignedGainBelowAllied;

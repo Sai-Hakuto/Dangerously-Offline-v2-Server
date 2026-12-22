@@ -279,7 +279,7 @@ internal class NativePassengerFamily:NativeMissionFamily
             var alt=others.Length>0?Allowed(others,(int)Draw((uint)others.Length),value=>NativePassengerDestinationPolicy.Allows(context,group,value))??destination:destination;
             var slavery=others.Length>0?others[Draw((uint)others.Length)]:destination;
             var surface=destination.Surface||destination.Settlement;
-            var reward=ScaledReward(context,route is null?PricedReward(count,cabinClass,destination.DistanceLy,destination.DistanceLs,surface)
+            var reward=context.VanillaLike?OfferReward(count,cabinClass,destination.DistanceLy,destination.DistanceLs):ScaledReward(context,route is null?PricedReward(count,cabinClass,destination.DistanceLy,destination.DistanceLs,surface)
                 :RoutePriced(routes!.Table,route.Factor,count,cabinClass,destination.DistanceLy,destination.DistanceLs,surface));
             var offer=new NativeMissionOffer
             {
@@ -312,7 +312,7 @@ internal class NativePassengerFamily:NativeMissionFamily
         var count=TestPassengers(offer.PassengerCount);
         var priced=TestKeepsDrawnPay?offer.PassengerCount:count;
         var surface=NativeMissionPads.Surface(offer);
-        var reward=ScaledReward(context,offer.RouteFactor>0?RoutePriced(null,offer.RouteFactor,priced,offer.CabinClass,offer.DistanceLy,offer.DestinationDistance,surface)
+        var reward=context.VanillaLike?OfferReward(priced,offer.CabinClass,offer.DistanceLy,offer.DestinationDistance):ScaledReward(context,offer.RouteFactor>0?RoutePriced(null,offer.RouteFactor,priced,offer.CabinClass,offer.DistanceLy,offer.DestinationDistance,surface)
             :PricedReward(priced,offer.CabinClass,offer.DistanceLy,offer.DestinationDistance,surface));
         offer.PassengerCount=count;offer.BaseReward=reward;offer.RedirectBonus=Math.Round(0.145*reward);
         offer.Options=Options(reward,offer.Options[0].Reputation,VariantOf(offer).CommodityOption,context.Random,VariantOf(offer).Options);

@@ -327,7 +327,7 @@ internal static class NativeProfileImport
     /// </summary>
     internal static Settlement Mission(AccountState account,long credits)
     {
-        var boost=account.NativeProfile.Squadron?.MissionCreditBoost??0m;
+        var boost=MissionBoost(account,"credits");
         if(credits==0)return new(0,[]);
         var gross=decimal.Truncate(Math.Abs(credits)*(1m+boost));
         if(gross>long.MaxValue/2)throw new OverflowException("Mission credits exceed the private bound.");
@@ -809,12 +809,27 @@ internal static class NativeProfileImport
         decimal boost=0;
         if(squadron.TryGetProperty("perks",out var chosen)&&chosen.ValueKind==JsonValueKind.Object)
             foreach(var slot in new[]{"primary","secondary"})
-                if(chosen.TryGetProperty(slot,out var perk)&&perk.ValueKind==JsonValueKind.String)boost+=CreditBoost(perks,perk.GetString()!);
+                if(chosen.TryGetProperty(slot,out var perk)&&perk.ValueKind==JsonValueKind.String)boost+=PerkBoost(perks,perk.GetString()!);
         if(boost is <0 or >1)throw new InvalidDataException("Imported mission credit boost is outside [0, 1].");
         return new(){Id=id,Name=name,Tag=tag,MissionCreditBoost=boost,Documents=documents};
     }
-    /// <summary>The catalogue's missionRewardBoost (rewardType credits) of one perk; Wing-conditioned effects never apply solo. Unknown perk: 0.</summary>
-    private static decimal CreditBoost(JsonElement? catalogue,string perk)
+    // Use only the active squadron. A membership with no selected perks is equivalent to solo.
+    // Credit boosts are persisted by the importer. Each other reward type has its own catalogue row.
+    internal static decimal MissionBoost(AccountState? account,string rewardType)
+    {
+        if(account?.NativeProfile?.Squadron is not {} active)return 0;
+        if(rewardType=="credits")return active.MissionCreditBoost;
+        if(!active.Documents.TryGetValue("memberInfo",out var info)||info.ValueKind!=JsonValueKind.Object||
+            !info.TryGetProperty("squadron",out var squad)||squad.ValueKind!=JsonValueKind.Object||
+            !squad.TryGetProperty("perks",out var chosen)||chosen.ValueKind!=JsonValueKind.Object)return 0;
+        decimal sum=0;
+        foreach(var slot in new[]{"primary","secondary"})
+            if(chosen.TryGetProperty(slot,out var perk)&&perk.ValueKind==JsonValueKind.String)
+                sum+=PerkBoost(account.NativeProfile.SquadronPerks,perk.GetString()!,rewardType);
+        return sum is >=0 and <=1?sum:0;
+    }
+
+    private static decimal PerkBoost(JsonElement? catalogue,string perk,string rewardType="credits")
     {
         if(catalogue is not {} perks)return 0;
         foreach(var entry in perks.GetProperty("perks").EnumerateArray())
@@ -823,7 +838,7 @@ internal static class NativeProfileImport
             decimal sum=0;
             foreach(var effect in entry.GetProperty("perkEffects").EnumerateArray())
                 if(effect.ValueKind==JsonValueKind.Object&&effect.TryGetProperty("type",out var type)&&type.GetString()=="missionRewardBoost"
-                    &&effect.TryGetProperty("rewardType",out var reward)&&reward.GetString()=="credits"&&!effect.TryGetProperty("conditions",out _))
+                    &&effect.TryGetProperty("rewardType",out var reward)&&reward.GetString()==rewardType&&!effect.TryGetProperty("conditions",out _))
                     sum+=effect.GetProperty("value").GetDecimal();
             return sum;
         }

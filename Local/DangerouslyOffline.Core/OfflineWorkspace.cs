@@ -402,9 +402,9 @@ public sealed partial class OfflineWorkspace : IAsyncDisposable {
 
     // A stopped local server cannot answer a login request. Read only its account headers,
     // without opening the store, running migrations, or creating a session.
-    private sealed record LocalAccountHeader(string? Email, string? Role, bool Disabled, string? PasswordSalt, string? PasswordHash);
-    private sealed record LocalAccessIndex(Dictionary<string, LocalAccountHeader?>? Accounts);
-    private static readonly JsonSerializerOptions AccessJson = new(JsonSerializerDefaults.Web) { MaxDepth = 256 };
+    internal sealed record LocalAccountHeader(string? Email, string? Role, bool Disabled, string? PasswordSalt, string? PasswordHash);
+    internal sealed record LocalAccessIndex(Dictionary<string, LocalAccountHeader?>? Accounts);
+    private static readonly JsonSerializerOptions AccessJson = new(JsonSerializerDefaults.Web) { MaxDepth = 256, TypeInfoResolver = CoreJsonContext.Default };
     private static readonly LoginThrottle StartupThrottle = new();
 
     public static bool LocalAdministrator(Stream state, string email, string? password = null) {

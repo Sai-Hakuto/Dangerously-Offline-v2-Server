@@ -91,8 +91,8 @@ internal abstract class NativeMissionFamily
     /// paid back in the hand-in's own creditDelta). Default <see cref="TurnInCredits(NativeMission,NativeMissionOption,long)"/>, plus, for a guaranteed war
     /// material option (<see cref="WarMaterial"/>), the credit value of the units that do not fit the material stack (<see cref="NativeMissionRewards.WarOverflowRefund"/>,
     /// the shadow broker's overflow rule applied to a reward).</summary>
-    public virtual long TurnInCredits(NativeCommanderSave save,NativeMission mission,NativeMissionOption option,long now)=>
-        TurnInCredits(mission,option,now)+NativeMissionRewards.WarOverflowRefund(this,save,mission,option);
+    public virtual long TurnInCredits(NativeCommanderSave save,NativeMission mission,NativeMissionOption option,long now,AccountState? account=null)=>
+        TurnInCredits(mission,option,now)+NativeMissionRewards.WarOverflowRefund(this,save,mission,option,account);
     /// <summary>
     /// Merc coins earned by a successful turn-in (POLICY, NativeMercCoinPolicy: mercenary work only). Default none; a family that is
     /// mercenary work (pirate kills; ground missions once served) overrides it. Added in the turn-in's own commit, so a refused, dead,
@@ -491,7 +491,7 @@ internal sealed record NativeMissionContext(long Now,ulong Market,string MarketN
     Func<ulong,IReadOnlyList<(StarsystemFaction Faction,string Government)>>? SystemFactions=null,int TradeRank=0,int CombatRank=0,int ExplorationRank=0,
     NativeMissionTestMode? Test=null,SystemEconomy? Economy=null,ISet<ulong>? TakenSettlements=null,IReadOnlyList<NativeTouristStop>? TouristStops=null,
     IReadOnlyList<NativeMegaship>? Megaships=null,NativeThargoidWar? War=null,IReadOnlyList<NativeMissionWar>? Conflicts=null,NativeLiveBoard? Live=null,NativePassengerRouteBoard? Routes=null,NativeLongRangeBoard? LongRange=null,Func<ulong,SystemEconomy?>? SystemOf=null,NativeWoundedWording Wounded=NativeWoundedWording.Wounded,bool MedicalEvacuationEnabled=false,NativeShadowBrokerLedger? Broker=null,long BrokerPlayed=0,bool SettlementRules=false,uint PledgedPower=0,Func<ulong,NativePowerplayAssignments.Control?>? PowerControl=null,IReadOnlySet<string>? PowerFamilies=null,uint Board=0,bool ScanDefenders=false,
-    NativeMiningHotspotMode MiningHotspots=NativeMiningHotspotMode.Off)
+    NativeMiningHotspotMode MiningHotspots=NativeMiningHotspotMode.Off,bool VanillaLike=false)
 {
     /// <summary>
     /// POLICY (owner report 2026-11-05: the client refuses a second mission at a settlement already targeted): an on-foot family that targets a
@@ -909,7 +909,7 @@ internal class NativeCourierFamily:NativeMissionFamily
             var index=NativeMissionPads.Pick(candidates,NativeMissionPads.Mix(context.Now,context.Board,context.Market,ordinal,i),used);used.Add(index);
             var destination=candidates[index];
             // POLICY far-station bonus (NativeFarStationReward) on #reward, then the planetary premium (NativeMissionPads.Premium), before the options derive from it.
-            var reward=NativeMissionPads.Premium(NativeFarStationReward.Scale(BaseReward(destination.DistanceLy,destination.DistanceLs),destination.DistanceLs),destination.Surface||destination.Settlement);
+            var reward=context.VanillaLike?BaseReward(destination.DistanceLy,destination.DistanceLs):NativeMissionPads.Premium(NativeFarStationReward.Scale(BaseReward(destination.DistanceLy,destination.DistanceLs),destination.DistanceLs),destination.Surface||destination.Settlement);
             yield return new()
             {
                 Family=Key,Expiry=context.Now+24*3600,BaseReward=reward,Options=Options(reward),TradeRank=Math.Clamp(context.TradeRank,0,8),

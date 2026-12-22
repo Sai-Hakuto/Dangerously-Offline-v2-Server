@@ -9,6 +9,7 @@ namespace DangerouslyOffline.Core;
 [JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 // Stored documents: the workspace state and the shared galaxy.
 [JsonSerializable(typeof(DatabaseState)), JsonSerializable(typeof(SharedGalaxyState))]
+[JsonSerializable(typeof(OfflineWorkspace.LocalAccessIndex))]
 // Commander saves: import, export, the save module; the bundled starter slot table; the tutorial member of a native backup.
 [JsonSerializable(typeof(NativeCommanderSave)), JsonSerializable(typeof(NativeSidewinderSaveFactory.Metadata)), JsonSerializable(typeof(NativeTutorialSelection))]
 // Bundled and packed lists.

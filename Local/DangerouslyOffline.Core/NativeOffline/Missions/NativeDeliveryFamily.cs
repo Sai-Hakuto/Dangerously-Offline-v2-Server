@@ -53,6 +53,8 @@ internal class NativeDeliveryFamily:NativeMissionFamily,INativeCargoDepotFamily
     /// <summary>Commodities carried by official delivery offers (POLICY: one is drawn per offer).</summary>
     internal static readonly string[] Cargo=["Clothing","SurvivalEquipment","DomesticAppliances","NonLethalWeapons","ReactiveArmour","Grain","Tea","Water","Fish",
         "FruitAndVegetables","NaturalFabrics","Liquor","BasicMedicines","PerformanceEnhancers","AgriculturalMedicines","EvacuationShelter","Polymers"];
+    // Preserve the seeded EDO distribution. The recorded variant also includes the two food lines in the original offers.
+    internal static readonly string[] RecordedCargo=[..Cargo,"SyntheticMeat","FoodCartridges"];
     /// <summary>Commodity rewards of official delivery offers (CARGO_TYPE_REWARD, 33..63 units).</summary>
     internal static readonly string[] RewardCommodities=["PowerGenerators","ArticulationMotors","Scrap","MineralExtractors","CoolingHoses","ReactiveArmour",
         "NeofabricInsulation","Liquor","Beer","Tea","Fish","HydrogenFuel","Nanobreakers","Cobalt","Coltan","Copper","NonLethalWeapons"];
@@ -120,7 +122,11 @@ internal class NativeDeliveryFamily:NativeMissionFamily,INativeCargoDepotFamily
     /// <summary>Commodities drawn by <see cref="Generate"/> (default <see cref="Cargo"/>).</summary>
     protected virtual string[] CargoTable=>Cargo;
     /// <summary>The commodity of a new offer from its draw (default a row of <see cref="CargoTable"/>).</summary>
-    protected virtual string PickCargo(NativeMissionContext context,uint draw)=>CargoTable[draw%(uint)CargoTable.Length];
+    protected virtual string PickCargo(NativeMissionContext context,uint draw)
+    {
+        var table=context.VanillaLike&&ReferenceEquals(CargoTable,Cargo)?RecordedCargo:CargoTable;
+        return table[draw%(uint)table.Length];
+    }
     /// <summary>The cargo of a new offer: one 4-byte draw (default a row of <see cref="TierTable"/>).</summary>
     protected virtual (int Units,double Reputation,int RepFine) DrawCargo(Func<int,byte[]> random){var tier=Tier(TierTable,random);return (tier.Units,tier.Reputation,tier.RepFine);}
     /// <summary>The reward options of an offer: one 4-byte draw (default <see cref="Options"/>; the wing template has its own official layout).</summary>
@@ -237,7 +243,7 @@ internal class NativeDeliveryFamily:NativeMissionFamily,INativeCargoDepotFamily
     protected NativeMissionOffer Shipment(NativeMissionContext context,NativeMissionDestination destination,string commodity,long mean,
         (int Units,double Reputation,int RepFine) tier,double scarcity)
     {
-        var reward=NativeLiveBoard.Scaled(ScaledReward(context,PricedReward(tier.Units,destination.DistanceLy,destination.DistanceLs,mean,destination.Surface||destination.Settlement)),scarcity);
+        var reward=context.VanillaLike?Reward(tier.Units,destination.DistanceLy,destination.DistanceLs,mean):NativeLiveBoard.Scaled(ScaledReward(context,PricedReward(tier.Units,destination.DistanceLy,destination.DistanceLs,mean,destination.Surface||destination.Settlement)),scarcity);
         return new()
         {
             Family=Key,Expiry=context.Now+OfferSeconds,BaseReward=reward,TradeRank=Math.Clamp(context.TradeRank,0,8),Options=BuildOptions(reward,tier.Reputation,tier.Units,mean,context.Random),
@@ -257,7 +263,7 @@ internal class NativeDeliveryFamily:NativeMissionFamily,INativeCargoDepotFamily
     {
         TestExpiry(offer,settings,context);
         var units=TestUnits(offer.CargoQuantity);var mean=NativeMissionCommodities.Mean(offer.CargoCommodity);
-        var reward=NativeLiveBoard.Scaled(ScaledReward(context,PricedReward(units,offer.DistanceLy,offer.DestinationDistance,mean,NativeMissionPads.Surface(offer))),NativeLiveBoard.Factor(offer));
+        var reward=context.VanillaLike?Reward(units,offer.DistanceLy,offer.DestinationDistance,mean):NativeLiveBoard.Scaled(ScaledReward(context,PricedReward(units,offer.DistanceLy,offer.DestinationDistance,mean,NativeMissionPads.Surface(offer))),NativeLiveBoard.Factor(offer));
         offer.CargoQuantity=units;offer.BaseReward=reward;offer.CashFine=checked(units*mean);offer.Options=BuildOptions(reward,offer.Options[0].Reputation,units,mean,context.Random);
         return true;
     }

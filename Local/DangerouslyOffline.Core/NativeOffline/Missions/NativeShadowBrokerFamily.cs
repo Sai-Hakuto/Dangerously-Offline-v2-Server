@@ -97,8 +97,8 @@ internal sealed class NativeShadowBrokerFamily:NativeMissionFamily
     }
     public override long TurnInCredits(NativeMission mission,NativeMissionOption option)=>(long)option.Credits;
     /// <summary>The price less the credit equivalent of the units that do not fit the material stack (<see cref="Overflow"/>), in the hand-in's own creditDelta.</summary>
-    public override long TurnInCredits(NativeCommanderSave save,NativeMission mission,NativeMissionOption option,long now)=>
-        (long)option.Credits+(Overflow(save,option) is {} overflow?overflow.Refund:0);
+    public override long TurnInCredits(NativeCommanderSave save,NativeMission mission,NativeMissionOption option,long now,AccountState? account=null)=>
+        (long)option.Credits+(Overflow(save,option,account) is {} overflow?overflow.Refund:0);
 
     /// <summary>
     /// What a material hand-in delivers against the stack held before it (docs/SHADOW-BROKER-SPEC.md 5.6 and 9, owner decision 2026-11-18: what does not fit
@@ -106,12 +106,12 @@ internal sealed class NativeShadowBrokerFamily:NativeMissionFamily
     /// the refund is floor(price x converted / delivered), exactly the price when nothing fits and never more (the creditDelta stays a charge, never income).
     /// Null for the identity contract and an uncatalogued material (no material, no refund).
     /// </summary>
-    internal static (int Delivered,int Given,int Converted,long Refund)? Overflow(NativeCommanderSave save,NativeMissionOption option)
+    internal static (int Delivered,int Given,int Converted,long Refund)? Overflow(NativeCommanderSave save,NativeMissionOption option,AccountState? account=null)
     {
         if(option.Microresource.Length==0||option.MicroresourceQuantity<1||option.Credits>=0)return null;
         var stack=NativeMicroresourceServices.Rows(save.Materials,BundledData.NativeMaterials).FirstOrDefault(row=>row.Name.Equals(option.Microresource,StringComparison.OrdinalIgnoreCase));
         if(stack is null)return null;
-        var delivered=NativeMissionServices.RewardQuantity(option.MicroresourceQuantity);
+        var delivered=NativeMissionServices.RewardQuantity(option.MicroresourceQuantity,account);
         var given=Math.Clamp(stack.Capacity-stack.Quantity,0,delivered);
         return (delivered,given,delivered-given,Refund((long)-option.Credits,delivered,delivered-given));
     }
@@ -147,7 +147,7 @@ internal sealed class NativeShadowBrokerFamily:NativeMissionFamily
         var stack=rows.FirstOrDefault(row=>row.Name.Equals(option.Microresource,StringComparison.OrdinalIgnoreCase));
         if(stack is null)return "uncatalogued";
         // The weekly limit counts the units this hand-in would give (as Settled records them): a full stack completes for net 0, never refused for the week.
-        var given=Math.Min(Overflow(save,option)?.Given??option.MicroresourceQuantity,option.MicroresourceQuantity);
+        var given=Math.Min(Overflow(save,option,account)?.Given??option.MicroresourceQuantity,option.MicroresourceQuantity);
         if(given>0&&!NativeShadowBrokerPolicy.WithinLimit(account.NativeShadowBroker,option.Microresource,given,now))return "weekly-limit";
         return null;
     }
@@ -155,7 +155,7 @@ internal sealed class NativeShadowBrokerFamily:NativeMissionFamily
     {
         var now=DateTimeOffset.UtcNow.ToUnixTimeSeconds();var save=NativeStationModel.Current(account);var offer=mission.Offer; // this clock is for the log line only
         var atGiver=NativeBank.DockedMarket(account)==offer.GiverMarket&&(save.Profile.CurrentSystem&FactionIdentity.SystemMask)==(offer.GiverSystem&FactionIdentity.SystemMask);
-        var charge=Math.Abs(NativeProfileImport.Mission(account,TurnInCredits(save,mission,offer.Options[0],now)).Credited);
+        var charge=Math.Abs(NativeProfileImport.Mission(account,TurnInCredits(save,mission,offer.Options[0],now,account)).Credited);
         var reason=offer.Expiry<=now?"expired":!atGiver?"not-docked-at-giver":TurnInBlocked(account,mission,now)??(save.Snapshot.Credits<charge?"credits":"other");
         OfflineDiagnostics.Current?.Write("info","missions","shadow.handin.refused","A broker hand-in was refused; the mission stays and nothing was charged.",
             new Dictionary<string,string?>{["reason"]=reason,["tier"]=NativeShadowBrokerPolicy.TierOf(offer.Options[0].Microresource).ToString(CultureInfo.InvariantCulture)});
@@ -170,7 +170,7 @@ internal sealed class NativeShadowBrokerFamily:NativeMissionFamily
         if(option.Microresource.Length>0)
         {
             // The units back from the refund this hand-in paid (Refund is strictly increasing); the stack has already been credited, so it is not re-read.
-            var refund=credits-(long)option.Credits;var delivered=NativeMissionServices.RewardQuantity(option.MicroresourceQuantity);var price=(long)-option.Credits;
+            var refund=credits-(long)option.Credits;var delivered=NativeMissionServices.RewardQuantity(option.MicroresourceQuantity,account);var price=(long)-option.Credits;
             var converted=refund<=0?0:Enumerable.Range(1,delivered).FirstOrDefault(units=>Refund(price,delivered,units)==refund);
             var given=delivered-converted;
             if(converted>0)
@@ -180,7 +180,7 @@ internal sealed class NativeShadowBrokerFamily:NativeMissionFamily
                         ["credits"]=refund.ToString(CultureInfo.InvariantCulture),["creditDelta"]=credits.ToString(CultureInfo.InvariantCulture)});
             OfflineDiagnostics.Current?.Write("info","missions","shadow.question.grant","LIVE-TEST: what the hand-in answers; compare the material count in the client (S50 and S38 on this template).",
                 new Dictionary<string,string?>{["u70"]=MaterialTurnInU70.ToString(CultureInfo.InvariantCulture),["s50"]=$"{option.Microresource},{option.MicroresourceQuantity};",
-                    ["expectedGain"]=NativeMissionServices.RewardQuantity(option.MicroresourceQuantity).ToString(CultureInfo.InvariantCulture),
+                    ["expectedGain"]=NativeMissionServices.RewardQuantity(option.MicroresourceQuantity,account).ToString(CultureInfo.InvariantCulture),
                     ["records"]=NativeShadowBrokerSettings.Current.Records?"on":"off"});
             // The weekly limit counts the units given as material (never more than offered); nothing given, nothing counted.
             if(Math.Min(given,option.MicroresourceQuantity) is var counted and >0)NativeShadowBrokerPolicy.Bought(account,option.Microresource,counted,now);

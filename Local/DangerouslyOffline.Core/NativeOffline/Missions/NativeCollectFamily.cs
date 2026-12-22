@@ -100,7 +100,7 @@ internal class NativeCollectFamily:NativeMiningFamily
         var pick=(int)Draw((uint)Reputations.Sum(row=>row.Weight));var reputation=Reputations[^1].Reputation;
         foreach(var (value,weight) in Reputations){if(pick<weight){reputation=value;break;}pick-=weight;}
         var scarcity=LiveCollect?context.Live?.GiverScarcity(commodity)??1:1;
-        var reward=NativeLiveBoard.Scaled(CollectReward(wingCollect,units,commodity),scarcity);
+        var reward=NativeLiveBoard.Scaled(CollectReward(wingCollect,units,commodity),context.VanillaLike?1:scarcity);
         yield return new()
         {
             Family=Key,Expiry=context.Now+CollectOfferSeconds,BaseReward=reward,TradeRank=Math.Clamp(context.TradeRank,0,8),
@@ -112,7 +112,7 @@ internal class NativeCollectFamily:NativeMiningFamily
     {
         TestExpiry(offer,settings,context);
         var units=wingCollect?NativeMissionTestMode.WingCargoUnits:NativeMissionTestMode.CargoUnits(offer.CargoQuantity);
-        var reward=NativeLiveBoard.Scaled(CollectReward(wingCollect,units,offer.CargoCommodity),NativeLiveBoard.Factor(offer));
+        var reward=NativeLiveBoard.Scaled(CollectReward(wingCollect,units,offer.CargoCommodity),context.VanillaLike?1:NativeLiveBoard.Factor(offer));
         offer.CargoQuantity=units;offer.BaseReward=reward;offer.Options=CollectOptions(wingCollect,reward,offer.Options[0].Reputation,context.Random);
         return true;
     }

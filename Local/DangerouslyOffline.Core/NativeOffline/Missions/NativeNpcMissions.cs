@@ -38,7 +38,7 @@ internal static partial class NativeMissionServices
         // A replaced board is kept (within the bound) until its offers expire, so a conversation opened before the periodic re-ask can still accept.
         // An empty board (a withheld giver context, or nothing to offer) is kept until it expires, so it is not rebuilt (and the ledger written) per query.
         ledger.NpcBoards.RemoveAll(value=>value.System!=system||(value.Offers.Count>0?value.Offers.All(offer=>offer.Expiry<=now):value.ValidUntil<=now));
-        var board=ledger.NpcBoards.LastOrDefault(value=>value.Market==query.Market&&value.Kind==query.U8_10&&value.ValidUntil>now);
+        var board=ledger.NpcBoards.LastOrDefault(value=>value.VanillaLike==world.VanillaLike&&value.Market==query.Market&&value.Kind==query.U8_10&&value.ValidUntil>now);
         if(board is null)
         {
             board=GenerateNpc(account,ledger,query,world,economy,here,system,now,random,families);
@@ -63,7 +63,7 @@ internal static partial class NativeMissionServices
     {
         ledger.LastNpcBoard=ledger.LastNpcBoard==uint.MaxValue?1:ledger.LastNpcBoard+1;
         var settlement=query.U8_10==NpcSettlementKind;
-        var board=new NativeMissionBoard{Kind=query.U8_10,Market=query.Market,System=system,Generated=now,ValidUntil=now+(settlement?NpcSettlementSeconds:NpcConcourseSeconds),
+        var board=new NativeMissionBoard{VanillaLike=world.VanillaLike,Kind=query.U8_10,Market=query.Market,System=system,Generated=now,ValidUntil=now+(settlement?NpcSettlementSeconds:NpcConcourseSeconds),
             BlobA=(5_000_000+ledger.LastNpcBoard).ToString(CultureInfo.InvariantCulture)};
         var factions=(world.Factions(system)??[]).Where(faction=>!FactionIdentity.IsSuperpower(faction.Id)).ToArray();
         var scopes=query.ScopeIds.ToHashSet();
@@ -76,7 +76,7 @@ internal static partial class NativeMissionServices
         var context=new NativeMissionContext(now,here.MarketId,here.Name,here.Distance,system,economy.Name,Destinations(account,world,economy,here.MarketId),random,
             id=>NativeReputationServices.Value(account,id),CombatRank:NativeProfileImport.Rank(account,"combat"),
             // POLICY (NativeMissionContext.FreeSettlement): the active on-foot missions' settlements, then each offer this NPC board places.
-            TakenSettlements:NativeMissionContext.TakenBy(ledger));
+            TakenSettlements:NativeMissionContext.TakenBy(ledger),VanillaLike:world.VanillaLike);
         var site=settlement?world.PlacedBodySite(system,here)??0:0;
         var count=settlement?NpcSettlementOffers:NpcConcourseOffers;
         for(var index=0;index<count;index++)
@@ -86,7 +86,7 @@ internal static partial class NativeMissionServices
             offer.GiverFaction=giver.Id;offer.GiverName=giver.Name;offer.GiverSuperpower=giver.Superpower;offer.GiverGovernment=pack?.Government??"";offer.GiverState=pack?.State??"";
             offer.GiverMarket=here.MarketId;offer.GiverMarketName=here.Name;offer.GiverMarketDistance=here.Distance;offer.GiverSystem=system;offer.GiverSystemName=economy.Name;offer.GiverSite=site;
             offer.GiverDestinationKind=NativeMissionDestinationText.Classify(here);
-            if(world.MissionPremiums)NativeMissionPremiums.Apply(family,offer,now,ranks,NativeReputationServices.Value(account,giver.Id));   // far-star, time, risk, rank and standing premiums (spec 11.2, online.missions.premiums)
+            if(!world.VanillaLike&&world.MissionPremiums)NativeMissionPremiums.Apply(family,offer,now,ranks,NativeReputationServices.Value(account,giver.Id));   // far-star, time, risk, rank and standing premiums (spec 11.2, online.missions.premiums)
             offer.Token=Convert.ToHexString(random(10)).ToLowerInvariant();
             do{offer.KeyId=BitConverter.ToUInt32(random(4));}while(offer.KeyId==0||board.Offers.Any(value=>value.KeyId==offer.KeyId));
             offer.Hash=BitConverter.ToUInt32(random(4));offer.ContactSeed=BitConverter.ToUInt32(random(4));offer.ContactFemale=(random(1)[0]&1)!=0;

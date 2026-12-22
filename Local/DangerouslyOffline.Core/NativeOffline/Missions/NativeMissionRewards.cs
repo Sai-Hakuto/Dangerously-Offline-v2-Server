@@ -198,12 +198,12 @@ internal static class NativeMissionRewards
     /// exactly what <see cref="NativeOnFootRewards.Prepare"/> cannot credit. POLICY (coordinator review 2026-11-22): at most the mission's option-1 credits per
     /// hand-in (<see cref="RefundCapShare"/>), so a full stack at most doubles the pay; a capped refund is logged at debug.
     /// </summary>
-    internal static long WarOverflowRefund(NativeMissionFamily family,NativeCommanderSave save,NativeMission mission,NativeMissionOption option)
+    internal static long WarOverflowRefund(NativeMissionFamily family,NativeCommanderSave save,NativeMission mission,NativeMissionOption option,AccountState? account=null)
     {
         if(option.Boost!=MaterialBoost||option.Microresource.Length==0||option.MicroresourceQuantity<1||family.WarMaterial(mission.Offer) is not {} war||war.Tier is <1 or >5)return 0;
         var stack=NativeMicroresourceServices.Rows(save.Materials,BundledData.NativeMaterials).FirstOrDefault(row=>row.Name.Equals(option.Microresource,StringComparison.OrdinalIgnoreCase));
         if(stack is null)return 0;
-        var delivered=NativeMissionServices.RewardQuantity(option.MicroresourceQuantity);
+        var delivered=NativeMissionServices.RewardQuantity(option.MicroresourceQuantity,account);
         var converted=delivered-Math.Clamp(stack.Capacity-stack.Quantity,0,delivered);
         var value=converted*UnitValue[war.Tier];
         var cap=mission.Offer.Options.Count>0?(long)Math.Truncate(RefundCapShare*Math.Max(0,mission.Offer.Options[0].Credits)):0;

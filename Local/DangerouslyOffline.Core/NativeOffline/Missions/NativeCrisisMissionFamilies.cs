@@ -510,17 +510,22 @@ internal static class NativeIllegalEvacuation
     /// <summary>The criminal VIP name of leg 2 for the leg-1 giver's state (POLICY: civil war for a war, civil unrest otherwise).</summary>
     internal static string ReturnName(string state)=>new string(state.Where(char.IsAsciiLetter).ToArray()).ToLowerInvariant() is "war" or "civilwar"?NativeIllegalEvacuationReturnFamily.CivilWar:NativeIllegalEvacuationReturnFamily.CivilUnrest;
     /// <summary>The leg-2 credits: the VIP price of the return run (16 × the bulk fit with the far-station bonus).</summary>
-    internal static double ReturnReward(int count,int cabin,double ly,double ls)=>NativeFarStationReward.Scale(Math.Round(16*NativePassengerFamily.Reward(count,cabin,ly,ls)),ls);
+    internal static double ReturnReward(int count,int cabin,double ly,double ls,bool vanillaLike=false)
+    {
+        var fit=Math.Round(16*NativePassengerFamily.Reward(count,cabin,ly,ls));
+        return vanillaLike?fit:NativeFarStationReward.Scale(fit,ls);
+    }
 
     /// <summary>The reserved return offer of a completed leg 1, not yet stamped (<see cref="NativeMissionServices"/> stamps it when placing it on B's board).</summary>
     internal static NativeMissionOffer Reserve(NativeMission mission,long now)
     {
         var o=mission.Offer;
         var expiry=Math.Max(mission.Offer.Expiry,now+MinimumReturnSeconds);
-        var reward=ReturnReward(o.PassengerCount,o.CabinClass,o.DistanceLy,o.GiverMarketDistance);
+        var reward=ReturnReward(o.PassengerCount,o.CabinClass,o.DistanceLy,o.GiverMarketDistance,o.VanillaReturn);
         var offer=new NativeMissionOffer
         {
             Family=ReturnKey,Expiry=expiry,ListedUntil=expiry-NativePassengerFamily.FailLeadSeconds-300,BaseReward=reward,ReservedFrom=mission.MissionId,TradeRank=o.TradeRank,
+            PremiumFactor=o.VanillaReturn?1:0,
             GiverFaction=o.DestinationFaction,GiverName=o.DestinationFactionName,GiverSuperpower=o.DestinationSuperpower,
             GiverMarket=o.DestinationMarket,GiverMarketName=o.DestinationMarketName,GiverMarketDistance=o.DestinationDistance,GiverSystem=o.DestinationSystem,GiverSystemName=o.DestinationSystemName,GiverDestinationKind=o.DestinationKind,
             // The return lands at leg 1's giver: its pads (NativeMissionPads) swap with leg 1's destination's.
@@ -573,7 +578,8 @@ internal sealed class NativeIllegalEvacuationFamily:NativeCourierFamily
         foreach(var offer in base.Generate(context with{Destinations=near},giver,ordinal).Take(1))
         {
             // POLICY: leg 1 pays a quarter of the leg-2 credits (80/20 over the two legs), computed for the destination the courier drew.
-            var reward=Math.Round(0.25*NativeIllegalEvacuation.ReturnReward(party,PartyCabin,offer.DistanceLy,context.MarketDistance));
+            offer.VanillaReturn=context.VanillaLike;
+            var reward=Math.Round(0.25*NativeIllegalEvacuation.ReturnReward(party,PartyCabin,offer.DistanceLy,context.MarketDistance,context.VanillaLike));
             offer.Variant=name;offer.BaseReward=reward;offer.Options=Options(reward);offer.PassengerCount=party;offer.CabinClass=PartyCabin;offer.PassengerSeed=seed;
             yield return offer;
         }

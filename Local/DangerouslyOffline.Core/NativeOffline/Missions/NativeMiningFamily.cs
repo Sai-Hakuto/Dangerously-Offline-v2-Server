@@ -206,9 +206,9 @@ internal class NativeMiningFamily(bool wing):NativeCargoHandInFamily,INativeCarg
         var tierDraw=BitConverter.ToUInt32(context.Random(4));
         var (units,reputation)=heat is not null&&!wing?NativeMiningHotspots.Tier(tierDraw):tiers[tierDraw%(uint)tiers.Length];
         var scarcity=context.Live?.GiverScarcity(commodity)??1;
-        var reward=NativeLiveBoard.Scaled(Reward(wing,units,mean),scarcity);
+        var reward=NativeLiveBoard.Scaled(Reward(wing,units,mean),context.VanillaLike?1:scarcity);
         // The reward evidence is all solo (80007): a wing offer keeps its price (and the stack ceiling its old reach); hot wing givers only offer more.
-        if(heat is not null&&!wing)reward=NativeMiningHotspots.Priced(reward,heat.Factor);
+        if(!context.VanillaLike&&heat is not null&&!wing)reward=NativeMiningHotspots.Priced(reward,heat.Factor);
         yield return new()
         {
             Family=Key,Expiry=context.Now+OfferSeconds,BaseReward=reward,TradeRank=Math.Clamp(context.TradeRank,0,8),Options=Options(reward,reputation,context.Random),
@@ -228,7 +228,7 @@ internal class NativeMiningFamily(bool wing):NativeCargoHandInFamily,INativeCarg
             if(commodity!=offer.CargoCommodity&&context.Live is {} live)offer.Scarcity=live.GiverScarcity(commodity) is var factor&&factor>1?factor:0;
             offer.CargoCommodity=commodity;
         }
-        var units=NativeMissionTestMode.CargoUnits(offer.CargoQuantity);var reward=NativeLiveBoard.Scaled(Reward(wing,units,NativeMissionCommodities.Mean(offer.CargoCommodity)),NativeLiveBoard.Factor(offer));
+        var units=NativeMissionTestMode.CargoUnits(offer.CargoQuantity);var reward=NativeLiveBoard.Scaled(Reward(wing,units,NativeMissionCommodities.Mean(offer.CargoCommodity)),context.VanillaLike?1:NativeLiveBoard.Factor(offer));
         offer.CargoQuantity=units;offer.BaseReward=reward;offer.Options=Options(reward,offer.Options[0].Reputation,context.Random);
         return true;
     }

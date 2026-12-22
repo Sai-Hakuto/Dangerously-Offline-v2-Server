@@ -79,7 +79,7 @@ internal sealed class NativeCourierBlockadeFamily:NativeCourierFamily
         if(blocked.Length==0)yield break;
         foreach(var offer in base.Generate(context with{Destinations=blocked},giver,ordinal).Take(1))
         {
-            var reward=Math.Round(offer.BaseReward*Premium);
+            var reward=context.VanillaLike?offer.BaseReward:Math.Round(offer.BaseReward*Premium);
             offer.BaseReward=reward;offer.Options=Options(reward);
             yield return offer;
         }
@@ -193,7 +193,7 @@ internal sealed class NativeDeliveryLostCargoFamily:NativeSalvageFamily
             offer.AltSystem=signal.DestinationSystem;offer.AltSystemName=signal.DestinationSystemName;offer.AltMarket=signal.DestinationMarket;offer.AltMarketName=signal.DestinationMarketName;offer.AlternateDestinationKind=signal.DestinationKind;
             offer.DestinationKind=drop.Kind;offer.DestinationMarket=drop.Market;offer.DestinationMarketName=drop.MarketName;offer.DestinationDistance=drop.DistanceLs;
             offer.DestinationSystem=drop.System;offer.DestinationSystemName=drop.SystemName;offer.DestinationFaction=drop.Faction.Id;offer.DestinationFactionName=drop.Faction.Name;offer.DestinationSuperpower=drop.Faction.Superpower;
-            var reward=Math.Round(offer.BaseReward*Premium);var commodity=offer.Options[1];
+            var reward=context.VanillaLike?offer.BaseReward:Math.Round(offer.BaseReward*Premium);var commodity=offer.Options[1];
             offer.BaseReward=reward;offer.Options=Options(reward,offer.CombatRank,commodity.Commodity,commodity.CommodityQuantity);
             yield return offer;
         }

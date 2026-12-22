@@ -64,6 +64,7 @@ internal static partial class NativeMissionServices
                 if(next.LastBoard!=pending.Previous||board.System!=system||board.Market!=query.Market)return "visit";
                 if(age<0||age>=BoardSeconds||board.Offers.Any(o=>o.Expiry<=now||o.ListedUntil!=0&&o.ListedUntil<=now))return "age";
                 if(pending.Pilot!=Key(account))return "pilot";
+                if(board.VanillaLike!=world.VanillaLike)return "payout";
                 if(NativeMissionCatalogue.Covers(query.Market))return "catalogue";
                 var inScope=Givers(world.Factions(system)??[],query.ScopeIds);
                 if(!inScope.Select(f=>f.Id).SequenceEqual(pending.Givers))return "scopes";

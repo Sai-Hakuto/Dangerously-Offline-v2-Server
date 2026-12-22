@@ -77,7 +77,7 @@ internal class NativeSmuggleFamily:NativeDeliveryFamily
     {
         TestExpiry(offer,settings,context);
         var units=NativeMissionTestMode.CargoUnits(offer.CargoQuantity);var mean=NativeMissionCommodities.Mean(offer.CargoCommodity);
-        var reward=PricedReward(units,offer.DistanceLy,offer.DestinationDistance,mean,NativeMissionPads.Surface(offer));
+        var reward=context.VanillaLike?Reward(units,offer.DistanceLy,offer.DestinationDistance,mean):PricedReward(units,offer.DistanceLy,offer.DestinationDistance,mean,NativeMissionPads.Surface(offer));
         offer.CargoQuantity=units;offer.BaseReward=reward;offer.CashFine=checked(units*mean);offer.Options=Single(reward,offer.Options[0].Reputation);
         return true;
     }

@@ -24,7 +24,7 @@ public sealed partial class TerminalApi
         {
             var option=offer.Options[0];var tier=NativeShadowBrokerPolicy.TierOf(option.Microresource);
             return (JsonNode)new JsonObject{["kind"]=option.Microresource.Length>0?"material":"identity",["material"]=option.Microresource,["tier"]=tier,["quantity"]=option.MicroresourceQuantity,
-                ["gain"]=option.Microresource.Length>0?NativeMissionServices.RewardQuantity(option.MicroresourceQuantity):0,
+                ["gain"]=option.Microresource.Length>0?NativeMissionServices.RewardQuantity(option.MicroresourceQuantity,c.Account):0,
                 ["price"]=(long)offer.BaseReward,["charge"]=NativeShadowBrokerPolicy.Charge(c.Account,(long)offer.BaseReward),["giver"]=offer.GiverName,["expires"]=TerminalViews.Utc(offer.Expiry)};
         }).ToArray());
         var limits=new JsonArray(new[]{5,4}.Select(tier=>(JsonNode)new JsonObject{["tier"]=tier,["bought"]=NativeShadowBrokerPolicy.Bought(ledger,tier,c.Now),["limit"]=NativeShadowBrokerPolicy.WeeklyLimit(tier)}).ToArray());

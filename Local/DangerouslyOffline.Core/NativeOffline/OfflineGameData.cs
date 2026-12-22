@@ -1109,7 +1109,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
                 InterventionSource=interventions?.Missions,
                 // Live economy phase 2 (opt-in): goods by the stations' demand/supply views, scarcity rewards, crisis-gated evacuation and aid.
                 LiveBoardOptions=economySettings?.LiveBoard==true?NativeLiveBoardOptions.Default:null,
-                MissionLogic=missionSettings?.Mode??NativeMissionLogic.Off,MissionPremiums=missionSettings?.Premiums==true,
+                MissionLogic=missionSettings?.Mode??NativeMissionLogic.Off,MissionPremiums=missionSettings?.Premiums==true,VanillaLike=missionSettings?.VanillaLike==true,
                 // The smuggling scan evasion (online.missions.smuggleEvasion): on by default with its base chance.
                 SmuggleEvasion=missionSettings?.SmuggleEvasion??NativeSmuggleEvasion.DefaultBase,
                 // Defended planetary scans (online.missions.scanDefenders, opt-in): tier 7-8 scan offers name the skimmer scene.
@@ -1121,7 +1121,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
                 // The long-distance expedition (opt-in): far destinations from the carrier route catalogue (every populated system with pack coordinates; no shard read).
                 LongRangeOptions=economySettings?.PassengerLongRange==true?new(()=>carrierRouteCatalogs.Current() is {} catalog?Enumerable.Range(0,catalog.Count).Select(row=>{var c=catalog.Coords(row);return new NativeLongRangeSystem(catalog.Address(row),catalog.Name(row),c.X,c.Y,c.Z);}):null):null};
         if(economySettings?.LiveBoard==true)OfflineDiagnostics.Current?.Write("info","missions","live.board.on","Live economy mission hooks are on (online.economy.liveBoard).");
-        if(missionSettings?.Premiums==true)OfflineDiagnostics.Current?.Write("info","missions","premiums.on","The far-star and time-limit mission premiums are on (online.missions.premiums).");
+        if(missionSettings is {Premiums:true,VanillaLike:false})OfflineDiagnostics.Current?.Write("info","missions","premiums.on","The far-star and time-limit mission premiums are on (online.missions.premiums).");
         if(missionSettings?.ScanDefenders==true)OfflineDiagnostics.Current?.Write("info","missions","scan-defenders.on","Tier 7-8 planetary scans are defended by skimmers (online.missions.scanDefenders).");
         if(missionSettings?.Mode==NativeMissionLogic.Diversity)OfflineDiagnostics.Current?.Write("info","missions","logic.diversity","The board diversity shaper is on (online.missions.logic=diversity).");
         if(economySettings?.PassengerRoutes==true)OfflineDiagnostics.Current?.Write("info","missions","passenger.routes.on","The passenger route network is on (online.economy.passengerRoutes).");

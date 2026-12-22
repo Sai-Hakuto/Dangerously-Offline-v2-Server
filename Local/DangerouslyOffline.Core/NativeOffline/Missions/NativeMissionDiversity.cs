@@ -21,13 +21,17 @@ internal enum NativeMissionLogic{Off,Diversity}
 /// <param name="InSystemShare">The most in-system offers a board surface may hold, in percent of it (owner 2026-11-28, rule D12 of <see cref="NativeMissionDiversity"/>),
 /// as far as offers to other systems can take their places; read only with <see cref="Logic"/> diversity. Default 30; 100 turns the rule off.</param>
 public sealed record MissionSettings(string Logic="off",bool Premiums=false,int SmuggleEvasion=NativeSmuggleEvasion.DefaultBase,bool ScanDefenders=false,
-    int InSystemShare=NativeMissionDiversity.DefaultInSystemShare)
+    int InSystemShare=NativeMissionDiversity.DefaultInSystemShare,string Payout="balanced")
 {
+    internal static readonly string[] PayoutValues=["balanced","vanilla-like"];
+    internal bool VanillaLike=>string.Equals(Payout,"vanilla-like",StringComparison.OrdinalIgnoreCase);
     /// <summary>The accepted values of <see cref="Logic"/>, in the registry's order.</summary>
     internal static readonly string[] LogicValues=["off","diversity"];
     internal NativeMissionLogic Mode=>Logic.Equals("diversity",StringComparison.OrdinalIgnoreCase)?NativeMissionLogic.Diversity:NativeMissionLogic.Off;
     public void Validate()
     {
+        if(!PayoutValues.Contains(Payout,StringComparer.OrdinalIgnoreCase))
+            throw new InvalidDataException("online.missions.payout must be balanced or vanilla-like.");
         if(Logic is null||!LogicValues.Contains(Logic,StringComparer.OrdinalIgnoreCase))
             throw new InvalidDataException("online.missions.logic must be one of: "+string.Join(", ",LogicValues)+".");
         if(SmuggleEvasion is <0 or >NativeSmuggleEvasion.Maximum)

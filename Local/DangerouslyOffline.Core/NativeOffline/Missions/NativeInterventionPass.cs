@@ -47,8 +47,11 @@ internal static class NativeInterventionPass
                 if(Make(Families[slot],context,giver,ordinal,gate) is not {} offer)continue;
                 offer.Intervention=record.Id;
                 if(offer.Family=="Courier")offer.StateName=CourierName;
-                offer.BaseReward=Math.Round(offer.BaseReward*RewardFactor,MidpointRounding.AwayFromZero);
-                foreach(var option in offer.Options)option.Credits=Math.Round(option.Credits*RewardFactor,MidpointRounding.AwayFromZero);
+                if(!context.VanillaLike)
+                {
+                    offer.BaseReward=Math.Round(offer.BaseReward*RewardFactor,MidpointRounding.AwayFromZero);
+                    foreach(var option in offer.Options)option.Credits=Math.Round(option.Credits*RewardFactor,MidpointRounding.AwayFromZero);
+                }
                 offer.Expiry=Math.Min(offer.Expiry,deadline);
                 placed.Add(new(offer,giver,stream));
             }

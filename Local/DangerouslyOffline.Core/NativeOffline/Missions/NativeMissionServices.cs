@@ -115,6 +115,7 @@ internal interface INativeMissionWorld
     /// <summary>The far-star and time-limit premiums on the finished offer (server.json online.missions.premiums, <see cref="NativeMissionPremiums"/>); false (the
     /// default): every board is built exactly as before.</summary>
     bool MissionPremiums=>false;
+    bool VanillaLike=>false;
     /// <summary>The base chance in percent that a ship scan misses a mission's cargo (server.json online.missions.smuggleEvasion, NativeSmuggleEvasion);
     /// 0 (the default of a world without the setting): every scan fails the mission.</summary>
     int SmuggleEvasion=>0;
@@ -316,7 +317,8 @@ internal static partial class NativeMissionServices
             offer.GiverGovernment=pack?.Government??"";offer.GiverState=pack?.State??"";
             if(world.LiveImpact)offer.EffectState=family.LiveEffectState(offer);
             // The premiums (spec 11.2; standing EARNING-PATHS-SPEC 2.2) once per reservation, at its first placement (the standing and ranks of then): the same offer is placed on every later board of this market.
-            if(world.MissionPremiums&&offer.PremiumFactor==0)offer.PremiumFactor=NativeMissionPremiums.Apply(family,offer,now,NativeCommanderRanks.Of(account),
+            if(world.VanillaLike&&offer.PremiumFactor==0)offer.PremiumFactor=1;
+            if(!world.VanillaLike&&world.MissionPremiums&&offer.PremiumFactor==0)offer.PremiumFactor=NativeMissionPremiums.Apply(family,offer,now,NativeCommanderRanks.Of(account),
                 NativeReputationServices.Value(account,offer.GiverFaction));
             Stamp(offer,board,random);
             offer.Relationship=NativeMissionFamily.Relationship(NativeReputationServices.Value(account,offer.GiverFaction)).Name;
@@ -360,7 +362,7 @@ internal static partial class NativeMissionServices
                     ||NativeNavyPromotions.UnfitShipment(account,current,gate);
             }
             var stale=ledger.Board is {} current&&current.Market==query.Market&&current.System==system
-                ?current.ValidUntil<=now||now-current.Generated>=BoardSeconds||test.Enabled!=current.Offers.Any(offer=>offer.TestMode)||test.ReplacesInterceptorBoard(current.Offers)
+                ?current.VanillaLike!=world.VanillaLike||current.ValidUntil<=now||now-current.Generated>=BoardSeconds||test.Enabled!=current.Offers.Any(offer=>offer.TestMode)||test.ReplacesInterceptorBoard(current.Offers)
                     ||query.DigestOnly&&NativeMissionFamilies.Enabled(gate).Any(ReadsConflicts)
                         &&current.ConflictSignature!=NativeMassacreConflictFamily.Signature(Wars())
                     // The mission catalogue (NativeMissionCatalogue) switched on or off for this market.
@@ -423,7 +425,7 @@ internal static partial class NativeMissionServices
     {
         ledger.LastBoard=ledger.LastBoard==uint.MaxValue?1:ledger.LastBoard+1;
         // The catalogue flag is set even when the board stays empty (an unusable catalogue market): the next digest then finds it current, not stale.
-        var board=new NativeMissionBoard{Market=market,System=system,Generated=now,ValidUntil=now+BoardSeconds,
+        var board=new NativeMissionBoard{VanillaLike=world.VanillaLike,Market=market,System=system,Generated=now,ValidUntil=now+BoardSeconds,
             BlobA=(2_000_000+ledger.LastBoard).ToString(CultureInfo.InvariantCulture),Catalogue=NativeMissionCatalogue.Covers(market)};
         // A 337337 commander finds black markets only in criminal systems (EconomyTrade.PlacedBlackMarkets), so no family reads one elsewhere.
         var economy=world.System(system) is {} found?EconomyTrade.PlacedBlackMarkets(found,NativeContentBuild.LawAndDisorder(account)):null;var here=economy?.Market(market);
@@ -481,7 +483,7 @@ internal static partial class NativeMissionServices
             SystemOf:inputs.Systems.Read,Wounded:world.WoundedWording,MedicalEvacuationEnabled:NativeMissionFamilies.Find(NativeMedicalEvacuationFamily.FamilyKey) is {} medical&&gate.Enabled(medical),
             Broker:account.NativeShadowBroker,BrokerPlayed:NativeNotoriety.Played(account),SettlementRules:gate.SettlementRules,PledgedPower:pledged,PowerControl:pledged==0?null:address=>inputs.Systems.Read(address) is {} row?NativePowerplayAssignments.ControlOf(row):null,PowerFamilies:pledged==0?null:powerFamilies,Board:ledger.LastBoard,ScanDefenders:world.ScanDefenders,
             // Mining hotspots (NativeMiningHotspots): with the diversity logic only, never in test mode or on the catalogue board. No draw of its own.
-            MiningHotspots:world.MissionLogic==NativeMissionLogic.Diversity&&plan is null&&!board.Catalogue&&!NativeMiningHotspots.Suspended
+            VanillaLike:world.VanillaLike,MiningHotspots:world.MissionLogic==NativeMissionLogic.Diversity&&plan is null&&!board.Catalogue&&!NativeMiningHotspots.Suspended
                 ?NativeMiningHotspotMode.Weighted:NativeMiningHotspotMode.Off);
         if(plan is null&&world.MissionLogic==NativeMissionLogic.Diversity&&ledger.Active.Count!=0)
             context=context with{ActiveWrecks=NativeOnFootSalvageFamily.PoiJobs(account).Select(job=>job.System&FactionIdentity.SystemMask).ToHashSet()};
@@ -682,7 +684,7 @@ internal static partial class NativeMissionServices
             // The far-star, time-limit, risk and rank premiums (NativeMissionPremiums, spec 11.2) on the finished reward, before the material option derives
             // from option 1. The ranks are the ones read when this board was generated: a rank-up does not reprice a listed offer.
             // The standing premium (EARNING-PATHS-SPEC 2.2) reads the commander's standing with this giver now, at generation, like the ranks.
-            if(world.MissionPremiums&&(family??NativeMissionFamilies.Find(offer.Family)) is {} priced)NativeMissionPremiums.Apply(priced,offer,now,ranks,NativeReputationServices.Value(account,giver.Id));
+            if(!world.VanillaLike&&world.MissionPremiums&&(family??NativeMissionFamilies.Find(offer.Family)) is {} priced)NativeMissionPremiums.Apply(priced,offer,now,ranks,NativeReputationServices.Value(account,giver.Id));
             Stamp(offer,board,stamp??random);
             // The material reward option (NativeMissionRewards): drawn from the offer's own key and hash, so no board draw moves.
             if((family??NativeMissionFamilies.Find(offer.Family)) is {} owner)
@@ -691,7 +693,7 @@ internal static partial class NativeMissionServices
                 // The war redirect's fallback stations (docs/TW-WAR-BOARDS-SPEC.md 16.3): only with a war list or the escalation; no draw.
                 NativeWarAdapt.Prepare(owner,offer,familyContext??context,familyContext?.Destinations??destinations,inputs.Systems.Read,warBoard);
                 // Raids in or at a war system pay more (section 16.5): credits only, no draw.
-                NativeWarAdapt.RaidReward(owner,offer,context.War,system,economy.Name);
+                if(!context.VanillaLike)NativeWarAdapt.RaidReward(owner,offer,context.War,system,economy.Name);
             }
             offer.Relationship=NativeMissionFamily.Relationship(NativeReputationServices.Value(account,giver.Id)).Name;
             offer.Payload=Payload(account,offer);
@@ -1880,7 +1882,7 @@ internal static partial class NativeMissionServices
         var option=offer.Options[(int)choice-1];
         // A war redirect's bonus (docs/TW-WAR-BOARDS-SPEC.md 16.3) on top of the option's credits.
         long credits;
-        try{credits=checked(family.TurnInCredits(save,mission,option,now)+NativeWarAdapt.Bonus(mission));}
+        try{credits=checked(family.TurnInCredits(save,mission,option,now,account)+NativeWarAdapt.Bonus(mission));}
         catch(OverflowException){return null;}
         // The balance moves by the squadron-boosted, crew-shared amount; RPC87 creditDelta stays the base value (PROFILE-IMPORT.md).
         NativeProfileImport.Settlement settlement;
@@ -1897,7 +1899,7 @@ internal static partial class NativeMissionServices
         if(option.Commodity.Length>0)
         {
             if(!berthed&&!family.TurnInInGiverSystem)return null; // the hold is not here (the commander walked in from a taxi)
-            if(WithRewardCargo(next,option,target.Item1) is not {} loaded)return null;
+            if(WithRewardCargo(account,next,option,target.Item1) is not {} loaded)return null;
             next=loaded.Save;inventory=InventoryXml([loaded.Row]);
         }
         // Merc coins of mercenary work (NativeMercCoinPolicy) join the same commit, so every refusal above pays none and a replayed
@@ -1945,7 +1947,7 @@ internal static partial class NativeMissionServices
             NativeReputationServices.BandMail(account,faction,FactionName(offer,faction),before,NativeReputationServices.Value(account,faction),now);
             factions.Add(new(faction,summary is {} s?[new(s.Text,s.Type,factionSystem)]:[],[new(factionSystem,kind,Float(sign*option.Influence))],kind,Float(sign*option.Reputation)));
             // OWNER POLICY 2026-12-20: a war on-foot kill (ConflictType) counts as a combat mission too, so the giver's influence is war contribution (FactionWarPolicy).
-            world.Influence(factionSystem,faction,sign*option.Influence,family is NativeMassacreFamily or NativeAssassinateFamily or NativeOnFootMassacreFamily or NativeMassacreConflictFamily
+            world.Influence(factionSystem,faction,sign*option.Influence*(down?1:1+(double)NativeProfileImport.MissionBoost(account,"influence")),family is NativeMassacreFamily or NativeAssassinateFamily or NativeOnFootMassacreFamily or NativeMassacreConflictFamily
                 ||family is NativeOnFootSettlementFamily&&offer.ConflictType is not null,false);
         }
         if(world.LiveImpact&&family.ReliefCargo(mission) is {Units:>0,Commodity.Length:>0} cargo)world.Relief(cargo.System,cargo.Faction,cargo.Commodity,cargo.Units);
@@ -2045,11 +2047,11 @@ internal static partial class NativeMissionServices
     /// is reached. Captured delivery turn-in (RPC87 s20 and the hold right after): the offered 51 arrived as 55 = round(51 × 1.075), the squadron
     /// perk the server also applies to stored reputation gains; value = quantity × galactic mean price; origin = the turn-in market; marked 0.
     /// </summary>
-    private static (NativeCommanderSave Save,NativeCargoSnapshot Row)? WithRewardCargo(NativeCommanderSave save,NativeMissionOption option,ulong market)
+    private static (NativeCommanderSave Save,NativeCargoSnapshot Row)? WithRewardCargo(AccountState account,NativeCommanderSave save,NativeMissionOption option,ulong market)
     {
         if(option.CommodityQuantity is <=0 or >ushort.MaxValue/2||option.Commodity.Length>64||!option.Commodity.All(char.IsAsciiLetterOrDigit))
             throw new InvalidDataException("Invalid mission commodity reward.");
-        var quantity=RewardQuantity(option.CommodityQuantity);
+        var quantity=RewardQuantity(option.CommodityQuantity,account,"commodities");
         var ship=save.Snapshot.Vessels.SingleOrDefault(value=>value.Id==save.Snapshot.CurrentVesselId);
         if(ship is null||ship.Cargo.Sum(row=>(long)row.Quantity)+quantity>CargoCapacity(ship))return null;
         var row=new NativeCargoSnapshot{Commodity=option.Commodity.ToLowerInvariant(),Owner=save.Snapshot.CommanderNativeId,Quantity=(uint)quantity,
@@ -2059,8 +2061,9 @@ internal static partial class NativeMissionServices
         if(cargo.Length>ship.Cargo.Count&&cargo.Length>MaximumRewardStacks)return null;
         return (WithShip(save,ship with{Cargo=cargo},save.Snapshot.Credits),row);
     }
-    /// <summary>The commodity reward units loaded at turn-in: the offered quantity × 1.075 (squadron perk), rounded (captured 51 → 55).</summary>
-    internal static int RewardQuantity(int offered)=>(int)Math.Round(offered*1.075,MidpointRounding.AwayFromZero);
+    /// <summary>Round once at delivery. The captured 51 → 55 was a commander with a 7.5% commodity perk.</summary>
+    internal static int RewardQuantity(int offered,AccountState? account=null,string rewardType="materials")=>
+        (int)decimal.Round(offered*(1m+NativeProfileImport.MissionBoost(account,rewardType)),0,MidpointRounding.AwayFromZero);
     /// <summary>RPC87 s20: the captured inventory XML of the cargo a turn-in loads into the hold (commodity, origin, owner, [mission], qty, value, marked, stolen).</summary>
     internal static string InventoryXml(IEnumerable<NativeCargoSnapshot> rows)
     {

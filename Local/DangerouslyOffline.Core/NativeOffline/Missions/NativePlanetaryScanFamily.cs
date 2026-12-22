@@ -204,7 +204,7 @@ internal sealed class NativePlanetaryScanFamily:NativeMissionFamily
         var reward=Math.Round(RankReward[rank]*(0.985+Draw(3_001)/100_000.0));
         // Defended (online.missions.scanDefenders): no draw, so every board is unchanged with the switch off and only the tier 7-8 offers change with it on.
         var defended=context.ScanDefenders&&rank>=DefendedTier;
-        if(defended)reward=Math.Round(reward*DefendedRewardFactor);
+        if(defended&&!context.VanillaLike)reward=Math.Round(reward*DefendedRewardFactor);
         // The return-leg pursuers: the first Anarchy faction of the target system other than the giver and the site owner (no draw; none: no pursuers).
         var pirates=defended?(context.SystemFactions?.Invoke(destination.System)??[])
             .Where(value=>Government(value.Government)=="Anarchy"&&Usable(value.Faction)&&value.Faction.Id!=owner.Id).Select(value=>value.Faction).FirstOrDefault():null;

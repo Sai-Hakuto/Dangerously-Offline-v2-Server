@@ -24,14 +24,14 @@ internal static class NativeNavyCombatPromotions
     /// (every option, and the base reward) times this factor. Influence, kill counts and commodity rewards stay the base family's.</summary>
     internal const double RewardFactor=1.5;
     /// <summary>The navy and the rank the offer promotes from, written into a promotion offer built by a base family, with the strike premium.</summary>
-    internal static IEnumerable<NativeMissionOffer> Mark(IEnumerable<NativeMissionOffer> offers,string key,string navy,int rank,string federal,string imperial)
+    internal static IEnumerable<NativeMissionOffer> Mark(IEnumerable<NativeMissionOffer> offers,string key,string navy,int rank,string federal,string imperial,bool vanillaLike=false)
     {
         if(navy is not ("federation" or "empire"))yield break;
         foreach(var offer in offers)
         {
             offer.Family=key;offer.PromotionNavy=navy;offer.PromotionRank=rank;offer.Variant=navy=="empire"?imperial:federal;
-            offer.BaseReward=Math.Round(offer.BaseReward*RewardFactor);
-            foreach(var option in offer.Options){option.Credits=Math.Round(option.Credits*RewardFactor);option.Reputation*=RewardFactor;}
+            if(!vanillaLike)offer.BaseReward=Math.Round(offer.BaseReward*RewardFactor);
+            foreach(var option in offer.Options){if(!vanillaLike)option.Credits=Math.Round(option.Credits*RewardFactor);option.Reputation*=RewardFactor;}
             yield return offer;
         }
     }
@@ -60,7 +60,7 @@ internal sealed class NativeNavyMassacreFamily():NativeMassacreVariantFamily(Nat
     public override bool EngineerInvite=>false;
     public override IEnumerable<NativeMissionOffer> Generate(NativeMissionContext context,StarsystemFaction giver,int ordinal)=>[];
     public IEnumerable<NativeMissionOffer> Promotion(NativeMissionContext context,StarsystemFaction giver,int ordinal,string navy,int rank)=>
-        NativeNavyCombatPromotions.Mark(base.Generate(context,giver,ordinal),Key,navy,rank,Federal,Imperial);
+        NativeNavyCombatPromotions.Mark(base.Generate(context,giver,ordinal),Key,navy,rank,Federal,Imperial,context.VanillaLike);
     public override IReadOnlyList<EdServerMissionParam> OfferParams(NativeMissionOffer offer)=>NativeNavyCombatPromotions.WithRankUp(base.OfferParams(offer),offer);
 }
 
@@ -77,6 +77,6 @@ internal sealed class NativeNavyAssassinateFamily:NativeAssassinateFamily,INativ
     public override bool EngineerInvite=>false;
     public override IEnumerable<NativeMissionOffer> Generate(NativeMissionContext context,StarsystemFaction giver,int ordinal)=>[];
     public IEnumerable<NativeMissionOffer> Promotion(NativeMissionContext context,StarsystemFaction giver,int ordinal,string navy,int rank)=>
-        NativeNavyCombatPromotions.Mark(base.Generate(context,giver,ordinal),Key,navy,rank,Federal,Imperial);
+        NativeNavyCombatPromotions.Mark(base.Generate(context,giver,ordinal),Key,navy,rank,Federal,Imperial,context.VanillaLike);
     public override IReadOnlyList<EdServerMissionParam> OfferParams(NativeMissionOffer offer)=>NativeNavyCombatPromotions.WithRankUp(base.OfferParams(offer),offer);
 }
