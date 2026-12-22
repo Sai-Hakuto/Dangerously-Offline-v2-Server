@@ -93,7 +93,13 @@ internal static class NativeOnFootLoadoutServices
         if(entry["fixedSlots"] is not JsonObject fixedSlots||entry["slotsConfig"] is not JsonObject config)throw Refuse(409,"This suit cannot carry a loadout locally.","suit-shape");
         var id=Math.Max(NativeProfileImport.MinimumLoadoutId+2999999,onFoot.Loadouts.Select(loadout=>loadout.GetProperty("id").GetUInt64()).DefaultIfEmpty(0UL).Max())+1;
         if(id>uint.MaxValue)throw Refuse(409,"No more suit loadouts can be created.","full");
-        var modules=new JsonObject();foreach(var (slot,_) in config)modules[slot]=new JsonObject();
+        var modules=new JsonObject();
+        if(entry["name"]?.GetValue<string>()=="FlightSuit"&&entry["slots"] is JsonObject flight)
+        {
+            foreach(var (slot,part) in flight)
+                modules[slot]=NativeFlightSuit.ClothingSlot(slot)?NativeFlightSuit.ClothingModule(part):new JsonObject();
+        }
+        else foreach(var (slot,_) in config)modules[slot]=new JsonObject();
         var loadout=NewLoadout(entry,id,name,modules,fixedSlots);
         foreach(var (slot,uid,_,_) in Slots(body,requireAction:false))Fit(modules,slot,Weapon(onFoot,uid,slot));
         var loadouts=onFoot.Loadouts.Select(value=>JsonNode.Parse(value.GetRawText())!.AsObject()).Append(loadout).ToList();

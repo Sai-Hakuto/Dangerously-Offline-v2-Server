@@ -10,6 +10,43 @@ internal static class NativeFlightSuit
 {
     internal const ulong Slot = 4_293_000_000;
     internal const uint Item = 128937264;
+    internal const uint BaseSuit = 128978336, Helmet = 128982793;
+
+    internal static uint DefaultClothing(string slot) => slot switch
+    {
+        "BaseSuit" => BaseSuit, "EVA_Helmet" => Helmet, _ => 0
+    };
+
+    internal static bool ClothingSlot(string slot) => slot is "BaseSuit" or "EVA_Helmet"
+        or "OuterClothingTorso" or "OuterClothingArms" or "OuterClothingLegs" or "SuitDecal_Left" or "SuitDecal_Right";
+
+    internal static bool Fits(string slot, string name) => slot switch
+    {
+        "BaseSuit" => name.StartsWith("Humanoid_BaseSuit_", StringComparison.Ordinal),
+        "EVA_Helmet" => name.StartsWith("Humanoid_FlightSuit_Helmet", StringComparison.Ordinal),
+        "OuterClothingTorso" or "OuterClothingArms" or "OuterClothingLegs" =>
+            name.StartsWith("Humanoid_Outfit_", StringComparison.Ordinal) &&
+            name.Contains("_" + slot["OuterClothing".Length..] + "_", StringComparison.Ordinal),
+        "SuitDecal_Left" or "SuitDecal_Right" => name.StartsWith("Humanoid_Decal_", StringComparison.Ordinal)
+            && name.EndsWith(slot["SuitDecal".Length..], StringComparison.Ordinal),
+        _ => false
+    };
+
+    internal static JsonObject ClothingModule(uint id, string name) => new()
+    {
+        ["id"]=id, ["name"]=name, ["value"]=0, ["unloaded"]=0, ["free"]=true, ["health"]=1_000_000,
+        ["on"]=true, ["priority"]=1, ["excess"]=0,
+        ["default"]=new JsonObject{["id"]=id, ["name"]=name, ["cost"]=0}
+    };
+
+    internal static JsonObject ClothingModule(JsonNode? entry)
+    {
+        if (entry is JsonObject slot && slot["id"] is JsonValue number && number.TryGetValue<string>(out var text) &&
+            uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id) &&
+            slot["name"] is JsonValue label && label.TryGetValue<string>(out var name))
+            return ClothingModule(id, name);
+        return new JsonObject();
+    }
 
     internal static bool NeedsStarter(AccountState account)
     {

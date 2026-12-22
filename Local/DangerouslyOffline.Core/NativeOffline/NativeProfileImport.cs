@@ -473,6 +473,8 @@ internal static class NativeProfileImport
     private static void ComposeOnFoot(JsonObject root,JsonObject commander,NativeOnFootInventory onFoot,AccountState account)
     {
         root["suits"]=JsonNode.Parse(onFoot.Suits.GetRawText());
+        foreach(var suit in root["suits"]!.AsArray().OfType<JsonObject>())
+            NativeOnFootVendorServices.PresentFlightClothing(suit);
         root["weaponRack"]=JsonNode.Parse(onFoot.WeaponRack.GetRawText());
         var vessels=root["vessels"]!.AsArray();
         var ids=vessels.Select(node=>node!["id"]!.GetValue<ulong>()).ToHashSet();

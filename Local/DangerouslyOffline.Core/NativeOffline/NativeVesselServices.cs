@@ -244,16 +244,11 @@ internal static class NativeVesselServices
             if(module.Ammo)item["ammo"]=new JsonObject();
             return new JsonObject{["module"]=item};
         }
-        static JsonObject Cosmetic(uint id,string name)=>new()
-        {
-            ["id"]=id,["name"]=name,["value"]=0,["unloaded"]=0,["free"]=true,["health"]=FullHealth,["on"]=true,["priority"]=1,["excess"]=0,
-            ["default"]=new JsonObject{["id"]=id,["name"]=name,["cost"]=0}
-        };
         var suitUid=Uid();
         var modules=new JsonObject
         {
-            ["SecondaryWeapon"]=new JsonObject(),["NightVision"]=new JsonObject(),["BaseSuit"]=Cosmetic(128978336,"Humanoid_BaseSuit_FreePack01Black"),
-            ["EVA_Helmet"]=Cosmetic(128982793,"Humanoid_FlightSuit_Helmet"),["OuterClothingTorso"]=new JsonObject(),["OuterClothingArms"]=new JsonObject(),
+            ["SecondaryWeapon"]=new JsonObject(),["NightVision"]=new JsonObject(),["BaseSuit"]=NativeFlightSuit.ClothingModule(NativeFlightSuit.BaseSuit,"Humanoid_BaseSuit_FreePack01Black"),
+            ["EVA_Helmet"]=NativeFlightSuit.ClothingModule(NativeFlightSuit.Helmet,"Humanoid_FlightSuit_Helmet"),["OuterClothingTorso"]=new JsonObject(),["OuterClothingArms"]=new JsonObject(),
             ["OuterClothingLegs"]=new JsonObject(),["SuitDecal_Left"]=new JsonObject(),["SuitDecal_Right"]=new JsonObject()
         };
         var fixedModules=new JsonObject();

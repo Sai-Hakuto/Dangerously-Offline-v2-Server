@@ -202,8 +202,8 @@ internal static partial class NativeOnFootVendorServices
     /// cosmetics from the suit). The state lives in the imported on-foot inventory (PROFILE-IMPORT.md), which the savegame serves verbatim.
     /// <para>The request names the module by id only. Its name comes from an imported suit already wearing it, the captured catalogue pairs
     /// (<see cref="CosmeticNames"/>), then the staged store catalogue; an unknown id is refused (404) rather than given an invented name.
-    /// POLICY: ownership of free suit cosmetics is not recorded locally, so any resolvable id is accepted; FlightSuit (older "slots" shape, no
-    /// sample) and a suit without the slot are refused. Re-equipping the worn module changes nothing (a retry is idempotent).</para>
+    /// POLICY: free cosmetics have no local ownership record. FlightSuit uses slots and flat loadout modules, handled separately.
+    /// Re-equipping the worn module changes nothing (a retry is idempotent).</para>
     /// <para>The weapon form (weaponUid&amp;weaponSlot[&amp;moduleId]) is <see cref="EquipWeaponCosmetic"/>; exactly one of suitUid and weaponUid
     /// must be present (400 otherwise).</para>
     /// </summary>
@@ -218,13 +218,19 @@ internal static partial class NativeOnFootVendorServices
     {
         NativeCombatServices.RequireAlive(account);
         var uid=ULong(query,"suitUid");var slot=NativeProfileData.Field(query,"suitSlot");
-        if(!uint.TryParse(NativeProfileData.Field(query,"moduleId"),NumberStyles.None,CultureInfo.InvariantCulture,out var moduleId)||moduleId==0)
+        if(!CosmeticSlots.Contains(slot)&&!NativeFlightSuit.ClothingSlot(slot))
+            throw new NativeDataException(400,"Invalid native field: suitSlot");
+        uint moduleId=0;
+        if(query.TryGetValue("moduleId",out var raw)&&!uint.TryParse(raw,NumberStyles.None,CultureInfo.InvariantCulture,out moduleId))
             throw new NativeDataException(400,"Invalid native field: moduleId");
-        if(!CosmeticSlots.Contains(slot))throw new NativeDataException(400,"Invalid native field: suitSlot");
         if(account.NativeProfile.OnFoot is not {} onFoot||onFoot.Suits.ValueKind!=JsonValueKind.Array)throw Refuse(404,"Suit not found.","no-inventory");
         var suits=JsonNode.Parse(onFoot.Suits.GetRawText())!.AsArray();
         var suit=suits.OfType<JsonObject>().FirstOrDefault(value=>value["uid"] is JsonValue id&&id.TryGetValue<ulong>(out var value2)&&value2==uid)
             ??throw Refuse(404,"Suit not found.","suit");
+        if(Text(suit["name"])=="FlightSuit" && suit["slots"] is JsonObject slots)
+            return EquipFlightClothing(onFoot,suits,suit,slots,uid,slot,moduleId,cosmeticName);
+        if(!CosmeticSlots.Contains(slot)||moduleId==0)
+            throw new NativeDataException(400,"Invalid native suit cosmetic.");
         if(suit["slotsConfig"] is not JsonObject config||suit["modules"] is not JsonObject modules||!config.ContainsKey(slot)||!modules.ContainsKey(slot))
             throw Refuse(409,"This suit has no cosmetic slot of that name.","slot");
         var name=ImportedName(suits,moduleId)??CosmeticNames.GetValueOrDefault(moduleId)??cosmeticName?.Invoke(moduleId)
@@ -244,12 +250,70 @@ internal static partial class NativeOnFootVendorServices
             new Dictionary<string,string?>{["slot"]=slot,["moduleId"]=id});
         return new JsonObject{["suit"]=suit.DeepClone()};
     }
-    /// <summary>The name of a cosmetic id some imported suit already wears (slotsConfig entries), else null.</summary>
+    // The flight suit has a string id in inventory and a flat numeric module in each matching loadout.
+    // Unlike EVA equipment it has no nested "module" or populated slotsConfig.
+    private static JsonObject EquipFlightClothing(NativeOnFootInventory inventory,JsonArray suits,JsonObject suit,JsonObject slots,
+        ulong uid,string slot,uint requested,Func<uint,string?>? cosmeticName)
+    {
+        if(!NativeFlightSuit.ClothingSlot(slot)||!slots.ContainsKey(slot))
+            throw Refuse(409,"This flight suit has no such cosmetic slot.","slot",("slot",slot));
+        // An empty selection restores essential clothing and clears optional pieces.
+        var id=requested!=0?requested:NativeFlightSuit.DefaultClothing(slot);
+        var entry=new JsonObject();
+        if(id!=0)
+        {
+            var name=ImportedName(suits,id)??CosmeticNames.GetValueOrDefault(id)??cosmeticName?.Invoke(id)
+                ??throw Refuse(404,"Unknown flight suit cosmetic.","module",("slot",slot),("moduleId",Number(id)));
+            if(!NativeFlightSuit.Fits(slot,name))
+                throw Refuse(409,"That cosmetic does not fit this flight suit slot.","fit",("slot",slot),("moduleId",Number(id)));
+            entry=new JsonObject{["name"]=name,["id"]=Number(id),["cosmetics"]=true};
+        }
+        slots[slot]=entry;
+        var loadouts=inventory.Loadouts.Select(value=>JsonNode.Parse(value.GetRawText())!.AsObject()).ToList();
+        foreach(var loadout in loadouts)
+        {
+            if(Uid(loadout)!=uid||Text(loadout["name"])!="FlightSuit")continue;
+            if(loadout["modules"] is not JsonObject modules)throw Refuse(409,"Invalid flight suit loadout.","slots");
+            modules[slot]=NativeFlightSuit.ClothingModule(entry);
+        }
+        Assign(inventory,Validate(inventory,suits:suits,loadouts:loadouts));
+        OfflineDiagnostics.Current?.Write("info","business.onfoot","vendor.equip","Flight suit cosmetic updated.",
+            new Dictionary<string,string?>{["slot"]=slot,["moduleId"]=Number(id),["reset"]=(requested==0).ToString()});
+        PresentFlightClothing(suit);
+        return new JsonObject{["suit"]=suit.DeepClone()};
+    }
+
+    // Preview: the designer consumes the equipped configuration of EVA suits. Supply this
+    // view on both response paths, while keeping the flight suit's saved slots unchanged.
+    internal static void PresentFlightClothing(JsonObject suit)
+    {
+        if(Text(suit["name"])!="FlightSuit"||suit["slots"] is not JsonObject slots)return;
+        var config=suit["slotsConfig"] as JsonObject;
+        var modules=suit["modules"] as JsonObject;
+        foreach(var (key,value) in slots)
+        {
+            if(!NativeFlightSuit.ClothingSlot(key)||value is not JsonObject item)continue;
+            if(config is null)suit["slotsConfig"]=config=new JsonObject();
+            if(modules is null)suit["modules"]=modules=new JsonObject();
+            if(item.Count==0)
+            {
+                config[key]=new JsonObject();
+                modules[key]=new JsonObject();
+                continue;
+            }
+            if(!uint.TryParse(Text(item["id"]),NumberStyles.None,CultureInfo.InvariantCulture,out var id)||id==0||
+               Text(item["name"]) is not {} name||!NativeFlightSuit.Fits(key,name))continue;
+            config[key]=CosmeticConfig(id,name);
+            modules[key]=CosmeticModule(id,name);
+        }
+    }
+
+    /// <summary>The name of a cosmetic id some imported suit already wears, else null.</summary>
     private static string? ImportedName(JsonArray suits,uint moduleId)
     {
         var id=Number(moduleId);
         foreach(var suit in suits.OfType<JsonObject>())
-            if(suit["slotsConfig"] is JsonObject config)
+            if((Text(suit["name"])=="FlightSuit"?suit["slots"]:suit["slotsConfig"]) is JsonObject config)
                 foreach(var (_,entry) in config)
                     if(entry is JsonObject slot&&slot["id"] is JsonValue value&&value.GetValueKind()==JsonValueKind.String&&value.GetValue<string>()==id
                         &&slot["name"] is JsonValue name&&name.GetValueKind()==JsonValueKind.String&&name.GetValue<string>() is {Length:>0} text&&text.StartsWith("Humanoid_",StringComparison.Ordinal))
@@ -261,7 +325,8 @@ internal static partial class NativeOnFootVendorServices
     /// definitions, no conflict across captures. The "Humanoid_" prefix is omitted here. Not a complete catalogue (the game files do not list it).
     /// </summary>
     internal static readonly IReadOnlyDictionary<uint,string> CosmeticNames=Pairs(
-        "128978336=BaseSuit_FreePack01Black;128978341=BaseSuit_FreePack01White;128980723=EVASuit_Sal01Day1C1_Head;128980729=EVASuit_Sal01Day1C1_Suit;"
+        "128978336=BaseSuit_FreePack01Black;128978337=BaseSuit_FreePack01Blue;128978338=BaseSuit_FreePack01Green;128978339=BaseSuit_FreePack01Grey;"
+        +"128978340=BaseSuit_FreePack01Red;128978341=BaseSuit_FreePack01White;128980723=EVASuit_Sal01Day1C1_Head;128980729=EVASuit_Sal01Day1C1_Suit;"
         +"128980732=EVASuit_Qst01Day1C1_ArmR;128980733=EVASuit_Qst01Day1C1_Legs;128980734=EVASuit_Qst01Day1C1_Head;128980735=EVASuit_Qst01Day1C1_ShoulderL;"
         +"128980736=EVASuit_Qst01Day1C1_ShoulderR;128980737=EVASuit_Qst01Day1C1_Suit;128980751=EVASuit_Skr01Day1C1_Head;128980754=EVASuit_Skr01Day1C1_Legs;"
         +"128980757=EVASuit_Skr01Day1C1_Suit;128980758=EVASuit_Skr01Day1C1_UpperBody;128980844=EVASuit_ExoBio01_Head;128980856=EVASuit_ExoBio02_Suit;"
