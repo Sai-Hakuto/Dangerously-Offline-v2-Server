@@ -79,7 +79,7 @@ public sealed partial class OfflineWorkspace
         => store.Update<JsonNode>(state =>
         {
             _ = Administrator(state, session);
-            state.Registration = new RegistrationState { Accepting = accepting };
+            state.Registration = UnknownMembers.Carry(state.Registration, new RegistrationState { Accepting = accepting });
             return RegistrationReply(state, whenUnset);
         });
 
@@ -93,7 +93,7 @@ public sealed partial class OfflineWorkspace
             if (!state.Accounts.TryGetValue(administratorId, out var actor) || actor.Disabled || state.IsSetAside(actor))
                 throw new LocalSessionException(AppText.Get("OfflineWorkspace.Text394"));
             RequireAdministrator(actor);
-            state.Registration = new RegistrationState { Accepting = accepting };
+            state.Registration = UnknownMembers.Carry(state.Registration, new RegistrationState { Accepting = accepting });
             return RegistrationReply(state, whenUnset);
         });
 

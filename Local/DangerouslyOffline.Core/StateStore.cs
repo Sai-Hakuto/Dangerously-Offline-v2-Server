@@ -23,8 +23,8 @@ public sealed class StateStore : IAsyncDisposable {
         lockPath = LocalPaths.FilePath(Path.Join(DirectoryPath, "workspace.lock"));
         using var lease = AcquireFileLease(LeaseTimeout, required: true);
         WorkspaceOwnership.RequireLocal(DirectoryPath);
-        Repairs = RepairLocked();
-        SetAsideAtOpen = Load().SetAside;
+        (Repairs, var opened) = OpenLocked();
+        SetAsideAtOpen = opened.SetAside;
     }
     /// <summary>
     /// Account records the open set aside (fail-soft start, docs/release/RELEASE-ONBOARDING-SPEC.md 3.3), by id, with the reason. They stay in
@@ -38,18 +38,146 @@ public sealed class StateStore : IAsyncDisposable {
     public IReadOnlyList<NativeSaveRepairRecord> Repairs { get; }
     /// <summary>Name prefix of the copy of the untouched state file written before an on-open repair.</summary>
     public const string AutoRepairBackupPrefix = "state.json.bak-autorepair-";
+    /// <summary>Name prefix of a file kept aside when recovery put another one in place: an unreadable state file, or a newer leftover this version refuses; also the torn first candidate of a new workspace.</summary>
+    public const string UnreadablePrefix = "state.json.unreadable-";
+    /// <summary>
+    /// The open, under the file lease: load, repair and validate the state file once. Recovery (<see cref="RecoverLocked"/>) runs only when the file
+    /// is missing or that load finds no JSON in it. A file that is JSON but refused (a newer version's, another shape, a failed check) is refused,
+    /// never rolled back. Candidates next to a state that loaded are dead (every commit holds this lease) and removed.
+    /// </summary>
+    private (IReadOnlyList<NativeSaveRepairRecord> Repairs, DatabaseState State) OpenLocked()
+    {
+        if (!File.Exists(path) && !RecoverLocked())
+        {
+            CleanCandidates();
+            return ([], new DatabaseState());
+        }
+        (IReadOnlyList<NativeSaveRepairRecord>, DatabaseState) opened;
+        try { opened = LoadRepairedLocked(); }
+        catch (JsonException)
+        {
+            if (IsJson(path) || !RecoverLocked()) throw;
+            opened = LoadRepairedLocked();
+        }
+        CleanCandidates();
+        return opened;
+    }
+    private void CleanCandidates()
+    {
+        // Only remove a rejection marker after the rejected bytes are gone.
+        foreach (var file in Candidates(path))
+            try { File.Delete(file); File.Delete(file + RejectedSuffix); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+    }
+    /// <summary>
+    /// Recovery, under the file lease, from a commit that did not finish (a power cut, a kill, a failed replace) or a damaged disk. ReplaceFile
+    /// renames the state file to <c>.bak</c> and then the flushed candidate into its place; stopped in between, both are there and state.json is not.
+    /// The newest file left of the state that loads and validates (<see cref="Newest"/>) takes its place; an unreadable state file is kept aside
+    /// first, and so is a newer leftover that is JSON but refused (a newer version's). Returns false when nothing is left to recover from: without a
+    /// state file that is a new workspace, also when its very first commit was stopped (<see cref="NothingSaved"/>; the torn candidate is set aside).
+    /// A state file that is missing while something saved is left of it, none of it usable, is refused by name: opening an empty state there would
+    /// let the next two commits destroy what is left.
+    /// </summary>
+    private bool RecoverLocked()
+    {
+        var missing = !File.Exists(path); var backup = path + ".bak";
+        var (source, refused) = Newest(path);
+        if (source is null)
+        {
+            if (!missing) return false;
+            if (!NothingSaved(path, refused)) throw Unrecoverable(path, refused);
+            foreach (var (file, _) in refused) File.Move(file, Aside());
+            return false;
+        }
+        string? kept = null;
+        if (!missing) File.Copy(path, kept = Aside(), overwrite: false);
+        foreach (var (file, _) in refused)
+            if (IsJson(file)) { if (file == backup) File.Copy(file, Aside(), overwrite: false); else File.Move(file, Aside()); }
+        if (source != backup) File.Move(source, path, overwrite: true);
+        else
+        {
+            // The backup stays where it is; the copy is flushed before it becomes the state file.
+            var copy = Path.Combine(DirectoryPath, $"state.json.{Guid.NewGuid():N}.tmp");
+            try
+            {
+                File.Copy(source, copy, overwrite: false);
+                using (var stream = new FileStream(copy, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) stream.Flush(flushToDisk: true);
+                File.Move(copy, path, overwrite: true);
+            }
+            finally { File.Delete(copy); }
+        }
+        OfflineDiagnostics.Current?.Write("warning", "save.store", "save.recovered",
+            "The state file was missing or unreadable after a save that did not finish; the newest complete saved state was put in its place.",
+            new Dictionary<string, string?> { ["targetPath"] = path, ["sourcePath"] = source, ["keptPath"] = kept });
+        return true;
+
+        string Aside() => Path.Combine(DirectoryPath, UnreadablePrefix + DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture)
+            + "-" + Guid.NewGuid().ToString("N")[..8]);
+    }
+    /// <summary>The commit candidates next to a state file (exactly the names <see cref="PersistCandidate"/> gives).</summary>
+    private static string[] Candidates(string path)
+        => Path.GetDirectoryName(path) is { } folder && Directory.Exists(folder)
+            ? Directory.GetFiles(folder, "state.json.*.tmp")
+                .Where(file => Path.GetFileName(file) is { Length: 47 } name && name.AsSpan(11, 32).IndexOfAnyExcept("0123456789abcdef") < 0).ToArray()
+            : [];
+    /// <summary>
+    /// The newest usable file left of a state (candidates and <c>.bak</c>, by write time; a candidate before a backup of the same time), and the newer
+    /// ones that were refused. Writes nothing. A file that cannot be read now (held by another program) throws: an older one must not win instead.
+    /// </summary>
+    private static (string? Source, List<(string File, Exception Error)> Refused) Newest(string path)
+    {
+        var refused = new List<(string, Exception)>(); var backup = path + ".bak";
+        foreach (var file in Candidates(path).Where(file => !File.Exists(file + RejectedSuffix))
+            .Concat(File.Exists(backup) ? [backup] : []).Select(file => (Name: file, Time: File.GetLastWriteTimeUtc(file)))
+            .OrderByDescending(file => file.Time).Select(file => file.Name).ToArray())
+            try { var state = Deserialize(file); NativeSaveRepair.Repair(state); Validate(state); return (file, refused); }
+            catch (Exception error) when (error is not (IOException or UnauthorizedAccessException or OutOfMemoryException)) { refused.Add((file, error)); }
+        return (null, refused);
+    }
+    /// <summary>
+    /// Whether a workspace without a state file and without a usable leftover never held a saved state: no <c>.bak</c>, and no leftover is JSON. Such
+    /// leftovers are candidates cut off while they were written; next to a state that was replaced once there would be a backup.
+    /// </summary>
+    private static bool NothingSaved(string path, List<(string File, Exception Error)> refused)
+        => !File.Exists(path + ".bak") && !refused.Exists(item => IsJson(item.File));
+    private static InvalidDataException Unrecoverable(string path, List<(string File, Exception Error)> refused) => new(
+        $"The saved state {path} is missing, and no file left of it can be opened: "
+        + string.Join("; ", refused.Select(item => $"{Path.GetFileName(item.File)} ({(item.Error is InvalidDataException ? item.Error.Message : "not a readable saved state")})"))
+        + ". Nothing was changed. Start the server version that wrote these files, or put a good copy of the state in place as state.json.", refused[0].Error);
+    /// <summary>Whether the text of a file, read as <see cref="Deserialize"/> reads it, is JSON of any shape.</summary>
+    private static bool IsJson(string file)
+    {
+        try { using var text = File.OpenText(file); using var document = JsonDocument.Parse(text.ReadToEnd()); return true; }
+        catch (JsonException) { return false; }
+    }
     /// <summary>
     /// Read-only check of a workspace's saved state for a pre-launch report: the repairs opening the store would make (nothing is
     /// written) and, when the state would still be refused after them, the refusal. Takes no lease (a commit is an atomic replace, so
-    /// a complete file is always read); the store's own open stays authoritative.
+    /// a complete file is always read); the store's own open stays authoritative. A missing or unreadable state file is judged by the file the open
+    /// would recover (<see cref="Newest"/>).
     /// </summary>
     public static (IReadOnlyList<NativeSaveRepairRecord> Repairs, InvalidDataException? Error) Inspect(string directory)
     {
         var target = Path.Combine(DangerouslyOffline.Client.LocalPaths.Directory(directory), "state.json");
+        // A running commit can finish between two looks: the file chosen while the state file was away is then gone, and the state file is back.
+        try { return InspectFile(target); }
+        catch (FileNotFoundException) when (File.Exists(target)) { return InspectFile(target); }
+    }
+    private static (IReadOnlyList<NativeSaveRepairRecord> Repairs, InvalidDataException? Error) InspectFile(string target)
+    {
         IReadOnlyList<NativeSaveRepairRecord> repairs = [];
         try
         {
-            var state = Deserialize(target);
+            DatabaseState state;
+            if (!File.Exists(target))
+            {
+                var (left, refused) = Newest(target);
+                if (left is null) return (repairs, NothingSaved(target, refused) ? null : Unrecoverable(target, refused));
+                state = Deserialize(left);
+            }
+            else
+                try { state = Deserialize(target); }
+                catch (JsonException) when (!IsJson(target) && Newest(target).Source is { } left) { state = Deserialize(left); }
             repairs = NativeSaveRepair.Repair(state);
             Validate(state);
             return (repairs, null);
@@ -58,21 +186,18 @@ public sealed class StateStore : IAsyncDisposable {
         catch (JsonException error) { return (repairs, new InvalidDataException("Saved state is not readable JSON.", error)); }
     }
     /// <summary>
-    /// On-open repair, under the file lease: applies only derivable fixes and writes them only when the repaired state then validates
+    /// Loads the state file once, with the on-open repair, under the file lease: applies only derivable fixes and writes them only when the repaired state then validates
     /// completely. Order: repair in memory; validate in memory (an unrecoverable problem throws here, before anything is written, with
     /// the same error <see cref="Load"/> gives); copy the untouched file to <c>state.json.bak-autorepair-{UTC}</c>; commit the repaired
     /// state with the store's atomic replace; log each repair. The rewrite is gated on the repair list, not on bytes, so a legacy
     /// file whose load-time migrations (NativeCommanderSave.OnDeserialized) re-serialize differently is left alone.
     /// </summary>
-    private IReadOnlyList<NativeSaveRepairRecord> RepairLocked()
+    private (IReadOnlyList<NativeSaveRepairRecord> Repairs, DatabaseState State) LoadRepairedLocked()
     {
-        if (!File.Exists(path)) return [];
-        DatabaseState state;
-        try { state = Deserialize(path); }
-        catch (Exception error) when (error is InvalidDataException or JsonException) { return []; } // The constructor's Load reports it.
+        var state = Deserialize(path);
         var repairs = NativeSaveRepair.Repair(state);
-        if (repairs.Count == 0) return repairs;
         Validate(state);
+        if (repairs.Count == 0) return (repairs, state);
         var stamp = Path.Combine(DirectoryPath, AutoRepairBackupPrefix + DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture));
         var backup = Enumerable.Range(1, 100).Select(index => index == 1 ? stamp : stamp + "-" + index.ToString(System.Globalization.CultureInfo.InvariantCulture))
             .FirstOrDefault(candidate => !File.Exists(candidate)) ?? throw new IOException("Too many auto-repair backups in one second.");
@@ -84,16 +209,18 @@ public sealed class StateStore : IAsyncDisposable {
             DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("warning", "save.store", "save.autorepair",
                 "A derivable saved field was inconsistent and was repaired on open.", new Dictionary<string, string?>
                 { ["account"] = repair.AccountId, ["field"] = repair.Field, ["old"] = repair.OldValue, ["new"] = repair.NewValue, ["backupPath"] = backup });
-        return repairs;
+        return (repairs, Load());
     }
+    /// <summary>The state as it is on disk, validated. A state file that went missing under a running store (a commit that failed half-way) follows
+    /// the rule of the open: recovered, or refused; empty only in a workspace where nothing was ever saved.</summary>
     private DatabaseState Load() {
+        if (!File.Exists(path)) return OpenLocked().State;
         var candidate = Deserialize(path);
         Validate(candidate);
         return candidate;
     }
     private static DatabaseState Deserialize(string path)
     {
-        if (!File.Exists(path)) return new DatabaseState();
         string json;
         using (var text = File.OpenText(LocalPaths.FilePath(path))) json = text.ReadToEnd();
         var model = JsonSerializer.Deserialize<DatabaseState>(json, Wire.Json) ?? throw new InvalidDataException("Empty saved state.");
@@ -342,6 +469,7 @@ public sealed class StateStore : IAsyncDisposable {
     {
         var candidate = Path.Combine(DirectoryPath, $"state.json.{Guid.NewGuid():N}.tmp");
         var handle = File.OpenHandle(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        var complete = false; var existed = File.Exists(path);
         try
         {
             using (handle)
@@ -349,16 +477,47 @@ public sealed class StateStore : IAsyncDisposable {
                 RandomAccess.Write(handle, bytes, 0);
                 RandomAccess.FlushToDisk(handle);
             }
-            try { Commit(candidate, path, commitLimit?.Invoke()); }
+            complete = true;
+            try { Commit(candidate, path, commitLimit?.Invoke() ?? CommitRetry, CommitStep); }
             catch (Exception error) when (error is UnauthorizedAccessException or IOException)
             {
                 onCommitFailure?.Invoke(candidate, error);
                 throw; // Commit already retried and restored what it could.
             }
         }
-        finally { File.Delete(candidate); }
+        finally
+        {
+            // A commit that failed was reported to the caller, who may send the update again, so it must never appear later. Only when the state
+            // file was lost and no usable backup is left does the complete candidate stay: it is then the only copy of the progress there is.
+            if (!complete || !existed || File.Exists(path) || BackupUsable(path + ".bak")) DeleteRejected(candidate);
+        }
     }
-
+    private const string RejectedSuffix = ".rejected";
+    /// <summary>A scanner may hold both the backup and the candidate beyond the retry window.
+    /// Persist the rejection before returning a failure. Recovery must never replay that transaction.</summary>
+    private static void DeleteRejected(string candidate)
+    {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        for (; ; )
+            try { File.Delete(candidate); return; }
+            catch (Exception error) when (Transient(error) && System.Diagnostics.Stopwatch.GetElapsedTime(started) < CommitRetry * 3) { Thread.Sleep(20); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                using var marker = new FileStream(candidate + RejectedSuffix, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                marker.WriteByte(1);
+                marker.Flush(flushToDisk: true);
+                return;
+            }
+    }
+    /// <summary>Whether a load can recover from this backup. One that another program holds now counts: it is the state file the failed replace renamed.</summary>
+    private static bool BackupUsable(string backup)
+    {
+        if (!File.Exists(backup)) return false;
+        try { var state = Deserialize(backup); NativeSaveRepair.Repair(state); Validate(state); return true; }
+        catch (Exception error) when (error is not OutOfMemoryException) { return Transient(error); }
+    }
+    /// <summary>One replace-or-move step of this store's commits; a seam for fault tests.</summary>
+    internal Action<string, string> CommitStep { get; set; } = ReplaceOrMove;
     /// <summary>Logs a commit that failed for good (save.store / save.atomic.failed) with the paths a person needs to recover by hand.</summary>
     private void ReportCommitFailure(string candidate, Exception error) {
         var sink = OfflineDiagnostics.Current;
@@ -373,7 +532,7 @@ public sealed class StateStore : IAsyncDisposable {
         // Commit puts the replaced file back when it can; when that failed too (or there never was one) nothing is in place.
         var message = inPlace
             ? "The state file could not be replaced; the state file from before this commit is in place."
-            : "The state file could not be replaced and no state file is in place; a previous state, if there was one, is at the backup path.";
+            : "The state file could not be replaced and no state file is in place; a previous state, if there was one, is at the backup path. The next load recovers the backup; the candidate is kept only when no usable backup is left.";
         sink.Write("error", "save.store", "save.atomic.failed", message, details, error);
     }
 
@@ -437,7 +596,7 @@ public sealed class StateStore : IAsyncDisposable {
     /// Every attempt re-checks the target: a ReplaceFile that renamed the target away before failing
     /// (ERROR_UNABLE_TO_MOVE_REPLACEMENT_2) is completed by a move. If the commit still fails while the target it started with
     /// is missing and its backup holds it, the backup is renamed back first, so a failed update only fails: the next load reads
-    /// the previous state instead of silently starting empty.
+    /// the previous state. When that fails too, the next load recovers it from the backup (<see cref="RecoverLocked"/>).
     /// </summary>
     internal static void Commit(string temporary, string path, TimeSpan? limit = null) => Commit(temporary, path, limit ?? CommitRetry, ReplaceOrMove);
     /// <summary>One commit step without retry: swaps the candidate in and keeps the replaced file as <c>path.bak</c>, or moves it when there is nothing to replace.</summary>

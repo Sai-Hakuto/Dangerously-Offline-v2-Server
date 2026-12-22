@@ -4,7 +4,7 @@ namespace DangerouslyOffline.Core;
 /// Everything the server knows about one commander's native state, as state.json stores it. What the editors and the
 /// station services may change is mirrored in the account's inventory and written back from there.
 /// </summary>
-public sealed record NativeCommanderSave : System.Text.Json.Serialization.IJsonOnDeserialized
+public sealed record NativeCommanderSave : StateRecord, System.Text.Json.Serialization.IJsonOnDeserialized
 {
     private NativeSavegameSnapshot snapshot=null!;
     public required NativeSavegameSnapshot Snapshot { get=>snapshot; init=>snapshot=value; }
@@ -95,8 +95,8 @@ public sealed record NativeCommanderSave : System.Text.Json.Serialization.IJsonO
     {
         if(shipLabelFormat<CurrentShipLabelFormat)
         {
-            shipLabels=shipLabels.ToDictionary(pair=>pair.Key,pair=>pair.Value is null?pair.Value!:new NativeShipLabel(
-                NativeLiveryServices.DecodeLegacy(pair.Value.Name,NativeLiveryServices.MaximumName),NativeLiveryServices.DecodeLegacy(pair.Value.Ident,NativeLiveryServices.MaximumIdent)));
+            shipLabels=shipLabels.ToDictionary(pair=>pair.Key,pair=>pair.Value is null?pair.Value!:pair.Value with{
+                Name=NativeLiveryServices.DecodeLegacy(pair.Value.Name,NativeLiveryServices.MaximumName),Ident=NativeLiveryServices.DecodeLegacy(pair.Value.Ident,NativeLiveryServices.MaximumIdent)});
             shipLabelFormat=CurrentShipLabelFormat;
         }
         if(shipWearFormat<CurrentShipWearFormat)
@@ -174,7 +174,7 @@ public sealed record NativeCommanderSave : System.Text.Json.Serialization.IJsonO
             ship.Ident = label.Ident;
             if (label.Name.Length > 0) ship.Name = label.Name;
         }
-        return inventory;
+        return UnknownMembers.Carry(account.Commander, inventory);
     }
 
     /// <summary>
@@ -246,6 +246,6 @@ public sealed record NativeCommanderSave : System.Text.Json.Serialization.IJsonO
 }
 // The name and the ident a commander gave a ship.
 public sealed record NativeShipLabel(
-    string Name, string Ident);
+    string Name, string Ident) : StateRecord;
 /// <summary>A system and the systemKey the save carried for it (<see cref="NativeCommanderSave.ShipSystemKey"/>).</summary>
-public sealed record NativeSystemKeyPin(ulong System,string Key);
+public sealed record NativeSystemKeyPin(ulong System,string Key) : StateRecord;

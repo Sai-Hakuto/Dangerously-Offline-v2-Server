@@ -50,7 +50,7 @@ public sealed partial class ServerSettingsAdmin
     public const string AdminDirectoryName = "admin", PendingFileName = "pending.json", RequestFileName = "apply-request.json", ClaimedFileName = "apply-claimed.json",
         ResultFileName = "apply-result.json", LastResultFileName = "last-result.json", HelperFileName = "helper.json";
     /// <summary>A request nobody claimed stops blocking connects after this, so a missing helper cannot lock players out.</summary>
-    public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60), ClaimTimeout = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(60), ClaimTimeout = TimeSpan.FromMinutes(15), HungWorker = TimeSpan.FromHours(1);
     /// <summary>The refusal of a server without the tab; the route also raises it before the request is read.</summary>
     public const string Unavailable = "Server settings are not available on this server.", UnavailableRu = "Настройки сервера недоступны на этом сервере.";
     private const int MaximumChanges = 64, MaximumValueLength = 4096, MaximumResultBytes = 256 * 1024;
@@ -243,7 +243,7 @@ public sealed partial class ServerSettingsAdmin
     public string? AdmissionBlock(string? language = null)
     {
         var now = clock.GetUtcNow().UtcDateTime;
-        if (Fresh(requestFile, now, RequestTimeout) || Fresh(claimedFile, now, ClaimTimeout))
+        if (Fresh(requestFile, now, RequestTimeout) || ClaimHeld(now))
             return AdminLanguage.Pick(language, "The server is restarting. Wait a minute and try again.", "Сервер перезапускается. Подождите минуту и попробуйте снова.");
         return null;
     }
@@ -587,12 +587,19 @@ public sealed partial class ServerSettingsAdmin
         return info.Exists && now - info.LastWriteTimeUtc < limit;
     }
 
-    /// <summary>A claim older than <see cref="ClaimTimeout"/> belongs to a helper that died: this process is running, so nothing is left to roll back, and the tab must not stay locked.</summary>
+    /// <summary>A helper still works on its claim. The Windows worker signs the claim with its process, so a claim left by a power loss ends at once
+    /// and a slow worker keeps it, up to <see cref="HungWorker"/> (its own steps are limited to minutes); an unsigned claim (the Linux helper, an older
+    /// worker) or an unclear answer counts for <see cref="ClaimTimeout"/>.</summary>
+    private bool ClaimHeld(DateTime now) => File.Exists(claimedFile) && (WorkerRuns(TryParse(claimedFile)) is { } runs
+        ? runs && Fresh(claimedFile, now, HungWorker)
+        : Fresh(claimedFile, now, ClaimTimeout));
+
+    /// <summary>A claim nobody holds belongs to a helper that died: this process is running, so nothing is left to roll back, and the tab must not stay locked.</summary>
     private void ExpireClaim()
     {
-        var info = new FileInfo(claimedFile);
-        if (!info.Exists || clock.GetUtcNow().UtcDateTime - info.LastWriteTimeUtc < ClaimTimeout) return;
+        if (!File.Exists(claimedFile) || ClaimHeld(clock.GetUtcNow().UtcDateTime)) return;
         var request = TryParse(claimedFile);
+        if (!File.Exists(claimedFile)) return;   // the helper finished just now
         TryDelete(claimedFile);
         WriteAtomic(lastResultFile, Encoding.UTF8.GetBytes(new JsonObject
         {

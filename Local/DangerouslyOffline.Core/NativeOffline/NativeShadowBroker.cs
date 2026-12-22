@@ -22,8 +22,10 @@ internal static class NativeShadowBrokerPolicy
     internal static int? WeeklyLimit(int tier)=>tier switch{5=>6,4=>12,_=>null};
     /// <summary>The tier of a material the broker sells, 0 for any other name.</summary>
     internal static int TierOf(string material)=>NativeMissionRewards.Materials.FirstOrDefault(row=>row.Name.Equals(material,StringComparison.OrdinalIgnoreCase)).Tier;
+    /// <summary>Within a week of now on either side: a purchase dated further ahead was made while the PC clock was wrong, and would count until that date came round.</summary>
+    private static bool InWeek(NativeShadowPurchase row,long now)=>Math.Abs(now-row.Unix)<WeekSeconds;
     /// <summary>Units of a tier bought in the rolling week.</summary>
-    internal static int Bought(NativeShadowBrokerLedger? ledger,int tier,long now)=>ledger?.Purchases.Where(row=>row.Tier==tier&&now-row.Unix<WeekSeconds).Sum(row=>row.Units)??0;
+    internal static int Bought(NativeShadowBrokerLedger? ledger,int tier,long now)=>ledger?.Purchases.Where(row=>row.Tier==tier&&InWeek(row,now)).Sum(row=>row.Units)??0;
     internal static int Left(NativeShadowBrokerLedger? ledger,int tier,long now)=>WeeklyLimit(tier) is {} limit?Math.Max(0,limit-Bought(ledger,tier,now)):int.MaxValue;
     internal static bool WithinLimit(NativeShadowBrokerLedger? ledger,string material,int units,long now)=>units<=Left(ledger,TierOf(material),now);
     /// <summary>A contract the commander can still take: a tier (weights by rarity) whose whole pack fits the week's limit, then a material of that tier weighted by its official count. Null when none fits.</summary>
@@ -43,7 +45,7 @@ internal static class NativeShadowBrokerPolicy
     {
         if(WeeklyLimit(TierOf(material)) is null)return; // only the tiers with a limit are counted, so no other purchase can push a limited row out of the bound
         var ledger=account.NativeShadowBroker??=new();
-        ledger.Purchases.RemoveAll(row=>now-row.Unix>=WeekSeconds);
+        ledger.Purchases.RemoveAll(row=>!InWeek(row,now));
         ledger.Purchases.Add(new(){Unix=now,Tier=TierOf(material),Units=units});
         if(ledger.Purchases.Count>MaximumPurchases)ledger.Purchases.RemoveRange(0,ledger.Purchases.Count-MaximumPurchases);
     }

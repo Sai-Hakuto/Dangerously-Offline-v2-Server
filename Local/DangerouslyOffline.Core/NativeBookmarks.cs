@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace DangerouslyOffline.Core;
 
 // A galaxy map bookmark as the account stores it. Member order is the stored order.
-public sealed record NativeBookmark
+public sealed record NativeBookmark : StateRecord
 {
     public required ulong Id { get; init; }             public required ulong SystemAddr { get; init; }
     public required ulong BodyAddr { get; init; }       public required ulong MarketId { get; init; }

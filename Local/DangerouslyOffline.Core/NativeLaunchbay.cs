@@ -11,7 +11,7 @@ namespace DangerouslyOffline.Core;
 /// never uploads the tree, only <c>launchbay.&lt;slot&gt;.&lt;sub&gt;.cooldown</c> patches. The vehicle's modules,
 /// fuel and health are a pure function of (Template, Variant), see <see cref="NativeLaunchbay"/>.
 /// </summary>
-public sealed record NativeLaunchbayEntry
+public sealed record NativeLaunchbayEntry : StateRecord
 {
     /// <summary>The ship's optional-internal slot holding the bay module, e.g. Slot07_Size5.</summary>
     public required string Slot {get;init;}
@@ -65,7 +65,7 @@ public sealed record NativeLaunchbayEntry
 /// </summary>
 public sealed record NativeOnFoot(uint VesselId,ulong LoadoutId,
     [property:JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] ulong? MarketId=null,
-    [property:JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] NativeLocationStringValue? MarketFrame=null)
+    [property:JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] NativeLocationStringValue? MarketFrame=null) : StateRecord
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public NativeLocationStringValue? SurfaceFrame {get;init;}

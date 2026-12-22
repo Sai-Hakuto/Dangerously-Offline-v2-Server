@@ -498,13 +498,13 @@ internal static class NativeJusticeSummons
 
     // ---------------- copies and validation ----------------
 
-    internal static NativeSummons Copy(NativeSummons value)=>new()
+    internal static NativeSummons Copy(NativeSummons value)=>UnknownMembers.Carry(value,new NativeSummons
     {
         Id=value.Id,ClaimantId=value.ClaimantId,ClaimantName=value.ClaimantName,JurisdictionId=value.JurisdictionId,System=value.System,SystemName=value.SystemName,
         Market=value.Market,MarketName=value.MarketName,Government=value.Government,ClaimIds=value.ClaimIds.ToList(),Amount=value.Amount,IssuedPlayed=value.IssuedPlayed,
         IssuedUtc=value.IssuedUtc,StartedPlayed=value.StartedPlayed,Status=value.Status,Outcome=value.Outcome,ClosedUtc=value.ClosedUtc,RefusedPlayed=value.RefusedPlayed,
         RefusalBounty=value.RefusalBounty,ReputationBefore=value.ReputationBefore,Pursuit=value.Pursuit,
-    };
+    });
     /// <summary>Load-time validation of the summons rows (part of <see cref="NativeJustice.Valid"/>).</summary>
     internal static bool Valid(NativeJusticeLedger ledger)
     {

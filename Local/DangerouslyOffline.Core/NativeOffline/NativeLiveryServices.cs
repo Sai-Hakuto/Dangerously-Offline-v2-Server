@@ -37,7 +37,7 @@ internal static class NativeLiveryServices
         var vessel=save.Snapshot.Vessels.SingleOrDefault(value=>value.Id==vesselId)??throw new NativeDataException(404,"Private vessel not found.");
         if(vessel.ParentShipId is not null)throw new NativeDataException(409,"Only a ship can be named.");
         var previous=save.ShipLabels.GetValueOrDefault(vesselId);
-        var label=new NativeShipLabel(name??previous?.Name??"",ident??previous?.Ident??"");
+        var label=(previous??new NativeShipLabel("","")) with{Name=name??previous?.Name??"",Ident=ident??previous?.Ident??""};
         if(label==previous||previous is null&&label.Name.Length==0&&label.Ident.Length==0)return new(200,Ack);
         var labels=new Dictionary<uint,NativeShipLabel>(save.ShipLabels){[vesselId]=label};
         NativeStationModel.Commit(account,save with{ShipLabels=labels});

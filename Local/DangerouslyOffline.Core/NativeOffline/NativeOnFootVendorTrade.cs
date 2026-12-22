@@ -345,7 +345,8 @@ internal static partial class NativeOnFootVendorServices
         var balance=checked(carrier.Balance+total);
         NativeStationModel.Commit(account,save with{Snapshot=save.Snapshot with{Credits=credits}});
         NativeOnFootLocker.Assign(account,validated);
-        var left=stock.Where(pair=>pair.Value>0).OrderBy(pair=>pair.Key).Select(pair=>new NativeCarrierStock{Id=pair.Key,Quantity=pair.Value}).ToList();
+        var left=stock.Where(pair=>pair.Value>0).OrderBy(pair=>pair.Key).Select(pair=>UnknownMembers.Carry(
+            carrier.BartenderStock!.First(row=>row.Id==pair.Key),new NativeCarrierStock{Id=pair.Key,Quantity=pair.Value})).ToList();
         carrier.BartenderStock=left.Count==0?null:left;
         // The carrier wallet bar-sales row (CARRIER-WALLET.md): the owner bought from his own bar (frequent: rolled up per UTC day after 48 h). POLICY: wall clock (this vendor has no clock seam).
         NativeCarrierWallet.Apply(carrier,total,NativeCarrierWallet.BarSales,new Dictionary<string,string>{["n"]=Number((ulong)purchases.Sum(sale=>(long)sale.Quantity)),["who"]="cmdr"},

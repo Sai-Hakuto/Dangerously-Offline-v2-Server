@@ -157,8 +157,8 @@ internal static class NativeFactionIdMigration
         if(target.HaveMet is not null||moved.HaveMet is not null)
         {
             var a=target.HaveMet??new();var b=moved.HaveMet??new();
-            target.HaveMet=new(){Hostile=a.Hostile||b.Hostile,Disliked=a.Disliked||b.Disliked,Neutral=a.Neutral||b.Neutral,
-                Cordial=a.Cordial||b.Cordial,Friendly=a.Friendly||b.Friendly,Allied=a.Allied||b.Allied};
+            target.HaveMet=UnknownMembers.Carry(target.HaveMet,UnknownMembers.Carry(moved.HaveMet,new NativeHaveMet{Hostile=a.Hostile||b.Hostile,Disliked=a.Disliked||b.Disliked,Neutral=a.Neutral||b.Neutral,
+                Cordial=a.Cordial||b.Cordial,Friendly=a.Friendly||b.Friendly,Allied=a.Allied||b.Allied}));
             target.LastMet??=moved.LastMet;
             target.Max=Math.Max(target.Max??target.Value,target.Value);
         }

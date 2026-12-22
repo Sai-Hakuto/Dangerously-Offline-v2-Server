@@ -5,7 +5,7 @@ namespace DangerouslyOffline.Core;
 
 // One material kind a save knows: what it is, how much fits and how much is held.
 public sealed record NativeMaterialStack(
-    uint Id, string Name, string Type, int Capacity, int Quantity);
+    uint Id, string Name, string Type, int Capacity, int Quantity) : StateRecord;
 
 // The material rows of a save: their check, the way inventory quantities reach them and their game document.
 internal static class NativeMaterials

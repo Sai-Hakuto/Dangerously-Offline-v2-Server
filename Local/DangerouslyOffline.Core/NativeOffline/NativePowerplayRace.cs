@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace DangerouslyOffline.Core;
 
 /// <summary>Weekly memory only. Legacy saves with two named pilots deserialize with no pass history.</summary>
-public sealed record NativePowerplayRace(int Tick)
+public sealed record NativePowerplayRace(int Tick) : StateRecord
 {
     public ulong Passed {get;init;}
     public long LastMailAt {get;init;}

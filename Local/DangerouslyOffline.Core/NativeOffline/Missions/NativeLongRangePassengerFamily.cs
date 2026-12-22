@@ -27,7 +27,7 @@ internal sealed class NativeLongRangeBoard
     internal bool Hub{get;}
     private NativeLongRangeBoard(NativeLongRangeChoice[][] bands,bool hub){this.bands=bands;Hub=hub;}
 
-    internal static NativeLongRangeBoard? Build(NativeLongRangeOptions options,INativeMissionWorld world,SystemEconomy here)
+    internal static NativeLongRangeBoard? Build(NativeLongRangeOptions options,INativeMissionWorld world,SystemEconomy here,Func<ulong,bool>? locked=null)
     {
         // A null view: the catalogue is not ready or the giver has no coordinates, so this board has no far systems (and test mode, which reads no bands, also stays off).
         if((here.Coords??world.Coordinates(here.Address)) is not {} origin||options.Systems() is not {} systems)return null;
@@ -37,7 +37,7 @@ internal sealed class NativeLongRangeBoard
         {
             if((system.Address&FactionIdentity.SystemMask)==home||system.Name.Length is 0 or >128)continue;
             var ly=Math.Round(Math.Sqrt((system.X-origin.X)*(system.X-origin.X)+(system.Y-origin.Y)*(system.Y-origin.Y)+(system.Z-origin.Z)*(system.Z-origin.Z)),6);
-            if(!double.IsFinite(ly)||ly<Bands[0].Minimum)continue;
+            if(!double.IsFinite(ly)||ly<Bands[0].Minimum||locked?.Invoke(system.Address)==true)continue;
             var band=Array.FindLastIndex(Bands,value=>ly>=value.Minimum);
             sets[band].Add(new(system.Address,system.Name,ly));
         }

@@ -5,7 +5,7 @@ namespace DangerouslyOffline.Core;
 
 /// <summary>One applied blueprint modifier. Type 1 = recipe modifier (captured craft replies); other types (3 = experimental
 /// special in the captured savegame) are carried verbatim and never computed locally.</summary>
-public sealed record NativeModuleModifier(string Name,double Value,uint Type);
+public sealed record NativeModuleModifier(string Name,double Value,uint Type) : StateRecord;
 
 /// <summary>
 /// Engineering applied to one fitted or stored module, in the captured savegame module shape:
@@ -13,7 +13,7 @@ public sealed record NativeModuleModifier(string Name,double Value,uint Type);
 /// Server-owned: only crafting/engineer/craft writes it; the save module can never change it (NativeSaveModuleAdapter).
 /// See testing_tools/living-world/backend/ENGINEERING.md.
 /// </summary>
-public sealed record NativeModuleEngineering
+public sealed record NativeModuleEngineering : StateRecord
 {
     public required uint RecipeId{get;init;}
     public required uint EngineerId{get;init;}

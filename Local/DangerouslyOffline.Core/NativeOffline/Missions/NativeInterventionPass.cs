@@ -24,12 +24,13 @@ internal static class NativeInterventionPass
 
     /// <summary>The offers of this board, in placement order (at most <paramref name="room"/>); empty when no intervention runs from this system or its target is cold.</summary>
     internal static IReadOnlyList<NativeDirectorPass.Placement> Build(NativeMissionContext board,NativeInterventionMissions source,INativeMissionWorld world,SystemEconomy here,
-        IReadOnlyList<StarsystemFaction> givers,uint boardNumber,NativeMissionGate gate,int room,AccountState account)
+        IReadOnlyList<StarsystemFaction> givers,uint boardNumber,NativeMissionGate gate,int room,AccountState account,Func<ulong,bool>? locked=null)
     {
         var placed=new List<NativeDirectorPass.Placement>();
         if(room<=0||givers.Count==0||NativeInterventionMissions.HeldCapReached(account))return placed;
         foreach(var record in source.Running(board.System))
         {
+            if(locked?.Invoke(record.Target)==true)continue;
             var ordinal=-1;
             for(var i=0;i<givers.Count;i++)if(givers[i].Name==record.Faction){ordinal=i;break;}
             if(ordinal<0)continue;

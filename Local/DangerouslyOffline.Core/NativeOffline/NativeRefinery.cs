@@ -171,7 +171,7 @@ internal static class NativeRefinery
         var refinery=mining.Refinery(holder,module);
 
         // The bins are changed on a copy and stored only after the hold committed.
-        var bins=refinery.Bins.Select(value=>new NativeRefineryBin{Type=value.Type,Level=value.Level}).ToList();
+        var bins=refinery.Bins.Select(value=>UnknownMembers.Carry(value,new NativeRefineryBin{Type=value.Type,Level=value.Level})).ToList();
         var cargo=(srv is null?ship.Cargo:mining.Hold(holder)).ToList();
         var converted=new List<int>();
         foreach(var chunk in chunks)
@@ -250,7 +250,7 @@ internal static class NativeRefinery
         var mining=account.NativeMining??=new();
         var refinery=mining.Refinery(vessel.Holder,vessel.Module);
         var count=BinCount(vessel.Module);
-        var bins=refinery.Bins.Select(value=>new NativeRefineryBin{Type=value.Type,Level=value.Level}).ToList();
+        var bins=refinery.Bins.Select(value=>UnknownMembers.Carry(value,new NativeRefineryBin{Type=value.Type,Level=value.Level})).ToList();
         var cargo=(vessel.Srv is null?vessel.Ship.Cargo:mining.Hold(vessel.Holder)).ToList();
         var save=vessel.Save;var converted=new List<int>();
         var material=query.TryGetValue("material",out var named)?named.Trim().ToLowerInvariant():"";

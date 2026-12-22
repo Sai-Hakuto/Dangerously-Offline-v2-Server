@@ -10,7 +10,7 @@ namespace DangerouslyOffline.Core;
 /// <summary>
 /// Alarm mode, the commander rescue (docs/ALARM-MODE.md, owner decision 2026-12-03): a login-failure counter the launcher reads, and a rescue that
 /// removes every mission without penalty, stores the stuck ship at the nearest reliable station and docks the commander there in a free Sidewinder.
-/// Behind <see cref="Variable"/> (off by default): off, nothing is observed and nothing is written.
+/// Switch <see cref="Variable"/>, on by default (owner decision 2026-12-22, for existing installs too): off, nothing is observed and nothing is written.
 /// </summary>
 public static class NativeAlarmMode
 {
@@ -22,7 +22,8 @@ public static class NativeAlarmMode
     public const long LoginWindowSeconds=180;
     /// <summary>A rescue request id: 8-64 characters [A-Za-z0-9_-] (docs/ALARM-MODE.md section 5).</summary>
     public static bool ValidRequestId(string? value)=>value is {Length:>=8 and <=64}&&value.All(c=>char.IsAsciiLetterOrDigit(c)||c is '_' or '-');
-    public static bool Parse(string? value)=>value?.Trim().ToLowerInvariant() is "1" or "on" or "true";
+    /// <summary>On unless the value is an explicit off word: installs keep their own settings file on an upgrade, so absent has to mean on.</summary>
+    public static bool Parse(string? value)=>value?.Trim().ToLowerInvariant() is not ("0" or "off" or "false");
     public static bool FromEnvironment()=>Parse(Environment.GetEnvironmentVariable(Variable));
 }
 
@@ -282,17 +283,9 @@ public static class NativeAlarmRescue
         }).ToList();
         var id=plan.SidewinderId;
         if(vessels.Any(vessel=>vessel.Id==id))throw new NativeAlarmException(409,"rescue_refused","The new vessel identity is already in use.");
-        // Only the new vessel and its catalogue rows are taken from the factory save (commander id 1 is a placeholder the factory requires).
         var profile=save.Profile with{CurrentSystem=system,CurrentSystemKey=NativeSystemKeys.Text(system)};
-        var gift=NativeSidewinderSaveFactory.Create(1,id,save.Snapshot.Credits,profile,frame);
-        var sidewinder=gift.Snapshot.Vessels.Single() with{MarketLocation=market,LastMarketLocation=market};
+        var (sidewinder,catalogue)=GiftSidewinder(save,id,profile,frame,market);
         vessels.Add(sidewinder);
-        var catalogue=save.Catalogue;
-        if(!catalogue.Ships.Any(definition=>definition.Name==Sidewinder))catalogue=catalogue with{Ships=[..catalogue.Ships,..gift.Catalogue.Ships]};
-        var modules=catalogue.Modules.ToList();
-        foreach(var definition in gift.Catalogue.Modules)
-            if(!modules.Any(known=>known.Id==definition.Id&&known.Name==definition.Name))modules.Add(definition);
-        catalogue=catalogue with{Modules=modules};
         var candidate=save with
         {
             Snapshot=save.Snapshot with{Alive=true,CurrentVesselId=id,ParentVesselId=id,Location=frame,Vessels=vessels},
@@ -315,8 +308,53 @@ public static class NativeAlarmRescue
         NativeStationModel.Commit(account,candidate);
     }
 
+    /// <summary>A free starter Sidewinder docked at <paramref name="market"/> and the save's catalogue with its definitions added; also the free
+    /// resurrect option (NativeCombatServices.FreeShip). The save's own catalogue rules: a module it already names keeps the id it has there (an imported
+    /// save lists the voice pack under its catalogue id, the starter fit under 0), and the ship carries exactly the slots of the save's own SideWinder
+    /// definition when it has one (a ship-layout mod adds slots). A slot the starter does not know gets the slot's default module, else stays empty and is
+    /// no longer required, as outfitting does.</summary>
+    internal static (NativeShipSnapshot Ship,NativeSavegameCatalogue Catalogue) GiftSidewinder(NativeCommanderSave save,uint id,NativeFullSavegameProfile profile,
+        NativeLocationStringValue frame,NativeMarketLocation market)
+    {
+        // Only the new vessel and its catalogue rows are taken from the factory save (commander id 1 is a placeholder the factory requires).
+        var gift=NativeSidewinderSaveFactory.Create(1,id,save.Snapshot.Credits,profile,frame);
+        var ship=gift.Snapshot.Vessels.Single();
+        var starter=ship.Modules.Concat(ship.FixedModules).Where(slot=>slot.Module is not null).ToDictionary(slot=>slot.Name,slot=>slot.Module!,StringComparer.Ordinal);
+        // The fixed parts (cockpit, hatch) of a hull the starter does not describe are those of an owned ship of the type.
+        var owned=save.Snapshot.Vessels.FirstOrDefault(vessel=>vessel.Name==Sidewinder&&vessel.ParentShipId is null)?.FixedModules??[];
+        var hull=save.Catalogue.Ships.FirstOrDefault(definition=>definition.Name==Sidewinder)??gift.Catalogue.Ships.Single();
+        var modules=save.Catalogue.Modules.ToList();
+        NativeModuleDefinition Known(uint moduleId,string name)
+        {
+            // A price list may spell the name in another case (Int_SupercruiseAssist): the same module, not one more without an id.
+            if((modules.FirstOrDefault(value=>!value.MercVariant&&value.Name==name)
+                ??modules.FirstOrDefault(value=>!value.MercVariant&&value.Name.Equals(name,StringComparison.OrdinalIgnoreCase))) is {} known)return known;
+            // An id the catalogue gives to another module cannot be used twice: the module is then listed without one.
+            var added=new NativeModuleDefinition(moduleId!=0&&modules.Any(value=>value.Id==moduleId)?0:moduleId,name);
+            modules.Add(added);return added;
+        }
+        (NativeSlotDefinition Definition,NativeSlotSnapshot Slot) Fill(NativeSlotDefinition definition,bool fixedSlot)
+        {
+            var wanted=starter.TryGetValue(definition.Name,out var part)?Known(part.Id,part.Name):null;
+            // A module without an id is only valid where the slot names it as its default (fixed slots excepted).
+            if(wanted is {Id:0}&&!fixedSlot&&definition.ResourceDefaultName!=wanted.Name)
+            {
+                if(definition.ResourceDefaultName is null)definition=definition with{ResourceDefaultName=wanted.Name};else wanted=null;
+            }
+            if(wanted is null&&definition.ResourceDefaultName is {} standard)wanted=Known(0,standard);
+            if(wanted is null&&fixedSlot&&owned.FirstOrDefault(slot=>slot.Name==definition.Name)?.Module is {} template)wanted=Known(template.Id,template.Name);
+            return wanted is null
+                ?(definition with{RequiredModule=false},new(definition.Name,null))
+                :(definition,new(definition.Name,new(){Id=wanted.Id,Name=wanted.Name,Value=0,Excess=0,On=true,Priority=0,HealthMillion=1_000_000,Free=true}));
+        }
+        var ordinary=hull.Modules.Select(slot=>Fill(slot,false)).ToArray();var built=hull.FixedModules.Select(slot=>Fill(slot,true)).ToArray();
+        hull=hull with{Modules=ordinary.Select(row=>row.Definition).ToArray(),FixedModules=built.Select(row=>row.Definition).ToArray()};
+        return (ship with{MarketLocation=market,LastMarketLocation=market,Modules=ordinary.Select(row=>row.Slot).ToArray(),FixedModules=built.Select(row=>row.Slot).ToArray()},
+            save.Catalogue with{Modules=modules,Ships=[..save.Catalogue.Ships.Where(definition=>definition.Name!=Sidewinder),hull]});
+    }
+
     /// <summary>The stored ship's upload extras without "landed" (the savegame would otherwise show the ship now docked at the station as landed).</summary>
-    private static IReadOnlyDictionary<uint,System.Text.Json.JsonElement> NotLanded(IReadOnlyDictionary<uint,System.Text.Json.JsonElement> extras,uint ship)
+    internal static IReadOnlyDictionary<uint,System.Text.Json.JsonElement> NotLanded(IReadOnlyDictionary<uint,System.Text.Json.JsonElement> extras,uint ship)
     {
         if(!extras.TryGetValue(ship,out var held)||held.ValueKind!=System.Text.Json.JsonValueKind.Object||!held.TryGetProperty("landed",out _))return extras;
         var copy=JsonNode.Parse(held.GetRawText())!.AsObject();copy.Remove("landed");

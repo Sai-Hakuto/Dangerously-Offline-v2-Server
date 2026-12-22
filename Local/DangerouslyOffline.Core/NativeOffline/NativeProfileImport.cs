@@ -239,7 +239,7 @@ internal static class NativeProfileImport
         var previous=account.NativeProfile;
         // The on-foot inventory: the bundle's, keeping the held backpack and active mission items; without bundle on-foot data the held one (NativeOnFootLocker).
         var onFoot=NativeOnFootLocker.Imported(account,bundle.OnFoot);
-        account.NativeProfile=new()
+        account.NativeProfile=UnknownMembers.Carry(previous,new NativeProfileLedger
         {
             // Lounge generations and test unlocks are host state, not part of the official profile: an import keeps them.
             CrewLounge=previous.CrewLounge,TechBrokerUnlocks=previous.TechBrokerUnlocks,TechBrokerModules=previous.TechBrokerModules,
@@ -253,7 +253,7 @@ internal static class NativeProfileImport
             ParkedSquadron=previous.ParkedSquadron,
             SquadronPerks=bundle.Perks,Crew=bundle.Crew,
             SystemPermits=[..bundle.SystemPermits],PermitDefinitions=bundle.PermitDefinitions,OnFoot=onFoot,Cosmetics=bundle.Cosmetics
-        };
+        });
         if(bundle.Bookmarks is {} bookmarks)account.NativeBookmarks=bookmarks.Select(value=>value with{}).ToList();
         // The pledge: the same power keeps its turn's assignments, merits this and last turn, its rank high-water mark (the rank never
         // drops on a re-import) and its claimed care packages; another power (or none) starts a fresh ledger.
@@ -286,9 +286,9 @@ internal static class NativeProfileImport
         }
         var same=pledge.PowerId!=0&&pledge.PowerId==held.PowerId;
         var next=pledge.PowerId==0?new NativePowerplayLedger():same
-            ?new(){PowerId=pledge.PowerId,JoinTime=pledge.JoinTime,TotalMerits=pledge.TotalMerits,MeritsThisTurn=held.MeritsThisTurn,
+            ?UnknownMembers.Carry(held,new NativePowerplayLedger{PowerId=pledge.PowerId,JoinTime=pledge.JoinTime,TotalMerits=pledge.TotalMerits,MeritsThisTurn=held.MeritsThisTurn,
                 MeritsLastTurn=held.MeritsLastTurn,PeakMerits=held.RankMerits,Turn=held.Turn,Assignments=held.Assignments,Race=held.Race,
-                ClaimedPackages=held.ClaimedPackages,PendingPackages=held.PendingPackages,KillMerits=held.KillMerits,ProbationAssignmentsLeft=held.ProbationAssignmentsLeft,Collected=held.Collected??[]}
+                ClaimedPackages=held.ClaimedPackages,PendingPackages=held.PendingPackages,KillMerits=held.KillMerits,ProbationAssignmentsLeft=held.ProbationAssignmentsLeft,Collected=held.Collected??[]})
             :new(){PowerId=pledge.PowerId,JoinTime=pledge.JoinTime,TotalMerits=pledge.TotalMerits};
         next.NextId=held.NextId;next.Pledges=same?held.Pledges:held.Pledges+1;
         next.CooldownUntil=held.CooldownUntil;next.LeftPowerId=held.LeftPowerId;next.LeftTime=held.LeftTime;
@@ -759,12 +759,12 @@ internal static class NativeProfileImport
         return double.IsFinite(number)&&number is >=NativeReputationServices.Minimum and <=NativeReputationServices.Maximum
             ?number:throw new InvalidDataException("Imported reputation is outside [-100, 100].");
     }
-    private static NativeReputationEntry Copy(NativeReputationEntry row)=>new()
+    private static NativeReputationEntry Copy(NativeReputationEntry row)=>UnknownMembers.Carry(row,new NativeReputationEntry
     {
         FactionId=row.FactionId,Value=row.Value,Max=row.Max,LastMet=row.LastMet,
-        HaveMet=row.HaveMet is {} met?new(){Hostile=met.Hostile,Disliked=met.Disliked,Neutral=met.Neutral,Cordial=met.Cordial,Friendly=met.Friendly,Allied=met.Allied}:null,
-        Progression=row.Progression is {} flags?new(){Known=flags.Known,Invited=flags.Invited,Ranked=flags.Ranked}:null
-    };
+        HaveMet=row.HaveMet is {} met?UnknownMembers.Carry(met,new NativeHaveMet{Hostile=met.Hostile,Disliked=met.Disliked,Neutral=met.Neutral,Cordial=met.Cordial,Friendly=met.Friendly,Allied=met.Allied}):null,
+        Progression=row.Progression is {} flags?UnknownMembers.Carry(flags,new(){Known=flags.Known,Invited=flags.Invited,Ranked=flags.Ranked}):null
+    });
 
     private static List<NativeCrewMember> Crew(JsonElement rows)
     {

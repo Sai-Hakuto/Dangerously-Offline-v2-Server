@@ -26,6 +26,14 @@ internal static class NativePermitCatalogue
     internal static IReadOnlySet<ulong> Systems(string document) =>
         indexes.GetValue(document, static source => NativePermitShop.CatalogueSystems(source).Values.SelectMany(a => a).ToHashSet());
 
+    /// <summary>The systems the catalogue keeps this commander out of: listed by a permit they do not hold (each one, when several list the same system).</summary>
+    internal static Func<ulong, bool> Locks(AccountState account, string document)
+    {
+        // Collected once: an imported or workspace catalogue is a new string at every read, which no cache keyed by the string finds again.
+        var closed = NativePermitShop.CatalogueSystems(document).Where(rule => !NativePermitShop.Owns(account, rule.Key)).SelectMany(rule => rule.Value).ToHashSet();
+        return closed.Contains;
+    }
+
     private static NativeDataReply Reply(IEnumerable<NativePermitDefinition> definitions) =>
         NativeDataReply.Json(new { permits = definitions.ToDictionary(r => r.Id.ToString(CultureInfo.InvariantCulture), r => r.Public()) });
 

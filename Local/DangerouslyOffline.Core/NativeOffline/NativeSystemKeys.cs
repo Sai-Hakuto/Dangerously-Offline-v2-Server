@@ -37,8 +37,18 @@ public static class NativeSystemKeys
     }
 
     private static readonly Lazy<Table> table=new(()=>LoadTable(Environment.GetEnvironmentVariable(Variable)));
+    private static readonly AsyncLocal<Table?> scoped=new();
+    /// <summary>The table in force: a test scope (<see cref="Scope"/>), else the process one (env <see cref="Variable"/>, read once).</summary>
+    private static Table Served=>scoped.Value??table.Value;
+    /// <summary>Test seam: <paramref name="keys"/> is the key table for this async flow until the returned scope is disposed (as SurfaceCut.Scope).</summary>
+    internal static IDisposable Scope(Table keys)
+    {
+        var previous=scoped.Value;scoped.Value=keys;
+        return new Restore(()=>scoped.Value=previous);
+    }
+    private sealed class Restore(Action action):IDisposable{public void Dispose()=>action();}
     private static readonly Lazy<bool> packTrusted=new(()=>Environment.GetEnvironmentVariable(PackTrustedVariable)=="1");
-    private static IReadOnlyDictionary<ulong,ulong> official=>table.Value.Keys;
+    private static IReadOnlyDictionary<ulong,ulong> official=>Served.Keys;
 
     /// <summary>The key for <paramref name="system"/>: the table's key (any source) when it has one, else the pinned pair address ^ 1.</summary>
     public static ulong For(ulong system)=>official.TryGetValue(system,out var key)?key:Fallback(system);
@@ -58,9 +68,9 @@ public static class NativeSystemKeys
     /// PROOF: true when the system is served with a key that proves the client's body tree is the pack's: a captured official key, or a
     /// client-pack key while <see cref="PackTrustedVariable"/>=1. A pack key that is not trusted is still sent (<see cref="HasKey"/>).
     /// </summary>
-    public static bool HasOfficial(ulong system)=>table.Value.Proves(system,packTrusted.Value);
+    public static bool HasOfficial(ulong system)=>Served.Proves(system,packTrusted.Value);
     /// <summary>True when the key of <paramref name="system"/> came from the client pack (sent; a tree proof only while trusted).</summary>
-    public static bool FromClientPack(ulong system)=>table.Value.Pack.Contains(system);
+    public static bool FromClientPack(ulong system)=>Served.Pack.Contains(system);
 
     /// <summary>Line tag prefix of a client-pack key generation ("pack:" + <see cref="KeyHash"/>) and of a key the table does not hold ("key:").</summary>
     public const string PackGenerationPrefix="pack:",ForeignGenerationPrefix="key:";
@@ -80,7 +90,7 @@ public static class NativeSystemKeys
     /// The key the table serves for <paramref name="system"/> now, as the galaxy store reads discoveries lines (<see cref="Galaxy.SystemKeyState"/>):
     /// "fallback" without a key, "official" for a captured key, "pack:&lt;hash&gt;" for a client-pack key; with the served key's hash.
     /// </summary>
-    public static Galaxy.SystemKeyState KeyState(ulong system)=>KeyState(system,table.Value);
+    public static Galaxy.SystemKeyState KeyState(ulong system)=>KeyState(system,Served);
     internal static Galaxy.SystemKeyState KeyState(ulong system,Table keys)
     {
         if(!keys.Keys.TryGetValue(system,out var key))return new(Galaxy.GalaxyOverlay.FallbackGeneration,null);
@@ -94,7 +104,7 @@ public static class NativeSystemKeys
     /// key), else <paramref name="saved"/> unchanged (an imported official key, or the pinned pair). A client-pack key never replaces a saved
     /// valid key other than the fallback pair (an imported official key outranks an unverified pack key).
     /// </summary>
-    public static string CurrentKey(ulong system,string saved)=>CurrentKey(system,saved,table.Value);
+    public static string CurrentKey(ulong system,string saved)=>CurrentKey(system,saved,Served);
     internal static string CurrentKey(ulong system,string saved,IReadOnlyDictionary<ulong,ulong> keys)=>CurrentKey(system,saved,Captured(keys));
     internal static string CurrentKey(ulong system,string saved,Table keys)
     {
@@ -111,7 +121,7 @@ public static class NativeSystemKeys
     /// the same key is served), "key:&lt;hash&gt;" for any other key (an imported official key the table lacks, or a pack key the table no longer
     /// holds after a rollback): such lines are never read as evidence. Not a tree proof by itself: see <see cref="TreeProven"/>.
     /// </summary>
-    public static string Generation(ulong system,ulong currentSystem,string? currentKey)=>Generation(system,currentSystem,currentKey,table.Value);
+    public static string Generation(ulong system,ulong currentSystem,string? currentKey)=>Generation(system,currentSystem,currentKey,Served);
     internal static string Generation(ulong system,ulong currentSystem,string? currentKey,IReadOnlyDictionary<ulong,ulong> keys)
         =>Generation(system,currentSystem,currentKey,Captured(keys));
     internal static string Generation(ulong system,ulong currentSystem,string? currentKey,Table keys)
@@ -129,7 +139,7 @@ public static class NativeSystemKeys
     /// <see cref="KeyState"/>) and that key proves the body tree (<see cref="Table.Proves"/>: captured, or client-pack while trusted). The honk
     /// reveal credits the pack's bodies (dense rule) only then.
     /// </summary>
-    public static bool TreeProven(ulong system,ulong currentSystem,string? currentKey)=>TreeProven(system,currentSystem,currentKey,table.Value,packTrusted.Value);
+    public static bool TreeProven(ulong system,ulong currentSystem,string? currentKey)=>TreeProven(system,currentSystem,currentKey,Served,packTrusted.Value);
     internal static bool TreeProven(ulong system,ulong currentSystem,string? currentKey,Table keys,bool trustPack)
         =>keys.Proves(system,trustPack)&&Generation(system,currentSystem,currentKey,keys)==KeyState(system,keys).Generation;
 
@@ -140,7 +150,7 @@ public static class NativeSystemKeys
     /// The key passes the save's pinned pair check (<see cref="Accepted"/> is the same rule). Returns true when the save changed (logged once
     /// per change).
     /// </summary>
-    internal static bool MigrateSave(AccountState account)=>MigrateSave(account,table.Value);
+    internal static bool MigrateSave(AccountState account)=>MigrateSave(account,Served);
     internal static bool MigrateSave(AccountState account,IReadOnlyDictionary<ulong,ulong> keys)=>MigrateSave(account,Captured(keys));
     internal static bool MigrateSave(AccountState account,Table keys)
     {

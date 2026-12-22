@@ -29,8 +29,8 @@ internal sealed partial class NativeCommunityGoalServices
     internal const string List="/2.0/elite/initiative/list",CommanderList="/2.0/elite/initiative/commander/list",OptIn="/2.0/elite/initiative/optin",
         OptOut="/2.0/elite/initiative/optout",Redeem="/2.0/elite/initiative/redeem";
     internal const string PackVariable="EDO_COMMUNITY_GOALS";
-    /// <summary>POLICY: a finished goal stays listed and claimable this long after its end (SOURCED: unclaimed rewards were auto-credited
-    /// after two weeks; no auto-credit here, because a balance change the client is not told about would desynchronise it).</summary>
+    /// <summary>POLICY: a finished goal stays listed and claimable this long after its end. After it the reward is credited in the next main-menu window
+    /// (<see cref="SettleLapsed"/>; SOURCED: unclaimed rewards were auto-credited after two weeks).</summary>
     internal const long RetentionSeconds=14*86400;
     /// <summary>POLICY: generated goals are placed in the current system or a faction home system within this distance.</summary>
     internal const double SiteRadiusLy=50;
@@ -93,7 +93,7 @@ internal sealed partial class NativeCommunityGoalServices
         var settings=Generator;
         // Goals stored below FirstId come from an earlier generator range that pack occurrences may now use: dropped.
         ledger.Generated.RemoveAll(goal=>goal.Action is not {SettledUnix:0}
-            &&(goal.ExpiryUnix+RetentionSeconds<now||goal.Id<CommunityGoalGenerator.FirstId));
+            &&(goal.ExpiryUnix+RetentionSeconds<now&&!Owed(Entry(ledger,goal.Id))||goal.Id<CommunityGoalGenerator.FirstId));
         if(!settings.Enabled||now<CommunityGoalGenerator.Anchor)return;
         var slot=CommunityGoalGenerator.Slot(now,settings);
         // A slot number counted in another interval means nothing here: restart at the current slot (no back-fill, ids may repeat only
@@ -134,7 +134,7 @@ internal sealed partial class NativeCommunityGoalServices
         }
         ledger.GeneratorSlot=slot;
         while(ledger.Generated.Count>NativeCommunityGoalLedger.MaximumGenerated)
-            ledger.Generated.Remove(ledger.Generated.First(goal=>goal.Action is null));
+            ledger.Generated.Remove(ledger.Generated.Where(goal=>goal.Action is null).OrderBy(goal=>Owed(Entry(ledger,goal.Id))).First());
     }
 
     /// <summary>Generator sites: markets of the current system and of the home systems of its factions within <see cref="SiteRadiusLy"/>,
@@ -177,7 +177,40 @@ internal sealed partial class NativeCommunityGoalServices
         ledger.Entries.Add(entry);return entry;
     }
     private static void Prune(NativeCommunityGoalLedger ledger,long now)=>ledger.Entries.RemoveAll(entry=>entry.ExpiryUnix>0
-        &&entry.ExpiryUnix+RetentionSeconds<now&&!ledger.Generated.Any(g=>g.Id==entry.Id&&g.Action is {SettledUnix:0}));
+        &&entry.ExpiryUnix+RetentionSeconds<now&&!Owed(entry)&&!ledger.Generated.Any(g=>g.Id==entry.Id&&g.Action is {SettledUnix:0}));
+    /// <summary>A joined goal with a contribution whose reward was not paid yet: it and its goal stay stored until <see cref="SettleLapsed"/> decided it.</summary>
+    private static bool Owed(NativeCommunityGoalEntry? entry)=>entry is {Subscribed:true,Redeemed:false,Contribution:>0};
+
+    /// <summary>
+    /// The rewards whose claim window (<see cref="RetentionSeconds"/>) passed unclaimed, credited once each: only in the main-menu window, where the client
+    /// reads the balance again before it plays (OfflineGameData.Dispatch). A goal the loaded pack no longer has, or one that paid nothing at this standing,
+    /// is closed without a payment; while a configured pack cannot be read its entries wait.
+    /// </summary>
+    internal void SettleLapsed(AccountState account)
+    {
+        var ledger=account.NativeCommunityGoals;var now=clock();
+        // Every main-menu call passes here: nothing is read while no reward can have lapsed (a goal never ends before its sign-up).
+        if(disabled||!ledger.Entries.Any(entry=>Owed(entry)&&entry.SubscribedUnix+RetentionSeconds<now))return;
+        foreach(var entry in ledger.Entries.Where(entry=>Owed(entry)&&entry.SubscribedUnix+RetentionSeconds<now).ToArray())
+        {
+            var goal=ledger.Generated.FirstOrDefault(value=>value.Id==entry.Id)??Pack()?.Find(entry.Id);
+            if(goal is null&&packPath is not null&&pack is null)continue;
+            if(now<=(goal is null?entry.ExpiryUnix:End(goal,entry))+RetentionSeconds)continue;
+            var reward=goal is null?0:State(goal,entry,now).Reward;
+            if(reward>0)
+            {
+                var save=NativeStationModel.Current(account);
+                NativeStationModel.Commit(account,save with{Snapshot=save.Snapshot with{Credits=checked(save.Snapshot.Credits+reward)}});
+                NativeWallet.Record(account,reward,NativeWallet.Mission,"cg.reward","Награда общественной цели", // lang-ok: persisted (wallet row label)
+                    place:new NativeWalletPlace{SystemAddress=goal!.SystemAddress,SystemName=goal.SystemName.Length>0?goal.SystemName:null});
+            }
+            entry.Redeemed=true;entry.RewardPaid=reward;
+            OfflineDiagnostics.Current?.Write("info","community.goals","goal.lapsed.settled",reward>0?"An unclaimed community goal reward was credited.":"An unclaimed community goal closed without a reward.",
+                new Dictionary<string,string?>{["id"]=entry.Id.ToString(CultureInfo.InvariantCulture),["reward"]=reward.ToString(CultureInfo.InvariantCulture)});
+        }
+        ledger.Generated.RemoveAll(goal=>goal.Action is not {SettledUnix:0}&&goal.ExpiryUnix+RetentionSeconds<now&&!Owed(Entry(ledger,goal.Id)));
+        Prune(ledger,now);
+    }
 
     private static CommunityGoalState State(CommunityGoal goal,NativeCommunityGoalEntry? entry,long now)=>
         CommunityGoalModel.Evaluate(goal,now,entry is {Subscribed:true}||goal.Action is not null?entry?.Contribution??0:0,Completion(goal,entry));

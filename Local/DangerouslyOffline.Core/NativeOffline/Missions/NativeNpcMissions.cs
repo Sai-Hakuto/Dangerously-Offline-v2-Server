@@ -38,17 +38,18 @@ internal static partial class NativeMissionServices
         // A replaced board is kept (within the bound) until its offers expire, so a conversation opened before the periodic re-ask can still accept.
         // An empty board (a withheld giver context, or nothing to offer) is kept until it expires, so it is not rebuilt (and the ledger written) per query.
         ledger.NpcBoards.RemoveAll(value=>value.System!=system||(value.Offers.Count>0?value.Offers.All(offer=>offer.Expiry<=now):value.ValidUntil<=now));
-        var board=ledger.NpcBoards.LastOrDefault(value=>value.VanillaLike==world.VanillaLike&&value.Market==query.Market&&value.Kind==query.U8_10&&value.ValidUntil>now);
+        var permits=world.PermitLock(account);
+        var board=ledger.NpcBoards.LastOrDefault(value=>value.VanillaLike==world.VanillaLike&&value.Market==query.Market&&value.Kind==query.U8_10&&value.ValidUntil>now&&value.Generated<=now);
         if(board is null)
         {
-            board=GenerateNpc(account,ledger,query,world,economy,here,system,now,random,families);
+            board=GenerateNpc(account,ledger,query,world,economy,here,system,now,random,families,permits);
             while(ledger.NpcBoards.Count>=MaximumNpcBoards)ledger.NpcBoards.RemoveAt(0);
             ledger.NpcBoards.Add(board);
         }
         var scopes=query.ScopeIds.ToHashSet();
         var renderable=new Dictionary<(ulong,ulong),bool>();
         var offers=board.Offers.Where(offer=>offer.Expiry>now&&(scopes.Count==0||scopes.Contains(offer.GiverFaction))&&NativeMissionFamilies.Find(offer.Family) is {NpcGiver:true} family&&gate.Enabled(family)
-            &&SettlementAvailable(world,offer,family)&&DestinationRenderable(world,offer,renderable)).ToArray();
+            &&SettlementAvailable(world,offer,family)&&!Locked(permits,system,offer)&&DestinationRenderable(world,offer,renderable)).ToArray();
         if(offers.Length==0)return Empty();
         return offers.Select(offer=>EdServerMissionBoardCodec.WriteOfferMessage(new(query.Correlation,Offer(offer,board.BlobA,(uint)offers.Length,now)))).ToList();
     }
@@ -59,7 +60,7 @@ internal static partial class NativeMissionServices
     /// another's. Draws come from the NPC board alone: the terminal and ship boards are never touched.
     /// </summary>
     private static NativeMissionBoard GenerateNpc(AccountState account,NativeMissionLedger ledger,EdServerMissionQuery query,INativeMissionWorld world,SystemEconomy economy,EconomyMarket here,
-        ulong system,long now,Func<int,byte[]> random,NativeMissionFamily[] families)
+        ulong system,long now,Func<int,byte[]> random,NativeMissionFamily[] families,Func<ulong,bool>? locked)
     {
         ledger.LastNpcBoard=ledger.LastNpcBoard==uint.MaxValue?1:ledger.LastNpcBoard+1;
         var settlement=query.U8_10==NpcSettlementKind;
@@ -73,7 +74,7 @@ internal static partial class NativeMissionServices
         // A withheld settlement is never a giver context (NativeMissionServices.MissionUsable): its NPC board stays empty.
         if(givers.Length==0||!MissionUsable(world,system,here))return board;
         var ranks=NativeCommanderRanks.Of(account);   // the rank premium (spec 11.2) reads the ranks once per NPC board
-        var context=new NativeMissionContext(now,here.MarketId,here.Name,here.Distance,system,economy.Name,Destinations(account,world,economy,here.MarketId),random,
+        var context=new NativeMissionContext(now,here.MarketId,here.Name,here.Distance,system,economy.Name,Destinations(account,world,economy,here.MarketId,locked:locked),random,
             id=>NativeReputationServices.Value(account,id),CombatRank:NativeProfileImport.Rank(account,"combat"),
             // POLICY (NativeMissionContext.FreeSettlement): the active on-foot missions' settlements, then each offer this NPC board places.
             TakenSettlements:NativeMissionContext.TakenBy(ledger),VanillaLike:world.VanillaLike);
@@ -311,8 +312,8 @@ internal sealed class NativeNpcContactFamily(bool smuggle):NativeMissionFamily
     /// <summary>The options after a haggle at <paramref name="choice"/> (1..3; 0 unchanged), from the offer's type-79 step of that level.</summary>
     internal static List<NativeMissionOption> Haggled(NativeMissionOffer offer,int choice)
     {
-        var options=offer.Options.Select(o=>new NativeMissionOption{Credits=o.Credits,Reputation=o.Reputation,Influence=o.Influence,Boost=o.Boost,Commodity=o.Commodity,
-            CommodityQuantity=o.CommodityQuantity,Microresource=o.Microresource,MicroresourceQuantity=o.MicroresourceQuantity}).ToList();
+        var options=offer.Options.Select(o=>UnknownMembers.Carry(o,new NativeMissionOption{Credits=o.Credits,Reputation=o.Reputation,Influence=o.Influence,Boost=o.Boost,Commodity=o.Commodity,
+            CommodityQuantity=o.CommodityQuantity,Microresource=o.Microresource,MicroresourceQuantity=o.MicroresourceQuantity})).ToList();
         if(choice is <1 or >3||options.Count<2)return options;
         var step=(offer.Haggle.Count==6?offer.Haggle:[..DefaultHaggle])[2*(choice-1)+1];
         var bonus=BonusPerStep*step*options[0].Credits;

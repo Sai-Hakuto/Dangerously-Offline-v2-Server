@@ -95,7 +95,7 @@ internal static class NativeOperationRewards
             Log("warning","operations.reward.dropped","Too many unpaid operation rewards; the oldest is dropped.",ledger.Pending[0]);
             ledger.Pending.RemoveAt(0);
         }
-        ledger.Pending.Add(new(){Token=reward.Token,OperationId=reward.OperationId,Template=reward.Template,Reward=reward.Reward,CompletedUnix=reward.CompletedUnix});
+        ledger.Pending.Add(UnknownMembers.Carry(reward,new NativeOperationReward{Token=reward.Token,OperationId=reward.OperationId,Template=reward.Template,Reward=reward.Reward,CompletedUnix=reward.CompletedUnix}));
         Log("info","operations.reward.stored","Operation reward stored on the account until the return.",reward);
         return true;
     }

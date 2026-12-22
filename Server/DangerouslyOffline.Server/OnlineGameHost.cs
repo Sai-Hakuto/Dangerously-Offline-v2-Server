@@ -367,7 +367,7 @@ public sealed class OnlineGameHost : IAsyncDisposable
         return LazyInitializer.EnsureInitialized(ref summaryGalaxy,()=>new(setting is {Length:>0}?setting.Trim()
             :Path.Combine(saves.DirectoryPath,"native-resources",DangerouslyOffline.Core.Galaxy.GalaxyStore.DirectoryName),null));
     }
-    /// <summary>Alarm mode (EDO_ALARM_MODE, docs/ALARM-MODE.md): the failed-login counter and the commander rescue. Off by default; read from the
+    /// <summary>Alarm mode (EDO_ALARM_MODE, docs/ALARM-MODE.md): the failed-login counter and the commander rescue. On by default; read from the
     /// environment, a test may set it before the first session.</summary>
     public bool AlarmMode{get;set;}=NativeAlarmMode.FromEnvironment();
     /// <summary>A game session of the account is open (any state, playing or not) or a restored lease of it waits for its claim.</summary>

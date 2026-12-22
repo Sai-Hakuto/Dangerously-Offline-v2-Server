@@ -4,7 +4,7 @@ using DangerouslyOffline.Client.Storage;
 
 namespace DangerouslyOffline.Core;
 
-public sealed record NativeEscapeReceipt(uint ShipId,ulong Address,ulong? MarketId,uint? LoadoutId,long Unix);
+public sealed record NativeEscapeReceipt(uint ShipId,ulong Address,ulong? MarketId,uint? LoadoutId,long Unix) : StateRecord;
 
 /// <summary>
 /// PUT commander/escape?cmdrId=&lt;id&gt;&amp;marketId=&lt;id|Invalid&gt; (no body): the on-foot escape pod ("Board Escape Pod" / "Start Escape",

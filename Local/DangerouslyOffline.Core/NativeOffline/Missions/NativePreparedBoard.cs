@@ -26,7 +26,7 @@ internal static partial class NativeMissionServices
             // Exclude transient credits, ship controls, play time and other changes that do not alter offers.
             var profile=account.NativeProfile;
             return string.Join('|',NativeGameLanguage.Russian(account),account.NativePowerplay.PowerId,
-                string.Join(',',profile.SystemPermits),JsonSerializer.Serialize(profile.Ranks,Wire.Json),JsonSerializer.Serialize(account.NativeReputation,Wire.Json),
+                string.Join(',',profile.SystemPermits),string.Join(',',profile.RegionPermits),JsonSerializer.Serialize(profile.Ranks,Wire.Json),JsonSerializer.Serialize(account.NativeReputation,Wire.Json),
                 JsonSerializer.Serialize(account.NativeShadowBroker,Wire.Json),
                 string.Join(',',account.NativeSave!.Snapshot.Vessels.Select(v=>v.Location.Address&FactionIdentity.SystemMask)),
                 string.Join(',',account.NativeMissions.Active.Select(m=>$"{m.MissionId}:{m.State}")));
@@ -45,7 +45,7 @@ internal static partial class NativeMissionServices
             var copy=new NativeMissionLedger{LastBoard=ledger.LastBoard,Active=ledger.Active};
             using var display=NativeMissionDisplay.Scope(NativeGameLanguage.Russian(account),world);
             var board=Generate(account,copy,query,world,system,market,now,RandomNumberGenerator.GetBytes,gate,
-                NativeMissionTestMode.Off,!staged,ranks,new NativeBoardBudget(NativeBoardBudget.WarmLimit));
+                NativeMissionTestMode.Off,!staged,ranks,world.PermitLock(account),new NativeBoardBudget(NativeBoardBudget.WarmLimit));
             if(board.Offers.Count==0)return "empty";
             Volatile.Write(ref draft,new Draft(ledger.LastBoard,copy.LastBoard,board,ids,Key(account)));
             return "warmed";

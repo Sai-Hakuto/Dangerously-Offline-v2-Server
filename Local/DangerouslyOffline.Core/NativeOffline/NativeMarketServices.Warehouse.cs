@@ -140,7 +140,7 @@ internal sealed partial class NativeMarketServices
 
         var now=clock();
         var previous=(Save:save,Credits:account.Commander.Credits,Cargo:account.Commander.Cargo,Revision:account.Commander.Revision,Balance:carrier.Balance,
-            Stock:carrier.WarehouseStock?.Select(row=>new NativeCarrierStock{Id=row.Id,Quantity=row.Quantity}).ToList());
+            Stock:carrier.WarehouseStock?.Select(row=>UnknownMembers.Carry(row,new NativeCarrierStock{Id=row.Id,Quantity=row.Quantity})).ToList());
         var vessels=save.Snapshot.Vessels.Select(ship=>ship.Id==save.Snapshot.CurrentVesselId?ship with{Cargo=cargo.ToArray()}:ship).ToArray();
         var candidate=save with{Snapshot=save.Snapshot with{Credits=nextCredits,Vessels=vessels}};
         NativeDataReply reply;

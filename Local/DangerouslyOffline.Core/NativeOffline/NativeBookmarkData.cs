@@ -44,7 +44,7 @@ internal static class NativeBookmarkOperations
                 var market=NativeJson.U64(edit,"marketId");
                 next.TryGetValue(id,out var previous);
                 // Creation time and the plain names are not part of an edit: they stay with the bookmark that is replaced.
-                var change=new NativeBookmark
+                var change=UnknownMembers.Carry(previous,new NativeBookmark
                 {
                     Id=id,SystemAddr=NativeJson.U64(edit,"systemAddr"),BodyAddr=NativeJson.U64(edit,"bodyAddr"),MarketId=market,
                     BookmarkName=NativeJson.Text(edit,"bookmarkName",256),IconName=NativeJson.U32(edit,"iconName"),BodyType=NativeJson.U32(edit,"bodyType"),
@@ -52,7 +52,7 @@ internal static class NativeBookmarkOperations
                     CreatedMs=previous is {CreatedMs:>0}?previous.CreatedMs:requestMs,
                     StarSystemName=previous?.StarSystemName??"",
                     StationName=previous is not null&&previous.MarketId==market?previous.StationName:""
-                };
+                });
                 if(!edited.Add(id))throw new NativeDataException(400,"Duplicate native bookmark edit identity.");
                 changes.Add(change);
             }

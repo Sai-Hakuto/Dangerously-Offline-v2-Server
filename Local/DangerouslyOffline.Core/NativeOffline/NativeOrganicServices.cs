@@ -308,7 +308,7 @@ internal static class NativeOrganicServices
             // A retried sale after the committed one answers the same reply (the exploration rule); otherwise the official empty-voucher pattern: earnings 0.
             if(ledger.LastSale is {} last&&last.Key==saleKey&&Math.Abs(clock()-last.Unix)<=SaleReplaySeconds)
             {
-                if(NativeOrganicSaleReplays.Find(last) is {} replay)return new(200,replay);
+                if(NativeOrganicSaleReplays.Find(last) is {} replay)return new(200,NativeWallet.WithBalance(replay,save.Snapshot.Credits));
                 Warn("organics.sell.replay-lost","A retried sale's first reply is no longer held (a restart since a large sale); earnings 0 were answered.","sell",0,
                     new(){["market"]=Number(marketId)});
             }
@@ -739,7 +739,7 @@ public sealed class NativeOrganicSale
 /// <summary>
 /// The replay of a retried trade/sell (a timed-out client repeats the sale within <see cref="NativeOrganicServices.SaleReplaySeconds"/>). POLICY: the
 /// state keeps a small reply in full and only the hash of a large one (the state stays small); every reply is also held in memory, content-addressed
-/// by its hash (a few recent ones), so a retry is answered with the same bytes. A replay needs the state's sale (key and time, checked by the caller)
+/// by its hash (a few recent ones), so a retry is answered with the same bytes (only the balance is that of now). A replay needs the state's sale (key and time, checked by the caller)
 /// AND its hash to match, so a rolled-back sale can never be replayed. After a restart a large sale's retry finds no reply: the caller answers the
 /// empty-sale pattern (earnings 0, credits unchanged) with a warning; nothing is paid twice either way.
 /// </summary>

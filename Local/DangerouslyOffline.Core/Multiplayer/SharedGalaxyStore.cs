@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using System.Xml;
 using DangerouslyOffline.Client;
 
@@ -28,6 +29,10 @@ public sealed class SharedGalaxyState {
 public sealed class SharedGalaxyStore {
     internal const int FileSchema = 1;
     private const int MostSystems = 4096, MostPowers = 1024, DeepestJson = 64;
+    /// <summary>The strict generated format (exact member names, numbers as numbers), which also keeps a newer version's unknown members.</summary>
+    private static readonly JsonTypeInfo<SharedGalaxyState> FileFormat = (JsonTypeInfo<SharedGalaxyState>)new JsonSerializerOptions(CoreJsonContext.Default.Options) {
+        TypeInfoResolver = CoreJsonContext.Default.WithAddedModifier(UnknownMembers.AddTo)
+    }.GetTypeInfo(typeof(SharedGalaxyState));
     private const long LargestFile = 64L * 1024 * 1024;
     private const int LargestDocument = 2 * 1024 * 1024;
     private const ulong HighestAddress = 0x007F_FFFF_FFFF_FFFF;
@@ -213,7 +218,7 @@ public sealed class SharedGalaxyStore {
         if (!file.Exists) return new SharedGalaxyState();
         if (file.Length > LargestFile) throw new InvalidDataException(AppText.Get("SharedGalaxyStore.Text369"));
 
-        var galaxy = JsonSerializer.Deserialize(File.ReadAllBytes(galaxyFile), CoreJsonContext.Default.SharedGalaxyState)
+        var galaxy = JsonSerializer.Deserialize(File.ReadAllBytes(galaxyFile), FileFormat)
             ?? throw new InvalidDataException(AppText.Get("SharedGalaxyStore.Text370"));
         var usable = galaxy.Schema == FileSchema && galaxy.Revision >= 0
             && galaxy.Definitions is { Count: var definitions } && definitions <= Shareable.Length
@@ -238,7 +243,7 @@ public sealed class SharedGalaxyStore {
         var candidate = Path.Combine(folder, "galaxy-" + Guid.NewGuid().ToString("N") + ".tmp");
         try {
             using (var output = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
-                JsonSerializer.Serialize(output, galaxy, CoreJsonContext.Default.SharedGalaxyState);
+                JsonSerializer.Serialize(output, galaxy, FileFormat);
                 output.Flush(flushToDisk: true);
             }
             StateStore.Commit(candidate, galaxyFile);

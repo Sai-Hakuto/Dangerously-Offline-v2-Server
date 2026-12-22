@@ -1,7 +1,7 @@
 namespace DangerouslyOffline.Core;
 
 // A module kept in station storage. The slot id is the entry's identity within the save and is never given out twice.
-public sealed record NativeStoredModule
+public sealed record NativeStoredModule : StateRecord
 {
     public required uint SlotId { get; init; }          public required string SystemName { get; init; }
     public required ulong MarketId { get; init; }       public required bool InTransit { get; init; }

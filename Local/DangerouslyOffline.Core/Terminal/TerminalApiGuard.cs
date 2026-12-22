@@ -102,6 +102,7 @@ public sealed partial class TerminalApi
             // "landIfPossible" is optional (the Navigator tab owns it): a body without it keeps the stored value.
             var saved=input["landIfPossible"] is JsonValue land&&land.TryGetValue<bool>(out var flag)?rules with{LandIfPossible=flag}
                 :rules with{LandIfPossible=account.GuardRules?.LandIfPossible??GuardRules.Default.LandIfPossible};
+            saved=UnknownMembers.Carry(account.GuardRules,saved);
             account.GuardRules=saved;guard.Rules=saved;return true;
         }).ConfigureAwait(false);
         if(!saved)return Error(401,"unauthorized",Tr("Командир недоступен.","Commander unavailable."));

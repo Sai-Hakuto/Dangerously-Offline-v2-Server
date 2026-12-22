@@ -72,11 +72,11 @@ public sealed class CommunityGoal
     /// <summary>A deep copy (recurring pack goals are instantiated from one template).</summary>
     internal CommunityGoal Copy()
     {
-        var copy=(CommunityGoal)MemberwiseClone();
+        var copy=UnknownMembers.Carry(this,(CommunityGoal)MemberwiseClone());
         copy.Action=Action is null?null:Action with{};
         copy.Commodities=[..Commodities];copy.Categories=[..Categories];copy.RewardLevels=[..RewardLevels];
-        copy.Tiers=Tiers.Select(tier=>new CommunityGoalTier{Label=tier.Label,Target=tier.Target,Cash=[..tier.Cash],Bonus=tier.Bonus}).ToList();
-        copy.Faction=new(){Id=Faction.Id,Name=Faction.Name,HomeSystem=Faction.HomeSystem,Government=Faction.Government,Allegiance=Faction.Allegiance};
+        copy.Tiers=Tiers.Select(tier=>UnknownMembers.Carry(tier,new CommunityGoalTier{Label=tier.Label,Target=tier.Target,Cash=[..tier.Cash],Bonus=tier.Bonus})).ToList();
+        copy.Faction=UnknownMembers.Carry(Faction,new CommunityGoalFaction{Id=Faction.Id,Name=Faction.Name,HomeSystem=Faction.HomeSystem,Government=Faction.Government,Allegiance=Faction.Allegiance});
         return copy;
     }
 
@@ -386,6 +386,20 @@ internal sealed class CommunityGoalPack
                 if(now<=instance.ExpiryUnix+retention&&now>=instance.StartUnix)yield return instance;
             }
         }
+    }
+
+    /// <summary>The goal instance (a recurring one: the occurrence) with this id whatever its window; null when the pack has none.</summary>
+    internal CommunityGoal? Find(ulong id)
+    {
+        foreach(var (goal,recur) in Goals)
+        {
+            if(goal.Id==id)return recur<=0?goal:goal.Copy();
+            if(recur<=0||id<goal.Id||id>=CommunityGoalGenerator.FirstId||(id-goal.Id)%RecurIdStep!=0)continue;
+            var k=(long)((id-goal.Id)/RecurIdStep);
+            var instance=goal.Copy();instance.Id=id;instance.StartUnix=goal.StartUnix+k*recur;instance.ExpiryUnix=goal.ExpiryUnix+k*recur;
+            return instance;
+        }
+        return null;
     }
 
     private static (CommunityGoal,long) Goal(JsonElement item)

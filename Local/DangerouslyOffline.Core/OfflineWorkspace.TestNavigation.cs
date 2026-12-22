@@ -269,8 +269,7 @@ partial class OfflineWorkspace
             if (account.NativeProfile.SystemPermits.Count + grants.Length > NativePermitShop.MaximumOwned)
                 throw new InvalidDataException("The pilot permit list is full.");
             // Stage a private copy. RecordHonk normally evicts old discoveries under pressure; this editor is strictly additive.
-            var type = CoreJsonContext.Default.NativeExplorationLedger;
-            var ledger = JsonSerializer.Deserialize(JsonSerializer.SerializeToUtf8Bytes(account.NativeExploration, type), type)!;
+            var ledger = JsonSerializer.Deserialize<NativeExplorationLedger>(JsonSerializer.SerializeToUtf8Bytes(account.NativeExploration, Wire.Json), Wire.Json)!;
             var count = ledger.Systems.Count;
             var reveals = ledger.Systems.Sum(row => row.Honked.Count + row.Purchased.Count);
             foreach (var system in systems)

@@ -174,7 +174,7 @@ internal static class NativeMissionRewards
     /// POLICY: the draw weight of a Thargoid material of <paramref name="grade"/> in a war option of <paramref name="tier"/>: 12 at the tier, then 6, 3 and 1
     /// per grade below it, none above it. A harder job (higher tier) therefore pays higher grades: tier 5 draws grade 5 or 4 in 96 of its 135 Thargoid weight,
     /// and Thargoid materials are about two thirds of a tier-5 pool (135 against 62 official, plus 22 AX salvage on the hunt) and most of a tier-3 or tier-4 one.
-    /// The overflow refund stays at the option's tier (<see cref="WarOverflowRefund"/>), so a lower-grade unit is never refunded below the tier's value.
+    /// The overflow refund stays at the option's tier (<see cref="OverflowRefund"/>), so a lower-grade unit is never refunded below the tier's value.
     /// </summary>
     /// <summary>Whether <paramref name="name"/> is one of <see cref="ThargoidMaterials"/> (any case): served for Thargoid-war rewards, kept out of the
     /// catalogue-wide picks that predate them (Powerplay care packages).</summary>
@@ -191,27 +191,39 @@ internal static class NativeMissionRewards
         ..(family.WarSalvage(offer)?WarSalvage.Where(row=>row.Tier==tier).Select(row=>(row.Name,row.Weight)):[]),
     ];
     /// <summary>
-    /// POLICY (the shadow broker's overflow rule, docs/SHADOW-BROKER-SPEC.md 5.6, applied to a reward; owner 2026-11-22): the credits a guaranteed war material
-    /// option adds at the hand-in for the units that do not fit the commander's material stack: the delivered round(offered × 1.075) less the free room, each
-    /// worth the official credit value of a unit of the option's tier (<see cref="UnitValue"/>, the EVIDENCE fit official material options are priced with).
-    /// Zero for any other option or family, for a material outside the catalogue, and when everything fits. Read from the save before the hand-in, so it pays
+    /// POLICY (the shadow broker's overflow rule, docs/SHADOW-BROKER-SPEC.md 5.6, applied to a reward; owner 2026-11-22 for the war boards, 2026-12-22 for
+    /// every mission): the credits a ship-material option adds at the hand-in for the units that do not fit the commander's material stack: the delivered
+    /// round(offered × 1.075) less the free room, each worth the official credit value of a unit of its tier (<see cref="UnitValue"/>, the EVIDENCE fit
+    /// official material options are priced with; <see cref="OverflowTier"/>). An official-priced option already deducts those units from its credits, so a
+    /// full stack pays at most option 1. Zero for any other option, for an on-foot item or a material outside the catalogue, and when everything fits. Read from the save before the hand-in, so it pays
     /// exactly what <see cref="NativeOnFootRewards.Prepare"/> cannot credit. POLICY (coordinator review 2026-11-22): at most the mission's option-1 credits per
     /// hand-in (<see cref="RefundCapShare"/>), so a full stack at most doubles the pay; a capped refund is logged at debug.
     /// </summary>
-    internal static long WarOverflowRefund(NativeMissionFamily family,NativeCommanderSave save,NativeMission mission,NativeMissionOption option,AccountState? account=null)
+    internal static long OverflowRefund(NativeMissionFamily family,NativeCommanderSave save,NativeMission mission,NativeMissionOption option,AccountState? account=null)
     {
-        if(option.Boost!=MaterialBoost||option.Microresource.Length==0||option.MicroresourceQuantity<1||family.WarMaterial(mission.Offer) is not {} war||war.Tier is <1 or >5)return 0;
+        if(option.Boost!=MaterialBoost||option.Microresource.Length==0||option.MicroresourceQuantity<1)return 0;
         var stack=NativeMicroresourceServices.Rows(save.Materials,BundledData.NativeMaterials).FirstOrDefault(row=>row.Name.Equals(option.Microresource,StringComparison.OrdinalIgnoreCase));
         if(stack is null)return 0;
+        var tier=OverflowTier(family,mission.Offer,stack);
         var delivered=NativeMissionServices.RewardQuantity(option.MicroresourceQuantity,account);
         var converted=delivered-Math.Clamp(stack.Capacity-stack.Quantity,0,delivered);
-        var value=converted*UnitValue[war.Tier];
-        var cap=mission.Offer.Options.Count>0?(long)Math.Truncate(RefundCapShare*Math.Max(0,mission.Offer.Options[0].Credits)):0;
+        var value=converted*UnitValue[tier];
+        // An option whose credits were reduced for its materials gets back at most that reduction, so it never pays more than option 1.
+        var first=mission.Offer.Options.Count>0?Math.Max(0,mission.Offer.Options[0].Credits):0;
+        var cap=(long)Math.Truncate(option.Credits<first?first-Math.Max(0,option.Credits):RefundCapShare*first);
         if(value<=cap)return value;
-        DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("debug","missions","reward.material.refund-capped","A war material overflow refund was capped at the mission's option-1 credits.",
+        DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("debug","missions","reward.material.refund-capped","A material overflow refund was capped at the mission's option-1 credits.",
             new Dictionary<string,string?>{["family"]=family.Key,["symbol"]=option.Microresource,["converted"]=converted.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["value"]=value.ToString(System.Globalization.CultureInfo.InvariantCulture),["cap"]=cap.ToString(System.Globalization.CultureInfo.InvariantCulture)});
         return cap;
+    }
+    /// <summary>The tier 1..5 a unit that does not fit is paid at: a guaranteed war option's own tier; else the tier the official boards price the material at
+    /// (<see cref="Materials"/>); else the client grade its capacity stands for (300, 250, 200, 150, 100).</summary>
+    internal static int OverflowTier(NativeMissionFamily family,NativeMissionOffer offer,NativeMaterialStack stack)
+    {
+        if(family.WarMaterial(offer) is {Tier:>=1 and <=5} war)return war.Tier;
+        var priced=Materials.FirstOrDefault(row=>row.Name.Equals(stack.Name,StringComparison.OrdinalIgnoreCase)).Tier;
+        return priced!=0?priced:stack.Capacity switch{>=300=>1,>=250=>2,>=200=>3,>=150=>4,_=>5};
     }
     /// <summary>POLICY: the overflow refund of one hand-in is at most this share of the mission's option-1 credits.</summary>
     internal const double RefundCapShare=1.0;

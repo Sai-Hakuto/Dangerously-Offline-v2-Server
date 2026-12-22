@@ -330,6 +330,9 @@ internal sealed class OfflineMissionWorld(Func<ulong,SystemEconomy?> system,INat
     /// <summary>The far-star and time-limit premiums (server.json online.missions.premiums); off by default.</summary>
     internal bool VanillaLike{get;init;}
     bool INativeMissionWorld.VanillaLike=>VanillaLike;
+    /// <summary>The permit locks of the served catalogue for a commander (OfflineGameData.PermitLock); null: none.</summary>
+    internal Func<AccountState,Func<ulong,bool>>? PermitSource{get;init;}
+    Func<ulong,bool>? INativeMissionWorld.PermitLock(AccountState account)=>PermitSource?.Invoke(account);
     internal bool MissionPremiums{get;init;}
     bool INativeMissionWorld.MissionPremiums=>MissionPremiums;
     /// <summary>The smuggling scan evasion base chance (server.json online.missions.smuggleEvasion, NativeSmuggleEvasion); 0: off.</summary>

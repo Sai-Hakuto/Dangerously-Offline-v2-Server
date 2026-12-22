@@ -490,26 +490,26 @@ internal static class NativeJustice
     // ---------------- copies and validation ----------------
 
     /// <summary>A deep copy of the whole ledger: every write builds on one, so a refused request leaves the stored ledger untouched.</summary>
-    internal static NativeJusticeLedger Clone(NativeJusticeLedger value)=>new()
+    internal static NativeJusticeLedger Clone(NativeJusticeLedger value)=>UnknownMembers.Carry(value,new NativeJusticeLedger
     {
         Version=value.Version,Sequence=value.Sequence,Claims=value.Claims.Select(Copy).ToList(),Incidents=value.Incidents.Select(Copy).ToList(),
         LastCombatTime=value.LastCombatTime,LastCombatServerClock=value.LastCombatServerClock,RecentCivil=value.RecentCivil.ToList(),LastWaivePlayed=value.LastWaivePlayed,
-        History=value.History.Select(mark=>new NativeIncidentMark{VictimId=mark.VictimId,System=mark.System,StartedPlayed=mark.StartedPlayed,FirstTime=mark.FirstTime,
-            ServerClock=mark.ServerClock,Context=mark.Context,Events=mark.Events,Class=mark.Class}).ToList(),
+        History=value.History.Select(mark=>UnknownMembers.Carry(mark,new NativeIncidentMark{VictimId=mark.VictimId,System=mark.System,StartedPlayed=mark.StartedPlayed,FirstTime=mark.FirstTime,
+            ServerClock=mark.ServerClock,Context=mark.Context,Events=mark.Events,Class=mark.Class})).ToList(),
         InsuredEvents=value.InsuredEvents.ToList(),PendingPayments=value.PendingPayments.Select(Copy).ToList(),Payments=value.Payments.Select(Copy).ToList(),
-        PendingFines=value.PendingFines.Select(fine=>new NativeFinePayment{FactionId=fine.FactionId,Value=fine.Value,Fee=fine.Fee,QueuedUtc=fine.QueuedUtc,Source=fine.Source,Crime2Scope=fine.Crime2Scope,QuotedFine=fine.QuotedFine,Reservation=fine.Reservation}).ToList(),
-        ConvertedUtc=value.ConvertedUtc,Waivers=value.Waivers.Select(waiver=>new NativeJusticeWaiver{ClaimantId=waiver.ClaimantId,Played=waiver.Played}).ToList(),
+        PendingFines=value.PendingFines.Select(fine=>UnknownMembers.Carry(fine,new NativeFinePayment{FactionId=fine.FactionId,Value=fine.Value,Fee=fine.Fee,QueuedUtc=fine.QueuedUtc,Source=fine.Source,Crime2Scope=fine.Crime2Scope,QuotedFine=fine.QuotedFine,Reservation=fine.Reservation})).ToList(),
+        ConvertedUtc=value.ConvertedUtc,Waivers=value.Waivers.Select(waiver=>UnknownMembers.Carry(waiver,new NativeJusticeWaiver{ClaimantId=waiver.ClaimantId,Played=waiver.Played})).ToList(),
         SummonsSequence=value.SummonsSequence,Summonses=value.Summonses.Select(NativeJusticeSummons.Copy).ToList(),
-    };
-    internal static NativeClaim Copy(NativeClaim value)=>new(){Id=value.Id,Class=value.Class,ClaimantId=value.ClaimantId,ClaimantName=value.ClaimantName,
+    });
+    internal static NativeClaim Copy(NativeClaim value)=>UnknownMembers.Carry(value,new NativeClaim{Id=value.Id,Class=value.Class,ClaimantId=value.ClaimantId,ClaimantName=value.ClaimantName,
         JurisdictionId=value.JurisdictionId,System=value.System,CrimeType=value.CrimeType,Events=value.Events,Context=value.Context,AgainstAuthority=value.AgainstAuthority,
         OpenedPlayed=value.OpenedPlayed,OpenedUtc=value.OpenedUtc,UpdatedUtc=value.UpdatedUtc,DuePlayed=value.DuePlayed,Principal=value.Principal,Status=value.Status,
         Paid=value.Paid,Settlement=value.Settlement,Disputed=value.Disputed,DisputedFrom=value.DisputedFrom,ClosedUtc=value.ClosedUtc,Government=value.Government,
-        Fees=value.Fees,InsurerShare=value.InsurerShare,FactorPercent=value.FactorPercent,LateFee=value.LateFee,Bailed=value.Bailed};
-    private static NativeIncident Copy(NativeIncident value)=>new(){VictimId=value.VictimId,System=value.System,FirstTime=value.FirstTime,LastTime=value.LastTime,
-        ServerClock=value.ServerClock,Events=value.Events,Context=value.Context,Class=value.Class,ClaimId=value.ClaimId,StartedPlayed=value.StartedPlayed};
-    private static NativeJusticePayment Copy(NativeJusticePayment value)=>new(){ClaimId=value.ClaimId,Amount=value.Amount,Fee=value.Fee,Remote=value.Remote,
-        QueuedUtc=value.QueuedUtc,SettledUtc=value.SettledUtc,Source=value.Source,Mode=value.Mode,PerClaim=value.PerClaim};
+        Fees=value.Fees,InsurerShare=value.InsurerShare,FactorPercent=value.FactorPercent,LateFee=value.LateFee,Bailed=value.Bailed});
+    private static NativeIncident Copy(NativeIncident value)=>UnknownMembers.Carry(value,new NativeIncident{VictimId=value.VictimId,System=value.System,FirstTime=value.FirstTime,LastTime=value.LastTime,
+        ServerClock=value.ServerClock,Events=value.Events,Context=value.Context,Class=value.Class,ClaimId=value.ClaimId,StartedPlayed=value.StartedPlayed});
+    private static NativeJusticePayment Copy(NativeJusticePayment value)=>UnknownMembers.Carry(value,new NativeJusticePayment{ClaimId=value.ClaimId,Amount=value.Amount,Fee=value.Fee,Remote=value.Remote,
+        QueuedUtc=value.QueuedUtc,SettledUtc=value.SettledUtc,Source=value.Source,Mode=value.Mode,PerClaim=value.PerClaim});
 
     /// <summary>Load-time validation (StateStore), as for the other server-side ledgers. Null is an absent ledger (an empty one is used).</summary>
     internal static bool Valid(NativeJusticeLedger? ledger)

@@ -173,7 +173,8 @@ internal static class NativeEscalationMachine
     /// <summary>
     /// Moves <paramref name="state"/> to <paramref name="now"/>: the catch-up horizon first (a longer gap since <see cref="NativeEscalationState.LastSeen"/>
     /// moves every clock forward by the excess), then the fronts the static war file names are retired, then every due time transition in due order
-    /// (each applied at its own due time), then at most one new front. A clock that went backwards changes nothing.
+    /// (each applied at its own due time), then at most one new front. A clock that went back by at most the horizon changes nothing; one that went back further
+    /// was wrong before and is corrected now, so every clock moves back with it (else the war would stand still until the wrong time comes round again).
     /// </summary>
     /// <param name="candidates">The seeding candidates, or null while they cannot be known yet (nothing is seeded; the next call retries).</param>
     /// <param name="staticNamed">True for a system the static war file names (id64, name).</param>
@@ -181,6 +182,15 @@ internal static class NativeEscalationMachine
         Func<ulong,string,bool> staticNamed,bool campaign=false)
     {
         var changes=new List<NativeEscalationChange>();long paused=0;var none=false;
+        var horizon=checked(policy.HorizonDays*policy.DaySeconds);
+        if(now>0&&state.LastSeen-now>horizon)
+        {
+            var back=state.LastSeen-now;
+            foreach(var front in state.Fronts)front.Since=Math.Max(0,front.Since-back);
+            foreach(var retired in state.Retired)retired.Until=Math.Max(0,retired.Until-back);
+            if(state.NextSeedAt>0)state.NextSeedAt=Math.Max(1,state.NextSeedAt-back);
+            state.LastSeen=now;
+        }
         if(now<=0||now<state.LastSeen)return new(changes,0,false);
         if(campaign&&NativeThargoidCampaign.Fresh(state))
         {
@@ -191,7 +201,6 @@ internal static class NativeEscalationMachine
             }
             state.NextSeedAt=checked(now+policy.SeedEveryDays*policy.DaySeconds);
         }
-        var horizon=checked(policy.HorizonDays*policy.DaySeconds);
         if(state.LastSeen>0&&now-state.LastSeen>horizon)
         {
             paused=now-state.LastSeen-horizon;
@@ -542,7 +551,7 @@ internal sealed class NativeThargoidEscalation
         bool seedDue;
         lock(gate)
         {
-            if(now<nextCheck)return;
+            if(now<nextCheck&&nextCheck-now<=CheckSeconds)return; // a check further away was set by a clock that has gone back since
             Refresh();
             if(faulted){nextCheck=now+CheckSeconds;return;}
             // A seed may be due once the due transitions ran: a free slot now, or a front whose stage runs out (it may retire).
@@ -572,7 +581,7 @@ internal sealed class NativeThargoidEscalation
         lock(gate)
         {
             if(faulted)return;
-            var before=Structure(state);
+            var before=Structure(state);var seen=state.LastSeen;
             try
             {
                 var result=NativeEscalationMachine.Advance(state,now,Policy,()=>candidates,War.FileNames,War.Campaign);
@@ -595,7 +604,7 @@ internal sealed class NativeThargoidEscalation
             var horizon=Policy.HorizonDays*Policy.DaySeconds;
             // Written on a change of the fronts, the seeding clock or the retired list; the last-seen stamp alone at most every horizon/8 (at least a minute).
             if(!Structure(state).AsSpan().SequenceEqual(before)||now-persistedSeen>=Math.Max(60,horizon/8))Save();
-            if(changes.Count>0||paused>0||credited.Count>0)Publish();
+            if(changes.Count>0||paused>0||credited.Count>0||state.LastSeen<seen)Publish();
             // After the machine every front is due later than now; a due time at or before now is a seed that waits (no candidate yet, or none today):
             // looked at again after the check interval, not at every call.
             var due=NextDue();

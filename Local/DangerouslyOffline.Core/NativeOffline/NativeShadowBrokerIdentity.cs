@@ -155,7 +155,7 @@ internal static partial class NativeShadowBroker
     }
     /// <summary>Every identity row, in force or dormant (the crime statistics count the crime whoever owes it).</summary>
     internal static IEnumerable<NativeBounty> AllRows(AccountState account)=>account.NativeShadowBroker?.Identity?.Debts??[];
-    private static NativeBounty Copy(NativeBounty row)=>new(){FactionId=row.FactionId,FactionName=row.FactionName,Superpower=row.Superpower,Value=row.Value,Murder=row.Murder,Fines=row.Fines,ShipCrime=row.ShipCrime,SystemAddress=row.SystemAddress};
+    private static NativeBounty Copy(NativeBounty row)=>UnknownMembers.Carry(row,new NativeBounty{FactionId=row.FactionId,FactionName=row.FactionName,Superpower=row.Superpower,Value=row.Value,Murder=row.Murder,Fines=row.Fines,ShipCrime=row.ShipCrime,SystemAddress=row.SystemAddress});
     private static void Merge(NativeBounty into,NativeBounty row)
     {
         into.Value=Math.Min(NativeStationModel.MaximumCredits,into.Value+row.Value);into.Fines=Math.Min(into.Value,into.Fines+row.Fines);into.Murder|=row.Murder;into.ShipCrime|=row.ShipCrime;into.SystemAddress??=row.SystemAddress;

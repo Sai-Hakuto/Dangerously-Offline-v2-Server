@@ -313,6 +313,22 @@ internal sealed class NativeNpcCarriers
         dock.Location=frame;return true;
     }
 
+    /// <summary>
+    /// The served key of <paramref name="system"/> changed at a login: the ship docked at an NPC carrier there takes the carrier's pose of its present
+    /// visit, computed under the new key (<see cref="FollowBerth"/>'s frame, the save moved by <paramref name="carry"/>). False when that pose is not known
+    /// (the fleet is not loaded yet, the carrier has left, no anchor) or the save cannot follow: nothing changed.
+    /// </summary>
+    internal bool FollowKey(AccountState account,ulong system,long now,CarryFunction carry)
+    {
+        if(fleet is not {} source||account.NativeSave is not {} save||Aboard(account) is not {} carrier)return false;
+        var visit=source.Position(carrier,now).Visit;
+        if(carrier.Route.Stops[visit.Stop].System!=system||VisitPose(carrier,visit.Cycle,visit.Index) is not {} pose)return false;
+        var place=new NativeCarrierJump{SystemAddress=system,BodyAddress=pose.Body,Position=pose.Position,Rotation=pose.Rotation};
+        if(carry(account,save,carrier.Carrier.Id,carrier.Carrier.MarketId,place,NativeCarrierManagement.WithShip(save,system,carrier.Carrier.MarketId),out _) is not {} carried)return false;
+        account.NativeSave=carried;
+        return true;
+    }
+
     internal delegate NativeCommanderSave? CarryFunction(AccountState account,NativeCommanderSave save,ulong carrierId,ulong market,NativeCarrierJump place,bool aboard,out string? problem);
 
     /// <summary>

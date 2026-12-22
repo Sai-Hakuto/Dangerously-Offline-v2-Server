@@ -20,7 +20,7 @@ namespace DangerouslyOffline.Core;
 /// </summary>
 public sealed record NativeTaxiBooking(ulong Id,ulong System,ulong Source,ulong Destination,long Cost,bool Boarded=false,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] bool Dropship=false,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ulong DestinationSystem=0)
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] ulong DestinationSystem=0) : StateRecord
 {
     internal static void Validate(NativeTaxiBooking? booking)
     {

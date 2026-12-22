@@ -179,7 +179,7 @@ public sealed class NativeCarrierWallet
             var wallet=carrier.Wallet;
             var rows=new List<NativeCarrierWalletRow>((wallet?.Rows.Count??0)+staged.Count);
             if(wallet is not null)rows.AddRange(wallet.Rows);
-            var lifetime=wallet?.Lifetime.ToDictionary(pair=>pair.Key,pair=>new NativeCarrierWalletTotal{Income=pair.Value.Income,Expense=pair.Value.Expense,Count=pair.Value.Count})
+            var lifetime=wallet?.Lifetime.ToDictionary(pair=>pair.Key,pair=>UnknownMembers.Carry(pair.Value,new NativeCarrierWalletTotal{Income=pair.Value.Income,Expense=pair.Value.Expense,Count=pair.Value.Count}))
                 ??new Dictionary<string,NativeCarrierWalletTotal>();
             var sequence=wallet?.Sequence??0;
             var numbered=staged.Select(row=>new NativeCarrierWalletRow{Seq=checked(++sequence),Utc=row.Utc,Code=row.Code,Amount=row.Amount,BalanceAfter=row.BalanceAfter,

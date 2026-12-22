@@ -39,9 +39,9 @@ internal sealed partial class NativeEngineeringServices
                 if(!(stored.Progression.Contains("known")||stored.Progression.Count==0&&rule.KnownAtStart))continue;
                 if(MeetingFor(account,id) is {Met:false})continue;
                 var donation=QuestFor(rule);
-                var next=donation is {} quest
+                var next=UnknownMembers.Carry(stored,donation is {} quest
                     ?new NativeEngineerProgress{Id=id,Rank=stored.Rank,Reputation=stored.Reputation,Progression=["known","invited"],Quest=quest.Document(0)}
-                    :new NativeEngineerProgress{Id=id,Rank=Math.Max(1,stored.Rank),Reputation=stored.Reputation,Progression=[..UnlockedFlags]};
+                    :new NativeEngineerProgress{Id=id,Rank=Math.Max(1,stored.Rank),Reputation=stored.Reputation,Progression=[..UnlockedFlags]});
                 ledger.Engineers=[..ledger.Engineers.Where(value=>value.Id!=id),next];
                 changes.Add((id,donation is null?NativeEngineerUpdate.Unlock:NativeEngineerUpdate.Invite));
             }
@@ -106,10 +106,10 @@ internal sealed partial class NativeEngineeringServices
         if(Unlocked(state)||NativeEngineerRequirements.Find(state.Id) is not {} rule)return state;
         var known=state.Progression.Contains("known")||state.Progression.Count==0&&rule.KnownAtStart&&played;
         if(!known)return state;
-        if(state.Quest is not null)return new(){Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known","invited"],Quest=state.Quest.DeepClone().AsObject()};
+        if(state.Quest is not null)return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known","invited"],Quest=state.Quest.DeepClone().AsObject()});
         if(NativeEngineerRequirements.CapturedDirectUnlock(state.Id)||rule.Quest is not {} quest)
-            return new(){Id=state.Id,Rank=Math.Max(1,state.Rank),Reputation=state.Reputation,Progression=[..UnlockedFlags]};
-        return new(){Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known","invited"],Quest=quest.Document(0)};
+            return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=Math.Max(1,state.Rank),Reputation=state.Reputation,Progression=[..UnlockedFlags]});
+        return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known","invited"],Quest=quest.Document(0)});
     }
     /// <summary>An account with engineering or statistics history (D2): anything stored, or any counted statistic.</summary>
     private static bool Played(AccountState account)=>account.NativeEngineering is {} ledger&&(ledger.Engineers.Count>0||ledger.Pins.Count>0

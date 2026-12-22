@@ -246,6 +246,23 @@ public sealed class GalaxyStore:IBodyCatalog
         catch(Exception error)when(error is InvalidDataException or IOException or UnauthorizedAccessException){}
         return sidecar?.Sites.ContainsKey(market)==true||sidecar?.Pending.ContainsKey(market)==true?SidecarSettlement(market):null;
     }
+    /// <summary>
+    /// For a market only the players' own journals name (the workspace discoveries; every Docked line adds one): whether it is a surface station. Null
+    /// when the economy pack, the station pack with its overlay, an official:* line or the body-site sidecar knows it too, or nobody does.
+    /// </summary>
+    public bool? JournalOnlySurface(ulong address,ulong market)
+    {
+        if(RawEconomy(address)?.Market(market) is not null)return null;
+        GalaxyStation? station;
+        lock(gate)
+        {
+            if(MergedStations(address,journals:false).Stations.Any(value=>value.MarketId==market))return null;
+            station=MergedStations(address).Stations.FirstOrDefault(value=>value.MarketId==market);
+        }
+        if(station is null)return null;
+        var sidecar=Sidecar?.Invoke(address);
+        return sidecar?.Sites.ContainsKey(market)==true||sidecar?.Pending.ContainsKey(market)==true||sidecar?.Orbital.ContainsKey(market)==true?null:IsSurface(station);
+    }
     /// <summary>A sidecar surface site no other source lists: its market as a settlement (the sidecar holds surface markets only).</summary>
     private static EconomyMarket SidecarSettlement(ulong market)=>new(market,"","Settlement",0,[],new Dictionary<string,double>(),"","",[],[]);
     /// <summary>
@@ -1415,7 +1432,8 @@ public sealed class GalaxyStore:IBodyCatalog
         return (shard?.Name??"",map.Values.OrderBy(body=>body.BodyId).ToArray());
     }
 
-    private (string Name,IReadOnlyList<GalaxyStation> Stations) MergedStations(ulong address)
+    /// <param name="journals">False: without the stations and members the players' own journals reported (slot 1, <see cref="GalaxyOverlay.Index"/>).</param>
+    private (string Name,IReadOnlyList<GalaxyStation> Stations) MergedStations(ulong address,bool journals=true)
     {
         if(address is 0 or >GalaxyJson.SystemMask)return ("",[]);
         EnsureDiscoveries();
@@ -1427,7 +1445,7 @@ public sealed class GalaxyStore:IBodyCatalog
             map.TryGetValue(id,out var current);
             for(var index=0;index<slots.Length;index++)
             {
-                if(slots[index] is not {} slot)continue;
+                if(slots[index] is not {} slot||!journals&&index==1)continue;
                 var rank=GalaxyOverlay.RankOf(index);
                 if(slot.Deleted)current=null;
                 if(slot.Patch is {} patch)current=current is null?patch with{PlacementRank=patch.Latitude is not null?rank:0}:current.Patch(patch,rank);

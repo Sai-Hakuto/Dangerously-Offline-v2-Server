@@ -79,6 +79,16 @@ public sealed class ServerTransport : IAsyncDisposable
     }
     public ValueTask DisposeAsync() => app.DisposeAsync();
 
+    /// <summary>The management listener is plain HTTP on 127.0.0.1, which any web page open on this computer can address too: a cross-site post
+    /// carries an Origin, and a page whose own name was pointed at 127.0.0.1 carries that name as the Host. The local tools send neither.</summary>
+    private static bool LocalTool(HttpRequest request)
+    {
+        if (request.Headers.ContainsKey("Origin")) return false;
+        var host = request.Host.Host;
+        return host.Length == 0 || host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ||
+            System.Net.IPAddress.TryParse(host.Trim('[', ']'), out var address) && System.Net.IPAddress.IsLoopback(address);
+    }
+
     private static async Task Dispatch(HttpContext context, CancellationToken stopping)
     {
         var request = context.Request;
@@ -89,6 +99,13 @@ public sealed class ServerTransport : IAsyncDisposable
         if (game && context.WebSockets.IsWebSocketRequest)
         {
             await OnlineEventService.RunAsync(context, path, stopping);
+            return;
+        }
+        if (!game && !LocalTool(request))
+        {
+            context.Response.StatusCode = 403;
+            context.Response.ContentType = "text/plain; charset=utf-8";
+            await context.Response.WriteAsync("Forbidden");
             return;
         }
 

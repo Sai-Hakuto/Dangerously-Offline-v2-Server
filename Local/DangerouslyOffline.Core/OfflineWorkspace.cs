@@ -160,7 +160,7 @@ public sealed partial class OfflineWorkspace : IAsyncDisposable {
         };
         return store.Update(state => {
             _ = Administrator(state, session);
-            state.Permissions = wanted;
+            state.Permissions = UnknownMembers.Carry(state.Permissions, wanted);
             return Wire.Tree(state.Permissions, typeof(Permissions))!;
         });
     }

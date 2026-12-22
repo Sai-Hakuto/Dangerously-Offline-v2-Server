@@ -442,6 +442,20 @@ internal sealed class NativeStarsystemCatalog:INativeFactionDirectory
         }
     }
     private readonly Dictionary<ulong,(string Json,IReadOnlyDictionary<ulong,string> Map)> levels=[];
+    /// <summary>
+    /// False when the client is served a document of this system that does not name the market at all (it never spawns that station); null when that is
+    /// not known: no document or one without stations (a colonisation ship may stand in such a system unlisted), an authored
+    /// record, or the system the save's own imported metadata answers for (<see cref="Handle"/>).
+    /// </summary>
+    internal bool? ServesMarket(AccountState account,ulong system,ulong market)
+    {
+        if(account.NativeSave?.SystemMetadata?.Address==system||IsAuthored(system)||Document(system) is not {Unpopulated:false,Markets:>0} document)return null;
+        var id=market.ToString(CultureInfo.InvariantCulture);
+        for(var at=document.Json.IndexOf(id,StringComparison.Ordinal);at>=0;at=document.Json.IndexOf(id,at+1,StringComparison.Ordinal))
+            if((at==0||!char.IsAsciiDigit(document.Json[at-1]))&&(at+id.Length==document.Json.Length||!char.IsAsciiDigit(document.Json[at+id.Length])))return true;
+        return false;
+    }
+
     /// <summary>bodysiteId of a market served with body-site members in the system's document, else null (no placement, no document).</summary>
     internal ulong? PlacedBodySite(ulong system,ulong market)
     {

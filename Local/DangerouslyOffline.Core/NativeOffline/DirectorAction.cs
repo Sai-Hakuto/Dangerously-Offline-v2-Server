@@ -7,7 +7,7 @@ internal enum DirectorGoalKind { Preparation, FactionAid, CivilianRelief, AntiXe
 
 // Compact, non-localized decisions. The goal owns the immutable site, faction, tiers and dates.
 // An action remains observable after the commander changes ships, systems or language.
-public sealed record DirectorAction
+public sealed record DirectorAction : StateRecord
 {
     public string Key {get;init;}="";
     public string Trigger {get;init;}="";

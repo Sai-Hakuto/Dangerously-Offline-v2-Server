@@ -66,7 +66,7 @@ internal sealed partial class NativeEngineeringServices
             ??throw new NativeDataException(409,"The module catalogue has no ammunition capacity for "+module.Name+", so this blueprint cannot be applied safely.");
         if(AmmoEngineered(module with{Engineering=engineering}))
             maximum=NativeEngineeringPack.EngineeredAmmo(maximum,engineering)??throw new NativeDataException(409,"The new ammunition capacity of "+module.Name+" cannot be computed.");
-        return new(Math.Min(load.Clip,maximum.Clip),Math.Min(load.Hopper,maximum.Hopper));
+        return load with{Clip=Math.Min(load.Clip,maximum.Clip),Hopper=Math.Min(load.Hopper,maximum.Hopper)};
     }
 
     private (string,string,string) Apply(AccountState account,NativeEngineeringCatalogue catalogue,string slotWord,string key,string? gradeWord)

@@ -122,7 +122,7 @@ internal static class NativeStationBodies
     }
 
     /// <summary>Fleet carriers (real, NPC and owned bands) and the host's colonisation markets: their frames follow the server's own records.</summary>
-    private static bool ServerFramed(ulong market)
+    internal static bool ServerFramed(ulong market)
         =>market is >=NativeColonies.ClientCarrierMarketMin and <NativeCarrierVendor.OwnedMarketLimit||NativeColonies.IsColonyMarket(market);
 
     private static Dictionary<string,string?> Fields(ulong system,ulong market)

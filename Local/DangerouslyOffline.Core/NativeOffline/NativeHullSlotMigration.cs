@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace DangerouslyOffline.Core;
 
 /// <summary>One hull slot a mod changed in a save (<see cref="NativeCommanderSave.ModHullSlots"/>). Kind is "added" or "resized".</summary>
-public sealed record NativeModHullSlot([property: JsonRequired] string Hull,[property: JsonRequired] string Slot,[property: JsonRequired] string Kind);
+public sealed record NativeModHullSlot([property: JsonRequired] string Hull,[property: JsonRequired] string Slot,[property: JsonRequired] string Kind) : StateRecord;
 
 /// <summary>
 /// Keeps a pilot's stored hull definitions in step with the hull slot mods of the running price pack (ships.md F3: Build uses the save's

@@ -60,8 +60,8 @@ public sealed class NativeEngineerProgress
     public List<string> Progression{get;set;}=[];
     public JsonObject? Invite{get;set;}
     public JsonObject? Quest{get;set;}
-    internal NativeEngineerProgress Copy()=>new(){Id=Id,Rank=Rank,Reputation=Reputation,Progression=[..Progression],
-        Invite=Invite?.DeepClone().AsObject(),Quest=Quest?.DeepClone().AsObject()};
+    internal NativeEngineerProgress Copy()=>UnknownMembers.Carry(this,new NativeEngineerProgress{Id=Id,Rank=Rank,Reputation=Reputation,Progression=[..Progression],
+        Invite=Invite?.DeepClone().AsObject(),Quest=Quest?.DeepClone().AsObject()});
 }
 /// <summary>The blueprint family pinned at one engineer (PUT crafting/engineer/pin sends every grade of it).</summary>
 public sealed class NativeEngineeringPin
@@ -444,7 +444,7 @@ internal sealed partial class NativeEngineeringServices(NativeEngineeringSource 
                 if(Unlocked(state)&&state.Rank>=access.StartRank&&state.Invite is null&&state.Quest is null)return state;
                 var rank=Math.Max(state.Rank,access.StartRank);
                 // Reputation at least the rank's threshold, so rank and progress stay the captured pair (rank 5 = reputation 100, progress 0).
-                return new(){Id=state.Id,Rank=rank,Reputation=Math.Max(state.Reputation,Hundredths(catalogue.RankThresholds[rank-1])),Progression=[..UnlockedFlags]};
+                return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=rank,Reputation=Math.Max(state.Reputation,Hundredths(catalogue.RankThresholds[rank-1])),Progression=[..UnlockedFlags]});
             }
             case NativeEngineerAccessMode.Missions:
             {
@@ -452,13 +452,13 @@ internal sealed partial class NativeEngineeringServices(NativeEngineeringSource 
                 var family=InviteFamily(engineer.Id,catalogue);
                 var done=account.NativeEngineering.Completions(family);
                 if(done>=access.InviteQuantity)
-                    return new(){Id=state.Id,Rank=Math.Max(1,state.Rank),Reputation=Math.Max(state.Reputation,Hundredths(catalogue.RankThresholds[0])),Progression=[..UnlockedFlags]};
+                    return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=Math.Max(1,state.Rank),Reputation=Math.Max(state.Reputation,Hundredths(catalogue.RankThresholds[0])),Progression=[..UnlockedFlags]});
                 // Captured pre-unlock shape: {known} plus invite{type,target,qty,progress}. An imported "invited" flag is kept; an imported
                 // invite or quest is replaced by the authored mission invite (it is the only unlock condition in this mode).
                 var flags=new List<string>{"known"};
                 if(state.Progression.Contains("invited"))flags.Add("invited");
-                return new(){Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=flags,
-                    Invite=new JsonObject{["type"]="mission",["target"]=InviteTarget(engineer,family),["qty"]=access.InviteQuantity,["progress"]=done}};
+                return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=flags,
+                    Invite=new JsonObject{["type"]="mission",["target"]=InviteTarget(engineer,family),["qty"]=access.InviteQuantity,["progress"]=done}});
             }
             case NativeEngineerAccessMode.Faithful:return Faithful(account,state);
             case NativeEngineerAccessMode.Easy:return Easy(state,access.EasyQuest);
@@ -478,11 +478,11 @@ internal sealed partial class NativeEngineeringServices(NativeEngineeringSource 
         if(Unlocked(state)||NativeEngineerRequirements.Find(state.Id) is not {} rule)return state;
         var known=state.Progression.Contains("known")||state.Progression.Count==0&&rule.KnownAtStart;
         if(!known)return state;
-        if(state.Quest is not null)return new(){Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known","invited"],Quest=state.Quest.DeepClone().AsObject()};
+        if(state.Quest is not null)return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known","invited"],Quest=state.Quest.DeepClone().AsObject()});
         if(!state.Progression.Contains("invited")&&MeetingFor(account,state.Id) is {Met:false} meeting)
-            return new(){Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known"],Invite=meeting.Invite.Document(meeting.Progress)};
-        if(QuestFor(rule) is not {} quest)return new(){Id=state.Id,Rank=Math.Max(1,state.Rank),Reputation=state.Reputation,Progression=[..UnlockedFlags]};
-        return new(){Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known","invited"],Quest=quest.Document(0)};
+            return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known"],Invite=meeting.Invite.Document(meeting.Progress)});
+        if(QuestFor(rule) is not {} quest)return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=Math.Max(1,state.Rank),Reputation=state.Reputation,Progression=[..UnlockedFlags]});
+        return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known","invited"],Quest=quest.Document(0)});
     }
     private EngineerQuest? QuestFor(EngineerRequirement rule)=>
         policy.Access.OfficialStatInvites&&NativeEngineerRequirements.CapturedDirectUnlock(rule.Id)?null:rule.Quest;
@@ -508,7 +508,7 @@ internal sealed partial class NativeEngineeringServices(NativeEngineeringSource 
         var same=state.Quest is {} stored&&stored["type"] is JsonValue t&&t.TryGetValue<string>(out var type)&&type==quest.Type&&Whole(stored["qty"])==quest.Quantity
             &&(quest.Target is null||stored["target"] is JsonValue g&&g.TryGetValue<string>(out var target)&&string.Equals(target,quest.Target,StringComparison.OrdinalIgnoreCase));
         var progress=same?Math.Clamp(state.Quest!["progress"] is null?0:Whole(state.Quest["progress"]),0,quest.Quantity-1):0;
-        return new(){Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known","invited"],Quest=quest.Document(progress)};
+        return UnknownMembers.Carry(state,new NativeEngineerProgress{Id=state.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=["known","invited"],Quest=quest.Document(progress)});
     }
     /// <summary>
     /// The invite target. Official mission invites carry a SystemAddress as a decimal string (captured: the systems of the four
@@ -958,8 +958,8 @@ internal sealed partial class NativeEngineeringServices(NativeEngineeringSource 
                 {
                     if(voucher.Type!=type||remaining==0){next.Add(voucher);continue;}
                     var take=Math.Min(voucher.Value,remaining);remaining-=take;
-                    if(voucher.Value>take)next.Add(new(){FactionId=voucher.FactionId,FactionName=voucher.FactionName,Type=voucher.Type,Value=voucher.Value-take,
-                        Quantity=voucher.Quantity,AxValue=Math.Min(voucher.AxValue,voucher.Value-take),IssuerSystem=voucher.IssuerSystem,Victims=voucher.Victims});
+                    if(voucher.Value>take)next.Add(UnknownMembers.Carry(voucher,new NativeVoucher{FactionId=voucher.FactionId,FactionName=voucher.FactionName,Type=voucher.Type,Value=voucher.Value-take,
+                        Quantity=voucher.Quantity,AxValue=Math.Min(voucher.AxValue,voucher.Value-take),IssuerSystem=voucher.IssuerSystem,Victims=voucher.Victims}));
                 }
                 vouchers=next;
                 break;
@@ -969,9 +969,9 @@ internal sealed partial class NativeEngineeringServices(NativeEngineeringSource 
         // The ledgers change only after the save commit succeeded; the enclosing StateStore transaction persists them with the save.
         account.NativeCombat.Vouchers=vouchers;
         var complete=progress+quantity>=needed;
-        var stored=complete
+        var stored=UnknownMembers.Carry(state,complete
             ?new NativeEngineerProgress{Id=engineer.Id,Rank=Math.Max(1,state.Rank),Reputation=state.Reputation,Progression=[..UnlockedFlags]}
-            :new NativeEngineerProgress{Id=engineer.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=[..state.Progression],Quest=WithProgress(quest,progress+quantity)};
+            :new NativeEngineerProgress{Id=engineer.Id,Rank=state.Rank,Reputation=state.Reputation,Progression=[..state.Progression],Quest=WithProgress(quest,progress+quantity)});
         account.NativeEngineering.Engineers=[..account.NativeEngineering.Engineers.Where(value=>value.Id!=engineer.Id),stored];
         var after=Current(account);
         var now=(clock??(()=>DateTimeOffset.UtcNow.ToUnixTimeSeconds()))();

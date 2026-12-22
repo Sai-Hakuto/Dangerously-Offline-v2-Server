@@ -123,7 +123,7 @@ internal static class NativeExplorationSaleServices
         {
             // The client repeats a sale it timed out on, after the first one committed: answer what the first one answered (EVIDENCE: live 2026-11-09, a 29 s multisell
             // followed by a retry, 404, client disconnect).
-            if(ledger.LastSale is {} last&&last.Key==saleKey&&Math.Abs(clock()-last.Unix)<=SaleReplaySeconds)return new(200,last.Reply);
+            if(ledger.LastSale is {} last&&last.Key==saleKey&&Math.Abs(clock()-last.Unix)<=SaleReplaySeconds)return new(200,NativeWallet.WithBalance(last.Reply,save.Snapshot.Credits));
             throw new NativeDataException(404,"No local exploration data is held for "+(path==Sell?"that system.":"those systems."));
         }
         var earnings=sold.Aggregate(0L,(sum,row)=>checked(sum+row.Settlement.Credited));

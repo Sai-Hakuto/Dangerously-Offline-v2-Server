@@ -1144,6 +1144,10 @@ internal static class NativeShipyardServices
                 if(query.ContainsKey("unitPrice")&&Long(query,"unitPrice") is var unit&&unit!=offer.Cost&&!(offer.ForCoins&&unit==offer.MercCoins))
                     throw new NativeDataException(409,"Native module price differs from the server price.");
                 coinCost=offer.ForCoins?offer.MercCoins:0;
+                // The client re-sends a request whose reply it lost. A coin buy leaves the credits as they are, so finalCredits cannot tell the repeat; the
+                // slot already holding the module and the coins already at the expected balance can (a second purchase expects a lower one).
+                if(coinCost>0&&finalCoins==save.MercCoins&&Slot().Module?.Id==id)
+                    return XmlReply(TradeDocument(shop,save,docked,save.Snapshot.Credits,ship,unlocked,account));
                 if(save.MercCoins<coinCost)throw new NativeDataException(409,"Insufficient merc coins for this module.");
                 var slot=Slot();
                 if(!FitsUnder(shop,ship.Name,slot.Name,slot.Module?.Name,offer.Name))throw new NativeDataException(409,"The module does not fit that slot.");
@@ -1305,7 +1309,7 @@ internal static class NativeShipyardServices
     // ---------- ship part exchange (ships/buy replace=1; SHIPYARD-PRICES.md "Part exchange") ----------
     /// <summary>Removes a vessel's server-side records with it (ship sale and trade-in): its label, transit, upload extras and impound,
     /// and raises the vessel-id high-water mark so the id is never reused. The caller removes the vessel itself.</summary>
-    private static NativeCommanderSave WithoutVessel(NativeCommanderSave save,uint id)
+    internal static NativeCommanderSave WithoutVessel(NativeCommanderSave save,uint id)
     {
         var labels=new Dictionary<uint,NativeShipLabel>(save.ShipLabels);labels.Remove(id);
         return save with
@@ -2087,4 +2091,4 @@ internal static class NativeShipyardServices
 /// sent it, the client's exact finalCredits, the sold and the new vessel ids, the sale credited, the server time (unix seconds) and the balance
 /// the trade was priced from (before it).
 /// </summary>
-public sealed record NativeShipTradeIn(ulong MarketId,string Ship,long ClientFinal,uint SoldVesselId,uint VesselId,long Sale,long Unix,long BalanceBefore);
+public sealed record NativeShipTradeIn(ulong MarketId,string Ship,long ClientFinal,uint SoldVesselId,uint VesselId,long Sale,long Unix,long BalanceBefore) : StateRecord;

@@ -102,7 +102,7 @@ internal static class NativeSurfaceResume
         return root.ToJsonString(Wire.Json);
     }
 
-    private static NativeLaunchbayEntry? ActiveRover(NativeCommanderSave save) =>
+    internal static NativeLaunchbayEntry? ActiveRover(NativeCommanderSave save) =>
         NativeLaunchbay.Entries(save,save.Snapshot.CurrentVesselId).FirstOrDefault(entry=>
             entry is {Deployed:true,PlayerControlled:true,SurfaceFrame:{} frame} &&
             Rover(entry) && Matches(save,frame) && NativeLaunchbay.Find(entry.Template,entry.Variant)!=null);

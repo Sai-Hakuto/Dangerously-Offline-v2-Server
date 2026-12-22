@@ -16,7 +16,7 @@ namespace DangerouslyOffline.Core;
 /// (thrown NativeDataException) writes nothing. Bond redemption applies the faction-reputation rule
 /// (NativeReputationServices, REPUTATION.md). Crimes the client records against a jurisdiction (recordFactionId) become bounties
 /// on the commander (<see cref="NativeBounty"/>), paid by crime/pay or settled by surrender (crime/handin then resurrect type=handin).
-/// NPC crew shares on voucher redemption come from an imported profile (NativeProfileImport). Not modelled: cargo insurance, the free/bundle resurrect options and bankruptcy.
+/// NPC crew shares on voucher redemption come from an imported profile (NativeProfileImport). The free resurrect option is offered only when the rebuy is unaffordable. Not modelled: cargo insurance, the bundle options and loans outside a prison.
 /// </summary>
 /// <summary>Display name of a market from the economy pack; null when the pack or market is absent.</summary>
 internal delegate string? MarketNameResolver(ulong systemAddress,ulong marketId);
@@ -343,8 +343,8 @@ internal static class NativeCombatServices
                             NativeShadowBroker.Debt(account,covering,legal.Id,legal.Name,legal.Superpower,bounty,crime is "murder" or "onFoot_murder",fine,ShipCrime(crime),save.Profile.CurrentSystem&SystemMask);
                         else
                         {
-                            var bounties=ledger.Bounties.Select(value=>new NativeBounty{FactionId=value.FactionId,FactionName=value.FactionName,Superpower=value.Superpower,Value=value.Value,
-                                Murder=value.Murder,Fines=value.Fines,ShipCrime=value.ShipCrime,SystemAddress=value.SystemAddress}).ToList();
+                            var bounties=ledger.Bounties.Select(value=>UnknownMembers.Carry(value,new NativeBounty{FactionId=value.FactionId,FactionName=value.FactionName,Superpower=value.Superpower,Value=value.Value,
+                                Murder=value.Murder,Fines=value.Fines,ShipCrime=value.ShipCrime,SystemAddress=value.SystemAddress})).ToList();
                             var entry=bounties.SingleOrDefault(value=>value.FactionId==legal.Id);
                             if(entry is null)
                             {
@@ -362,7 +362,7 @@ internal static class NativeCombatServices
                         if(crime is "murder" or "onFoot_murder")NativeNotoriety.Murder(account,quantity);
                     }
                     // Captured crimes left no fine, bounty or legal state; only a tally is kept (no invented amounts).
-                    var rows=ledger.Crimes.Select(value=>new NativeCrimeTally{VictimFactionId=value.VictimFactionId,CrimeType=value.CrimeType,Count=value.Count}).ToList();
+                    var rows=ledger.Crimes.Select(value=>UnknownMembers.Carry(value,new NativeCrimeTally{VictimFactionId=value.VictimFactionId,CrimeType=value.CrimeType,Count=value.Count})).ToList();
                     var row=rows.SingleOrDefault(value=>value.VictimFactionId==victim&&value.CrimeType==crime);
                     if(row is null)
                     {
@@ -1091,6 +1091,14 @@ internal static class NativeCombatServices
         }
         rebuy["criminalDebt"]=debt;rebuy["systemAddress"]=first.System;rebuy["systemKey"]=SystemKey(save,first.System);rebuy["marketId"]=first.MarketId;
         options["rebuy"]=rebuy;
+        if(prison is null&&save.Snapshot.Credits<cost&&FreeShipCandidate(account,save,ship,first,save.SystemMetadata) is {} candidate)
+        {
+            // EVIDENCE: options.free has the rebuy option's shape and holds a zero-value starter ship. Offered at the same stations as the rebuy.
+            var free=rebuy.DeepClone().AsObject();free["name"]="free";
+            foreach(var row in free["locations"]!.AsArray())row!["bankrupt"]=false;
+            free["ship"]=ShipDocument(candidate,CurrentShip(candidate));
+            options["free"]=free;
+        }
         return NativeDataReply.Json(new JsonObject{["cargoInsurancePayout"]=0,["cargoInsuranceQuantity"]=0,["options"]=options,["npccrew"]=new JsonArray(),
             ["loanCeiling"]=save.Profile.LoanCeiling,["storedShips"]=StoredShips(save,ship,marketName),["reason"]="death",
             ["deathReport"]=DeathReport(save,dead,ReportVessel(account,save,ship,dead),crime),["commanderAlive"]=false});
@@ -1276,6 +1284,8 @@ internal static class NativeCombatServices
         var type=Token(query,"type");var market=ULong(query,"marketId");
         var form=Form(body,"modules","npcCrew","activeNpcCrew");
         RequireDeathVessel(dead,ship);
+        if(type=="free"&&prison is null&&save.Snapshot.Credits<NativePowerplayRewards.Apply(RebuyCost(ship),Math.Round(rebuyMultiplier?.Invoke(account)??1,4)))
+            return FreeShip(account,save,ledger,ship,market,form,resolveDestination,now);
         if(type!="rebuy")throw new NativeDataException(409,"Only the rebuy option is offered locally.");
         // The chosen station must be one of the locations the GET offered (same derivation, same order); a prison offered only the detention berth.
         var dock=prison is not null?(prison.Berth.MarketId==market?prison.Berth:throw new NativeDataException(409,"The rebuy market is not the offered detention location."))
@@ -1294,7 +1304,7 @@ internal static class NativeCombatServices
         // with its prison loan when the credits are short).
         if(prison is not null)cost=SaturatingAdd(cost,prison.Debt);
         var loan=prison?.Loan??0;
-        // Outside a prison, bankruptcy (loan / free ship) is not modelled: an unaffordable rebuy is refused without change.
+        // Outside a prison an unaffordable rebuy is refused without change; the free starter ship (FreeShip) is then offered beside it.
         if(SaturatingAdd(save.Snapshot.Credits,loan)<cost)throw new NativeDataException(409,"Insufficient credits for the rebuy.");
         var system=dock.System;var key=SystemKey(save,system);
         NativeSystemMetadata? metadata=save.SystemMetadata;
@@ -1346,6 +1356,71 @@ internal static class NativeCombatServices
             ["legacyFines"]=new JsonArray(),["embarked"]=true,["ship"]=ShipDocument(candidate,restored),
             // The suit loadout is not modelled by this save; the GET options also carried null.
             ["loadout"]=null
+        });
+    }
+
+    /// <summary>
+    /// PUT resurrect?type=free&amp;marketId: the commander who cannot pay the rebuy continues in a free starter Sidewinder; without it the death would
+    /// have no way out. EVIDENCE: the official GET offers "free" beside "rebuy" (COMBAT-ROUTES.md). INFERENCE (no free PUT captured, LIVE-TEST): the PUT
+    /// names the option as the captured rebuy, rejoin, recover and handin do, and its reply has the rebuy's shape. POLICY: offered only while the rebuy is
+    /// unaffordable; nothing is charged; the destroyed ship leaves the fleet with its fit and hold; stored ships and credits stay. The client's
+    /// modules list is not checked: which ship it describes is unknown and nothing of it is charged.
+    /// </summary>
+    private static NativeDataReply FreeShip(AccountState account,NativeCommanderSave save,NativeCombatLedger ledger,NativeShipSnapshot lost,ulong market,
+        IReadOnlyDictionary<string,string> form,HyperspaceDestinationResolver resolveDestination,long now)
+    {
+        if(form.GetValueOrDefault("npcCrew","").Length!=0||form.GetValueOrDefault("activeNpcCrew","").Length!=0)
+            throw new NativeDataException(404,"No local crew member is employed with that identity.");
+        var dock=RebuyBerths(account,save,ledger,lost,resolveDestination).FirstOrDefault(value=>value.MarketId==market)
+            ??throw new NativeDataException(409,"The resurrect market is not one of the offered locations.");
+        var system=dock.System;NativeSystemMetadata? metadata=save.SystemMetadata;
+        if(system!=save.Profile.CurrentSystem&&!resolveDestination(account,system,out metadata))
+            throw new NativeDataException(409,"No starsystem document is available for the resurrect location.");
+        var bays=NativeLaunchbay.Entries(save,lost.Id).ToArray();
+        var candidate=FreeShipCandidate(account,save,lost,dock,metadata)??throw new NativeDataException(409,"The free ship does not fit the private save.");
+        Commit(account,candidate);
+        ledger.Death=null;ledger.VacantLoss=null;NativeOnFootLocker.ClearBackpack(account);
+        // As after a rebuy: missions that needed the lost hold fail, and the lost ship's refinery and vehicles go with it.
+        NativeMissionServices.MissionHoldLost(account,lost,now,"rebuy",death:false);
+        account.NativeMining?.Forget(lost.Id);
+        foreach(var bay in bays)account.NativeMining?.ForgetVehicle(bay.VehicleId);
+        var current=Current(account);var ship=CurrentShip(current);
+        DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("info","business.combat","resurrect.free",
+            "The commander could not pay the rebuy and continues in a free starter ship.",
+            new Dictionary<string,string?>{["lostShip"]=lost.Name,["marketId"]=market.ToString(CultureInfo.InvariantCulture)});
+        return NativeDataReply.Json(new JsonObject
+        {
+            ["result"]="OK",["bankrupt"]=false,["credits"]=current.Snapshot.Credits,["debt"]=current.Profile.Debt,["location"]=NativeLocationStringCodec.Format(dock.Location),
+            ["lastStationId"]=dock.MarketId,["lastSystemAddress"]=system,["factionId"]=system,["systemKey"]=SystemKey(current,system),["legalStates"]=new JsonArray(),
+            ["legacyFines"]=new JsonArray(),["embarked"]=true,["ship"]=ShipDocument(current,ship),["loadout"]=null
+        });
+    }
+    /// <summary>The save of the free resurrect option after the checks of <see cref="Commit"/>, or null (logged) when they refuse it: GET offers only what
+    /// the PUT can commit. Changes nothing.</summary>
+    private static NativeCommanderSave? FreeShipCandidate(AccountState account,NativeCommanderSave save,NativeShipSnapshot lost,RebuyBerth dock,NativeSystemMetadata? metadata)
+    {
+        try{return NativeStationModel.Validate(account,WithFreeShip(save,lost,dock) with{SystemMetadata=metadata?.Address==dock.System?metadata:null}).Save;}
+        catch(Exception error)when(error is NativeDataException or ArgumentException or InvalidOperationException or InvalidDataException or OverflowException)
+        {
+            DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("warning","business.combat","resurrect.free.unavailable",
+                "The free starter ship does not fit this save; the option is not offered.",new Dictionary<string,string?>{["lostShip"]=lost.Name},error);
+            return null;
+        }
+    }
+    /// <summary>The save with <paramref name="lost"/> replaced by a free starter Sidewinder docked at <paramref name="dock"/>, current and alive. Pure.</summary>
+    private static NativeCommanderSave WithFreeShip(NativeCommanderSave save,NativeShipSnapshot lost,RebuyBerth dock)
+    {
+        var floor=Math.Max(save.VesselIdHighWater,save.Snapshot.Vessels.Max(value=>value.Id));
+        if(floor>=uint.MaxValue-1)throw new NativeDataException(409,"Native vessel identities are exhausted.");
+        var id=floor+1;
+        var profile=save.Profile with{CurrentSystem=dock.System,CurrentSystemKey=SystemKey(save,dock.System)};
+        var (ship,catalogue)=NativeAlarmRescue.GiftSidewinder(save,id,profile,dock.Location,new(dock.MarketId));
+        var kept=NativeShipyardServices.WithoutVessel(save,lost.Id);
+        return NativeLaunchbay.Reconcile(kept with
+        {
+            Snapshot=save.Snapshot with{Alive=true,CurrentVesselId=id,ParentVesselId=id,Location=dock.Location,
+                Vessels=[..save.Snapshot.Vessels.Where(value=>value.Id!=lost.Id&&value.ParentShipId!=lost.Id),ship]},
+            Catalogue=catalogue,Profile=profile,VesselIdHighWater=id,OnFoot=null
         });
     }
 
@@ -1842,8 +1917,8 @@ internal static class NativeCombatServices
         if(row.Quantity==0||row.Value==0)output.Remove(row);
         return output;
     }
-    private static NativeVoucher Copy(NativeVoucher value)=>new(){FactionId=value.FactionId,FactionName=value.FactionName,Type=value.Type,Value=value.Value,Quantity=value.Quantity,
-        AxValue=value.AxValue,IssuerSystem=value.IssuerSystem,Victims=value.Victims.Select(victim=>new NativeVoucherVictim{FactionId=victim.FactionId,SuperpowerId=victim.SuperpowerId,Kills=victim.Kills}).ToList()};
+    private static NativeVoucher Copy(NativeVoucher value)=>UnknownMembers.Carry(value,new NativeVoucher{FactionId=value.FactionId,FactionName=value.FactionName,Type=value.Type,Value=value.Value,Quantity=value.Quantity,
+        AxValue=value.AxValue,IssuerSystem=value.IssuerSystem,Victims=value.Victims.Select(victim=>UnknownMembers.Carry(victim,new NativeVoucherVictim{FactionId=victim.FactionId,SuperpowerId=victim.SuperpowerId,Kills=victim.Kills})).ToList()});
     /// <summary>
     /// The AX zone settle step (<see cref="NativeAxZoneRuns.RequestSettle"/>; docs/TW-WAR-BOARDS-SPEC.md section 13.5): inside one data transaction, the ally
     /// points and a boss end the channel saw join the commander's stored run without a kill of his own: stage changes, and their bonuses into the AX bond

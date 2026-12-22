@@ -115,12 +115,15 @@ partial class OfflineWorkspace {
         CommitManagedNative(account, exported);
     }
 
+    private static readonly JsonSerializerOptions ImportJson = new(JsonSerializerDefaults.Web) { TypeInfoResolver = CoreJsonContext.Default };
+
     /// <summary>Replaces the editable commander with one read from a journal summary (rules 34 to 36); the caller has run the administrator preamble.</summary>
     private JsonNode Import(DatabaseState state, AccountState account, JsonObject document) {
         if (account.NativeSave is not null) throw new InvalidDataException(AppText.Get("OfflineWorkspace_Inventory.Text426"));
         // Identity, revision and origin are ours to set, whatever the document says.
         foreach (var owned in (ReadOnlySpan<string>)["source", "id", "revision", "version"]) document.Remove(owned);
-        var shape = (JsonTypeInfo<CommanderState>)Wire.Json.GetTypeInfo(typeof(CommanderState));
+        // ImportJson, not Wire.Json: members this version does not know are kept only when they come from a saved state, not from a request.
+        var shape = (JsonTypeInfo<CommanderState>)ImportJson.GetTypeInfo(typeof(CommanderState));
         var imported = JsonSerializer.Deserialize(document, shape) ?? throw new InvalidDataException("Empty commander.");
         imported.Id = account.Commander.Id;
         imported.Revision = account.Commander.Revision + 1;

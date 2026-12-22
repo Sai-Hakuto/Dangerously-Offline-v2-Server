@@ -19,8 +19,8 @@ public static class Wire {
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The resolver chain of Wire.Json is part of the state format (Models.md, rule 1): the generated context answers first, reflection only serves shapes it does not list. The NativeAOT entry points do not use Wire.Json.")]
     private static JsonSerializerOptions WebOptionsOverGeneratedMetadata() {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        options.TypeInfoResolverChain.Add(CoreJsonContext.Default);
-        options.TypeInfoResolverChain.Add(new DefaultJsonTypeInfoResolver());
+        options.TypeInfoResolverChain.Add(CoreJsonContext.Default.WithAddedModifier(UnknownMembers.AddTo));
+        options.TypeInfoResolverChain.Add(new DefaultJsonTypeInfoResolver { Modifiers = { UnknownMembers.AddTo } });
         return options;
     }
 
@@ -242,7 +242,7 @@ public sealed class AccountState {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeMiningLedger? NativeMining { get; set; }
     /// <summary>Alarm mode: the failed-login counter and the last rescue (NativeAlarmMode, docs/ALARM-MODE.md). Null in older state files and until the
-    /// first observed login with EDO_ALARM_MODE on; omitted while null.</summary>
+    /// first observed login (EDO_ALARM_MODE, on by default); omitted while null.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeAlarmLedger? NativeAlarm { get; set; }
     /// <summary>The crime2 legal state of a 337337 commander (NativeCrime2Services, docs/v2/CRIME2-SLICE1.md). Null for legacy accounts, in older state files and
@@ -350,4 +350,4 @@ public sealed class ModuleState {
 public sealed record CatalogEntry(
     string Id,
     string Name,
-    string Category);
+    string Category) : StateRecord;

@@ -175,6 +175,7 @@ public sealed partial class ServerSettingsAdmin
         try
         {
             if (Hash(ReadBounded(claimedFile,1024*1024))!=requestHash || !restart && Text(request,"format")!=RequestFormat) return false;
+            SignClaim(request);
             var live=Live();
             var beforeServer=ReadBounded(serverFile,65536);
             var beforeSettings=ReadBounded(settingsFile,65536);
@@ -270,6 +271,34 @@ public sealed partial class ServerSettingsAdmin
             WriteAtomic(resultFile,Encoding.UTF8.GetBytes(result.ToJsonString()));
             TryDelete(claimedFile);
         }
+    }
+
+    // Names this process in the claim, so the server can tell a worker that died from one that is slow.
+    private void SignClaim(JsonObject request)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var self=Process.GetCurrentProcess();
+        var claim=request.DeepClone().AsObject();
+        claim["worker"]=new JsonObject { ["pid"]=self.Id,["startedUtc"]=self.StartTime.ToUniversalTime().ToString("O",CultureInfo.InvariantCulture) };
+        // The server may read the claim at this moment. Unsigned it still counts, for ClaimTimeout: never a reason to refuse the change.
+        try { WriteAtomic(claimedFile,Encoding.UTF8.GetBytes(claim.ToJsonString())); }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Whether the process that signed the claim still runs. Null: not signed, or Windows does not say. A process number is reused, so
+    /// only the same start time means the same process.</summary>
+    private static bool? WorkerRuns(JsonObject? claim)
+    {
+        if (!OperatingSystem.IsWindows() || claim?["worker"] is not JsonObject worker || worker["pid"] is not JsonValue number ||
+            !number.TryGetValue<int>(out var pid) || pid<=0 || !DateTime.TryParse(Text(worker,"startedUtc"),CultureInfo.InvariantCulture,
+                DateTimeStyles.AdjustToUniversal|DateTimeStyles.AssumeUniversal,out var started)) return null;
+        try
+        {
+            using var process=Process.GetProcessById(pid);
+            return (process.StartTime.ToUniversalTime()-started).Duration()<TimeSpan.FromSeconds(2) && !process.HasExited;
+        }
+        catch(ArgumentException) { return false; }                            // no process has this number
+        catch(Exception e) when(e is System.ComponentModel.Win32Exception or InvalidOperationException) { return null; }
     }
 
     private static byte[] WriteDocument(JsonObject document)

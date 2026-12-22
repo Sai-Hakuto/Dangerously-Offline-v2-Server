@@ -88,11 +88,11 @@ internal abstract class NativeMissionFamily
     /// <summary>Time-dependent turn-in credits (planetary rescue: the race bonus before its deadline). Default <see cref="TurnInCredits(NativeMission,NativeMissionOption)"/>.</summary>
     public virtual long TurnInCredits(NativeMission mission,NativeMissionOption option,long now)=>TurnInCredits(mission,option);
     /// <summary>State-dependent turn-in credits, read from the save before the hand-in (the shadow broker: units that do not fit the material stack are
-    /// paid back in the hand-in's own creditDelta). Default <see cref="TurnInCredits(NativeMission,NativeMissionOption,long)"/>, plus, for a guaranteed war
-    /// material option (<see cref="WarMaterial"/>), the credit value of the units that do not fit the material stack (<see cref="NativeMissionRewards.WarOverflowRefund"/>,
+    /// paid back in the hand-in's own creditDelta). Default <see cref="TurnInCredits(NativeMission,NativeMissionOption,long)"/>, plus, for a ship
+    /// material option, the credit value of the units that do not fit the material stack (<see cref="NativeMissionRewards.OverflowRefund"/>,
     /// the shadow broker's overflow rule applied to a reward).</summary>
     public virtual long TurnInCredits(NativeCommanderSave save,NativeMission mission,NativeMissionOption option,long now,AccountState? account=null)=>
-        TurnInCredits(mission,option,now)+NativeMissionRewards.WarOverflowRefund(this,save,mission,option,account);
+        TurnInCredits(mission,option,now)+NativeMissionRewards.OverflowRefund(this,save,mission,option,account);
     /// <summary>
     /// Merc coins earned by a successful turn-in (POLICY, NativeMercCoinPolicy: mercenary work only). Default none; a family that is
     /// mercenary work (pirate kills; ground missions once served) overrides it. Added in the turn-in's own commit, so a refused, dead,

@@ -143,6 +143,8 @@ internal sealed class NativeGroundZoneRuns(Func<long>? clock=null)
             }
         });
     }
+    /// <summary>True while a requested settle of the commander is queued or running, a repeat asked for meanwhile included (tests wait for false).</summary>
+    internal bool Settling(uint user){lock(gate)return settling.Contains(user);}
     internal Run? Current(uint user){lock(gate){return runs.TryGetValue(user,out var known)?known.Run:null;}}
     internal void Publish(uint user,Progress progress)
     {

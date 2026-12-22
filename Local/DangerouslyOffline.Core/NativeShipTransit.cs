@@ -8,7 +8,7 @@ namespace DangerouslyOffline.Core;
 /// unusable until <see cref="Arrival"/> (unix seconds). <see cref="Cost"/> is the debited price, kept only so an
 /// identical client retry can be recognised. An entry whose arrival has passed is inert and pruned on later writes.
 /// </summary>
-public sealed record NativeShipTransit(long Arrival,long Cost)
+public sealed record NativeShipTransit(long Arrival,long Cost) : StateRecord
 {
     internal static void Validate(IReadOnlyDictionary<uint,NativeShipTransit>? transits,NativeSavegameSnapshot snapshot)
     {
@@ -25,7 +25,7 @@ public sealed record NativeShipTransit(long Arrival,long Cost)
 /// (PUT inbox, e.g. mission mails) also store from, messageType, icon and factionId. capabilities null and
 /// hasAudioLocal 1 are constant. See testing_tools/living-world/backend/SHIP-TRANSFER.md and MISSIONS.md.
 /// </summary>
-public sealed record NativeInboxMessage
+public sealed record NativeInboxMessage : StateRecord
 {
     /// <summary>Bound on persisted messages; the oldest are dropped first.</summary>
     internal const int MaximumMessages=100;

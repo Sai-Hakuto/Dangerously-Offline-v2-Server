@@ -299,5 +299,5 @@ internal static class NativePowerplayPledge
     };
 
     private static NativePowerplayLedger Copy(NativePowerplayLedger ledger)=>
-        JsonSerializer.Deserialize(JsonSerializer.SerializeToUtf8Bytes(ledger,CoreJsonContext.Default.NativePowerplayLedger),CoreJsonContext.Default.NativePowerplayLedger)!;
+        JsonSerializer.Deserialize<NativePowerplayLedger>(JsonSerializer.SerializeToUtf8Bytes(ledger,Wire.Json),Wire.Json)!;
 }

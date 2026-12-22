@@ -398,7 +398,7 @@ public sealed partial class TerminalApi
         var saved=await source.UpdateAsync(state=>
         {
             if(!state.Accounts.TryGetValue(accountId,out var account)||account.Disabled||account.NativeSave is null)return false;
-            var rules=(account.GuardRules??GuardRules.Default) with{LandIfPossible=land};
+            var rules=UnknownMembers.Carry(account.GuardRules,(account.GuardRules??GuardRules.Default) with{LandIfPossible=land});
             account.GuardRules=rules;
             if(guard is not null)guard.Rules=rules;
             return true;

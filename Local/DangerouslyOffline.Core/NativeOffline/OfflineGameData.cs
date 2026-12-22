@@ -1089,6 +1089,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         }
         MissionWorld=new OfflineMissionWorld(markets.SystemInfo,starsystems,World.Docking,markers.Renderable,markers.PlacedBodySite,markers.SurfaceSite)
             {NewsSink=NewsHooks is {} newsHooks?newsHooks.Stage:null,Influence=bgs is null?null:bgs.FactionWars is null?bgs.Queue:(system,faction,influence,combat,failed)=>bgs.Queue(system,faction,influence,combat,failed,accountId),ImpactSink=liveImpact?bgs!.QueueImpact:null,ReliefSink=liveImpact?bgs!.QueueRelief:null,NeighbourSource=missionNeighbours,NoMissionBoard=market=>EngineerListWorkshops()?.ContainsKey(market)==true||starsystems.DarkStation(market)||ColonyWithoutMissionBoard(market),
+                PermitSource=account=>NativePermitCatalogue.Locks(account,PermitDocument(account)),
                 OwnColonySource=OwnColonyDestination,ContextSource=()=>contextSource?.Index,UncutSource=UncutMarket,
                 // The served settlement states (Economy.SettlementStates): the abandoned / offline jobs target only settlements served offline.
                 ServedSettlementSource=starsystems.ServedSettlement,
@@ -1265,6 +1266,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         // RPC66 -> RPC67: private override pack (EDO_POSTGEN_OVERRIDES); unset or invalid answers "[]" for every key.
         // Generated texts follow the client's body tree where it contradicts the dump (ClientTreePostGeneration; captured texts stay verbatim).
         var postGeneration=NativePostGenerationOverrides.FromEnvironment();
+        PostGenerationText=postGeneration is null?null:postGeneration.Find;
         var clientTreePostGeneration=postGeneration is not null&&universe is not null?new ClientTreePostGeneration(postGeneration.Find,universe.PostGenerationLookup,universe.UnkeyedStationFacts,
             universe.UnkeyedPlanets is not null?universe.UnkeyedStationPlanetsOf:null,universe.UnkeyedPlanets is not null?()=>universe.UnkeyedStationPlanetsReady:null):null;
         Func<ulong,PostGenerationOverride?>? postGenerationFind=postGeneration is null?null:clientTreePostGeneration is not null?clientTreePostGeneration.Find:postGeneration.Find;
@@ -1518,11 +1520,11 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             if(operation=="/2.0/elite/user/login"&&method=="GET"&&body.Length==0)World.BindIdentity(fields);
             NativeLocalPlayerInformation? changedPlayer=null;string? changedInterceptor=null,priorInterceptor=null;var interceptorChanged=false;
             DatabaseState? transactionState=null;AccountState? transactionAccount=null;
-            NativePowerplayUpdates.Pending? powerNotice=null;
+            NativePowerplayUpdates.Pending? powerNotice=null;ulong walletSequence=0;
             var (reply,committedSystem,docked)=await store.Update(state =>
             {
                 powerNotice=null;
-                var account=Account(state);changedPlayer=null;transactionState=state;transactionAccount=account;interceptorChanged=false;operationLogin=null;inFlightCrimeUser=0;crime2Pushes=[];
+                var account=Account(state);walletSequence=account.NativeWallet?.Sequence??0;changedPlayer=null;transactionState=state;transactionAccount=account;interceptorChanged=false;operationLogin=null;inFlightCrimeUser=0;crime2Pushes=[];
                 dataEfforts.Discard();   // a retried attempt counts only its own effort (section 15.3)
                 if(Escalation is not null&&UnixNow()-Interlocked.Read(ref escalationPermitsAt)>=600){escalationPermits=PermitSystems(account, state.NativeResources);Interlocked.Exchange(ref escalationPermitsAt,UnixNow());}
                 // colonisationUpdate rows staged by an earlier (failed or retried) attempt never leave (NativeColonisationServices.FlushPushes).
@@ -1538,20 +1540,32 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
                 // must not swap the key under a running client; its next login migrates).
                 if(operation=="/2.0/elite/user/login")
                 {
-                    NativeSystemKeys.MigrateSave(account);
+                    MoveToServedKeys(account);
                     store2.RestoreShipPurchases(account);
+                    var loadedSystem=account.NativeSave?.Profile.CurrentSystem;
                     // The surface cut (EDO_SURFACE_KEEP): a commander docked or on foot at a surface market the cut left out is moved into space next
                     // to it (the resettoorbit move): the client never spawns a cut station, so a ship saved there would never reach EnteringLocation.
                     // Before the occupancy and the re-anchor, which read the docked market. A fault is logged and never fails the login.
-                    try{LeaveCutMarket(account);}
-                    catch(Exception error)when(error is not OutOfMemoryException)
-                    {OfflineDiagnostics.Current?.Write("warning","data.authority","galaxy.surface-cut.relocate-failed","A commander at a cut surface market could not be moved; the save stays as it was.",exception:error);}
+                    void LeaveCut()
+                    {
+                        try{LeaveCutMarket(account);}
+                        catch(Exception error)when(error is not OutOfMemoryException)
+                        {OfflineDiagnostics.Current?.Write("warning","data.authority","galaxy.surface-cut.relocate-failed","A commander at a cut surface market could not be moved; the save stays as it was.",exception:error);}
+                    }
+                    LeaveCut();
                     // The fallback-key surface rule (EDO_UNKEYED_SURFACE): a commander docked at a surface market the rule would hide keeps that
                     // market at its previous placement (the client must still spawn the station the ship is docked at), and its other occupations are
                     // released. Before the re-anchor, which reads the served placement. A fault is logged and never fails the login.
                     try{if(universe?.UnkeyedOccupy(account.Id,DockedMarkets(account)) is {Count:>0} occupied)foreach(var system in occupied)starsystems.Invalidate(system);}
                     catch(Exception error)when(error is not OutOfMemoryException)
                     {OfflineDiagnostics.Current?.Write("warning","data.authority","galaxy.unkeyed.occupy-failed","Docked surface markets could not be recorded for the unkeyed surface rule.",exception:error);}
+                    // A station a data update no longer lists: the client never spawns it either, so whoever is there is moved the same way. After the
+                    // occupancy, which keeps a hidden docked market served. A fault is logged and never fails the login.
+                    try{LeaveGoneMarket(account);}
+                    catch(Exception error)when(error is not OutOfMemoryException)
+                    {OfflineDiagnostics.Current?.Write("warning","data.authority","save.station-gone.relocate-failed","A commander at a station the data no longer lists could not be moved; the save stays as it was.",exception:error);}
+                    // Put back with a ship in another system by one of the two moves: under that system's key as served now, and off a cut market there.
+                    if(account.NativeSave?.Profile.CurrentSystem!=loadedSystem){MoveToServedKeys(account);LeaveCut();}
                     // After the key move: a station frame saved under another key's body tree names a body where the station no longer is,
                     // and the client never reaches EnteringLocation (live 2026-11-19). Re-anchored to the station's body under the served key;
                     // unknown stays as saved. A fault is logged and never fails the login.
@@ -1650,6 +1664,8 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             }).ConfigureAwait(false);
             // The digest reads' account: this transaction's, when the store's latest update is this one (its stamp then belongs to it).
             digestReader=store.LastUpdate is {} last&&ReferenceEquals(last.State,transactionState)&&transactionAccount is not null?(transactionAccount,last.Stamp):null;
+            // The wallet's settle step ran after the route built its reply: a garnished income is answered with the balance that is left.
+            if(transactionAccount is not null)reply=NativeWallet.AfterGarnish(transactionAccount,walletSequence,reply);
             // store.Update returned, so this state is durable (a throwing Dispatch writes nothing and skips this).
             // colonisationUpdate rows of this committed dispatch (claim, beacon, cancel, cleanup) go to the ServerAdmin RPC0 outbox first: it never throws, so
             // a later post-commit step that fails cannot lose a row whose state is already durable.
@@ -1854,6 +1870,72 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
     private static ulong? CurrentMarket(AccountState account) => account.NativeSave?.Snapshot is {} snapshot
         ? snapshot.Vessels.SingleOrDefault(ship => ship.Id == snapshot.CurrentVesselId)?.MarketLocation?.MarketId : null;
     /// <summary>
+    /// The login's move to the system keys served now (NativeSystemKeys.MigrateSave). Per system the key and the frames of the old key's body tree
+    /// change together, or neither does: a new key over an old frame hangs the login. A commander a long-range taxi took to another system than his ship:
+    /// a ride this login ends anyway (NativeTaxiServices.EndRides) ends first, so the reunion is under the served key; one who stands at a station his
+    /// system's new key gives no place goes back to the ship. The key kept for the ship's system (ShipSystemKey) moves too while the ship's place is good
+    /// under the new one; else the old key stays with the old place until he is back with the ship. Carriers move in the same step
+    /// (<see cref="CarriersLeaveOldTree"/>). Never throws.
+    /// </summary>
+    internal void MoveToServedKeys(AccountState account)
+    {
+        bool Outdated(ulong system, string key) => NativeSystemKeys.CurrentKey(system, key) != key;
+        Together(() =>
+        {
+            if (account.NativeSave is not {} save || !NativeResetToOrbit.ShipElsewhere(save)) return;
+            var current = Outdated(save.Profile.CurrentSystem, save.Profile.CurrentSystemKey);
+            if (!current && !(save.ShipSystemKey is {} pin && Outdated(pin.System, pin.Key))) return;
+            NativeTaxiServices.EndRides(account, ResolveDestination);
+            save = account.NativeSave;
+            if (current && NativeResetToOrbit.ShipElsewhere(save) && NativeResetToOrbit.StaleWalker(save, KnownStationFrame)) NativeResetToOrbit.Rejoin(account, ResolveDestination);
+        });
+        Together(() =>
+        {
+            if (!NativeSystemKeys.MigrateSave(account)) return;
+            var left = NativeResetToOrbit.LeaveOldTree(account, KnownStationFrame, carrierManagement.SafePlace);
+            CarriersLeaveOldTree(account, account.NativeSave!.Profile.CurrentSystem);
+            if (left is not null)
+                OfflineDiagnostics.Current?.Write("info", "data.authority", "system-keys.save.relocated",
+                    "The commander was at a place of the body tree of the system's old key; the ship was moved into space.", new Dictionary<string, string?> { ["outcome"] = left });
+        });
+        Together(() =>
+        {
+            if (account.NativeSave is not { ShipSystemKey: {} pin } save || !Outdated(pin.System, pin.Key) || NativeResetToOrbit.StaleShip(save, KnownStationFrame)) return;
+            account.NativeSave = save with { ShipSystemKey = pin with { Key = NativeSystemKeys.CurrentKey(pin.System, pin.Key) } };
+            CarriersLeaveOldTree(account, pin.System);
+        });
+
+        void Together(Action step)
+        {
+            var (save, commander) = (account.NativeSave, account.Commander);
+            try { step(); }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                (account.NativeSave, account.Commander) = (save, commander);
+                OfflineDiagnostics.Current?.Write("warning", "data.authority", "system-keys.save.relocate-failed", "The save could not leave the old key's body tree; it keeps the old key.", exception: error);
+            }
+        }
+    }
+    /// <summary>
+    /// The places of <paramref name="system"/> that follow the server's own records (NativeStationBodies.ServerFramed) leave the old key's body tree: the
+    /// owned carriers with everything docked at them, and the ship docked at an NPC carrier. Throws for a commander or ship on a body of the old tree
+    /// at any other such market (a colony site keeps its recorded pose; an NPC carrier whose pose is not known now): the caller keeps the old key. The
+    /// owned carriers go last: only the save is rolled back, and they change nothing when they throw.
+    /// </summary>
+    private void CarriersLeaveOldTree(AccountState account, ulong system)
+    {
+        var save = account.NativeSave!;
+        bool Recorded(ulong? market, DangerouslyOffline.Client.Storage.NativeLocationStringValue? frame) => market is {} at && frame is {} place && (place.Address & NativeOwnedCarrier.SystemMask) == system
+            && place.Address >> 55 != 0 && NativeStationBodies.ServerFramed(at) && account.NativeFleetCarrier?.ByMarket(at) is null;
+        var ship = NativeAlarmRescue.StuckShip(save); var docked = Recorded(ship?.MarketLocation?.MarketId, ship?.Location);
+        if (docked && !npcCarriers.FollowKey(account, system, npcCarriers.Clock(), carrierManagement.Carry)
+            || Recorded(save.OnFoot?.MarketId, save.OnFoot?.MarketFrame) && !(docked && save.OnFoot!.MarketId == ship!.MarketLocation!.MarketId))
+            throw new InvalidOperationException("The commander is at a market whose place under the new key is not known.");
+        carrierManagement.LeaveOldTree(account, system);
+        if (docked && account.NativeCombat.LastDock is {} berth && berth.MarketId == ship!.MarketLocation!.MarketId)
+            berth.Location = account.NativeSave!.Snapshot.Vessels.First(vessel => vessel.Id == ship.Id).Location;
+    }
+    /// <summary>
     /// POLICY (surface cut, Economy.SurfaceCut, owner 2026-11-29): at login whatever of the commander is at a surface market the cut leaves out is
     /// relocated (NativeResetToOrbit.LeaveCutMarket): the current ship docked there (also with the commander in its SRV or fighter, or on foot) moves
     /// into space next to it by the resettoorbit move, vehicles stowed; the safe place is the system's nav beacon (NativeCarrierManagement.SafePlace),
@@ -1865,12 +1947,57 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
     {
         if (Economy.SurfaceCut.Current is not {} cut) return null;
         if (NativeResetToOrbit.LeaveCutMarket(account, (system, market) => cut.Cuts(system) && cut.CutsMarket(system, UncutMarket(system, market)),
-                carrierManagement.SafePlace) is not var (outcome, left)) return null;
+                carrierManagement.SafePlace, ResolveDestination) is not var (outcome, left)) return null;
         OfflineDiagnostics.Current?.Write(outcome is "moved" or "aboard" ? "info" : "warning", "data.authority", "galaxy.surface-cut.relocated",
             "A commander was at a surface market the surface cut leaves out; what was there was relocated.",
             new Dictionary<string, string?> { ["market"] = left?.ToString(CultureInfo.InvariantCulture), ["outcome"] = outcome, ["label"] = "POLICY" });
         return outcome;
     }
+    /// <summary>
+    /// The move of <see cref="LeaveCutMarket"/> for a station the served system document no longer names (every data update may drop one). Fleet carriers
+    /// and colony markets follow the server's own records and are left alone; so is a market any other source still knows, and everything when no
+    /// document is served (<see cref="StationGone"/>).
+    /// </summary>
+    internal string? LeaveGoneMarket(AccountState account)
+    {
+        if (NativeResetToOrbit.LeaveCutMarket(account, (system, market) => StationGone(account, system, market),
+                carrierManagement.SafePlace, ResolveDestination) is not var (outcome, left)) return null;
+        OfflineDiagnostics.Current?.Write(outcome is "moved" or "aboard" ? "info" : "warning", "data.authority", "save.station-gone.relocated",
+            "A commander was at a station the served system no longer lists; what was there was relocated.",
+            new Dictionary<string, string?> { ["market"] = left?.ToString(CultureInfo.InvariantCulture), ["outcome"] = outcome, ["label"] = "POLICY" });
+        return outcome;
+    }
+    /// <summary>
+    /// True when the client no longer has the station: the served document does not name it and no other source knows it. The commander's own journal
+    /// is no such source (his Docked line names every station he ever used), but a station only the journal knows can still be the client's:
+    /// <list type="bullet">
+    /// <item>a surface port exists only in the served document: gone;</item>
+    /// <item>an orbital station listed in the system's RPC67 text (<see cref="PostGenerationText"/>) is spawned from it: kept;</item>
+    /// <item>else by its market id (POSTGEN overrides, EVIDENCE static RE): from 4.2e9 colony ports, which only RPC67 creates: gone; 1.0e9 to 4.2e9
+    /// procedural stations the client generates itself: kept; below 1.0e9 the older stations, which the client builds in the systems of its own
+    /// list only. POLICY: a keyed system may be on that list: kept; else gone.</item>
+    /// </list>
+    /// </summary>
+    private bool StationGone(AccountState account, ulong system, ulong market)
+    {
+        const ulong Procedural = 1_000_000_000, Colony = 4_200_000_000;
+        if (NativeStationBodies.ServerFramed(market) || starsystems.ServesMarket(account, system, market) != false) return false;
+        if (UncutMarket(system, market) is null) return KnownStationFrame(system, market) is null;
+        if (universe?.JournalOnlySurface(system, market) is not {} surface || markets.OpenPack()?.GetRawSystem(system)?.Market(market) is not null) return false;
+        if (surface) return true;
+        if (market is >= Procedural and < Colony || market < Procedural && NativeSystemKeys.HasKey(system)) return false;
+        return PostGenerationText?.Invoke(system) is not {} text || !Names(text.Text, market);
+
+        static bool Names(byte[] text, ulong market)
+        {
+            var id = market.ToString(CultureInfo.InvariantCulture); var json = System.Text.Encoding.UTF8.GetString(text);
+            for (var at = json.IndexOf(id, StringComparison.Ordinal); at >= 0; at = json.IndexOf(id, at + 1, StringComparison.Ordinal))
+                if ((at == 0 || !char.IsAsciiDigit(json[at - 1])) && (at + id.Length == json.Length || !char.IsAsciiDigit(json[at + id.Length]))) return true;
+            return false;
+        }
+    }
+    /// <summary>The raw post-generation texts of the override pack (which stations RPC67 gives the client); null: none served. Settable by tests.</summary>
+    internal Func<ulong, PostGenerationOverride?>? PostGenerationText { get; set; }
     /// <summary>A market as the uncut sources list it (the surface cut's classifier input): the galaxy store's uncut view, else the raw pack market.</summary>
     internal Economy.EconomyMarket? UncutMarket(ulong system, ulong market)
     {
@@ -2227,7 +2354,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             // Commit replaces the save the credits are read from; the profile list and the ledger are restored with it on a fault.
             var save = account.NativeSave; var commander = account.Commander; var rows = account.WalletScratch?.Pending.Count ?? 0;
             var permits = account.NativeProfile.SystemPermits.ToList(); var regions = account.NativeProfile.RegionPermits.ToList();
-            var ledger = System.Text.Json.JsonSerializer.Serialize(account.NativePermits);
+            var ledger = UnknownMembers.Copy(account.NativePermits);
             try
             {
                 if (NativePermitShop.Settle(account, now) is { } result)
@@ -2242,7 +2369,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
                 account.NativeSave = save; account.Commander = commander;
                 account.WalletScratch?.Pending.RemoveRange(rows, account.WalletScratch.Pending.Count - rows);
                 account.NativeProfile.SystemPermits = permits; account.NativeProfile.RegionPermits = regions;
-                account.NativePermits = System.Text.Json.JsonSerializer.Deserialize<NativePermitLedger>(ledger);
+                account.NativePermits = ledger;
                 if (account.NativePermits is not null) account.NativePermits.Pending.Clear();
                 OfflineDiagnostics.Current?.Write("error", "business.permits", "permit.settle.failed", "Queued permit purchases failed; nothing was charged and they are dropped.", exception: error);
             }
@@ -2274,19 +2401,36 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             OfflineDiagnostics.Current?.Write("error", "business.shipyard", "kws.refund.failed", "The Kill Warrant Scanner refund failed; nothing moved, retried at the next main menu.", exception: error);
         }
     }
+    private void SettleGoalRewards(AccountState account)
+    {
+        // Commit replaces both the save and the inventory the credits are read from: both, and the goal ledger, are restored on a fault.
+        var save = account.NativeSave; if (save is null) return;
+        var commander = account.Commander; var rows = account.WalletScratch?.Pending.Count ?? 0;
+        var ledger = account.NativeCommunityGoals; var generated = ledger.Generated.ToList();
+        var entries = ledger.Entries.Select(entry => (Entry: entry, entry.Redeemed, entry.RewardPaid)).ToList();
+        try { communityGoals.SettleLapsed(account); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            account.NativeSave = save; account.Commander = commander;
+            account.WalletScratch?.Pending.RemoveRange(rows, account.WalletScratch.Pending.Count - rows);
+            ledger.Generated.Clear(); ledger.Generated.AddRange(generated);
+            ledger.Entries.Clear();
+            foreach (var (entry, redeemed, paid) in entries) { entry.Redeemed = redeemed; entry.RewardPaid = paid; ledger.Entries.Add(entry); }
+            OfflineDiagnostics.Current?.Write("error", "community.goals", "goal.lapsed.failed", "The unclaimed community goal rewards failed; nothing moved, retried at the next main menu.", exception: error);
+        }
+    }
     private void SettleContracts(AccountState account)
     {
         if (!NativeCarrierContractRules.All(account).Any(item => item.Status == NativeCarrierContract.Unpaid || item.RefundDue > 0)) return;
         // Commit replaces both the save and the inventory the credits are read from: both are restored on a fault.
         var save = account.NativeSave; var commander = account.Commander; var rows = account.WalletScratch?.Pending.Count ?? 0;
-        var books = account.NativeFleetCarrier!.Owned.Select(carrier => (Carrier: carrier, Book: carrier.Contracts is null ? null
-            : System.Text.Json.JsonSerializer.Serialize(carrier.Contracts))).ToList();
+        var books = account.NativeFleetCarrier!.Owned.Select(carrier => (Carrier: carrier, Book: UnknownMembers.Copy(carrier.Contracts))).ToList();
         try { NativeCarrierContractRules.Settle(account, UnixNow()); }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             account.NativeSave = save; account.Commander = commander;
             account.WalletScratch?.Pending.RemoveRange(rows, account.WalletScratch.Pending.Count - rows);
-            foreach (var (carrier, book) in books) carrier.Contracts = book is null ? null : System.Text.Json.JsonSerializer.Deserialize<NativeCarrierContracts>(book);
+            foreach (var (carrier, book) in books) carrier.Contracts = book;
             OfflineDiagnostics.Current?.Write("error", "business.carrier", "carrier.contract.settle.failed", "The shipyard contract charges failed; nothing moved, retried at the next main menu.", exception: error);
         }
     }
@@ -2459,6 +2603,8 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         // Claim payments queued by /pay (FRONTIER-JUSTICE-DESIGN.md slice 2) settle in the same window, after the squadron transfer.
         // Game fines and bounties queued from the terminal (NativeFinePayments) settle in the same window, after the claims.
         if (loggedIn && !selected) { chatCommands.SettleSquadronBank(account); chatCommands.SettleClaims(account); chatCommands.SettleFines(account); SettleContracts(account); PayPiracy(account); }
+        // Community goal rewards whose claim window passed while the commander was away (COMMUNITY-GOALS.md, Claiming). Same window; never throws.
+        if (loggedIn && !selected) SettleGoalRewards(account);
         // 4.5 (docs/v2 LAW-AND-DISORDER-RULES.md section 12): a 337337 commander's Kill Warrant Scanners are refunded and removed in the same window
         // (NativeKillWarrantRefund; legacy commanders: nothing runs). Idempotent; commits with this call; never throws.
         if (loggedIn && !selected) RefundKillWarrantScanners(account);

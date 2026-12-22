@@ -393,7 +393,7 @@ internal sealed partial class NativeCarrierManagement
             if(role.UpfrontCost>Available(carrier))throw Refuse(409,"The carrier's available balance is too low.","carrier-balance",path);
         }
         else if(!installed)throw Refuse(400,"This carrier service is not installed.","not-installed",path);
-        var member=new NativeCarrierCrewMember
+        var member=UnknownMembers.Carry(crew.GetValueOrDefault(role.Key),new NativeCarrierCrewMember
         {
             // Id 0 marks an inactive role in the served roster (captured), so a missing or zero id is replaced by a generated one.
             Id=query.TryGetValue("id",out var idText)&&uint.TryParse(idText,NumberStyles.None,CultureInfo.InvariantCulture,out var id)&&id!=0?id:GeneratedId(carrier,role,carrier.ModifiedUnix),
@@ -402,7 +402,7 @@ internal sealed partial class NativeCarrierManagement
             Faction=query.TryGetValue("faction",out var factionText)&&int.TryParse(factionText,NumberStyles.None,CultureInfo.InvariantCulture,out var faction)&&faction is >=0 and <=64?faction:0,
             // A replaced crew member keeps the service's state; an installed service starts running; core roles always run.
             Enabled=path==CrewActivate||role.Core||!crew.TryGetValue(role.Key,out var previous)||previous.Enabled,
-        };
+        });
         if(path==CrewActivate)NativeCarrierWallet.Apply(carrier,-role.UpfrontCost,NativeCarrierWallet.Modules,new Dictionary<string,string>{["role"]=role.Key},now);
         crew[role.Key]=member;
     }
@@ -737,7 +737,7 @@ internal sealed partial class NativeCarrierManagement
                 ["net"]=Number(result.Net),["balance"]=Number(carrier.Balance),
                 ["barStock"]=Number(BartenderStocked(carrier)),["warehouseStock"]=Number(WarehouseStocked(carrier))});
         return result;
-        static List<NativeCarrierStock>? Copy(List<NativeCarrierStock>? rows)=>rows?.Select(row=>new NativeCarrierStock{Id=row.Id,Quantity=row.Quantity}).ToList();
+        static List<NativeCarrierStock>? Copy(List<NativeCarrierStock>? rows)=>rows?.Select(row=>UnknownMembers.Carry(row,new NativeCarrierStock{Id=row.Id,Quantity=row.Quantity})).ToList();
     }
 
     /// <summary>
@@ -1142,7 +1142,8 @@ internal sealed partial class NativeCarrierManagement
                 }
                 arrival=carrier.ArrivalUnix;
             }
-            var aboard=DockedAtCarrier(account,carrier);
+            // A commander whose ship waits on the carrier while a taxi took him elsewhere stays there.
+            var aboard=DockedAtCarrier(account,carrier)&&WithShip(account.NativeSave!,carrier.SystemAddress,carrier.MarketId);
             NativeCommanderSave? carried=null;string? problem=null;
             if(account.NativeSave is {} save&&(aboard||Keyed(save,carrier.MarketId)))
             {
@@ -1155,20 +1156,70 @@ internal sealed partial class NativeCarrierManagement
                     return false;
                 }
             }
-            var (oldPosition,oldBody)=(carrier.Position,carrier.BodyAddress);
-            carrier.BodyAddress=place.BodyAddress;carrier.Position=place.Position;carrier.Rotation=place.Rotation;carrier.DistanceFromStar=distance;
-            carrier.ArrivalUnix=arrival;carrier.ModifiedUnix=Math.Max(now,carrier.ModifiedUnix+1);carrier.Summoned=false;carrier.SupportArrival=false;carrier.BlindPose=false;
             if(carried is not null){account.NativeSave=carried;account.Commander.Revision=checked(account.Commander.Revision+1);}
-            if(account.NativeCombat.LastDock is {} dock&&dock.MarketId==carrier.MarketId)dock.Location=Frame(place);
-            stale(carrier.SystemAddress);
-            OfflineDiagnostics.Current?.Write("info","business.carrier","carrier.owned.replaced",message,
-                new Dictionary<string,string?>{["carrierId"]=Number(carrier.Id),["system"]=Number(carrier.SystemAddress),["bodyAddr"]=Number(carrier.BodyAddress),
-                    ["position"]=string.Join(",",carrier.Position.Select(v=>v.ToString("R",CultureInfo.InvariantCulture))),["oldBodyAddr"]=Number(oldBody),
-                    ["oldPosition"]=string.Join(",",oldPosition.Select(v=>v.ToString("R",CultureInfo.InvariantCulture))),["source"]=source,
-                    ["ownerAboard"]=aboard?"true":"false"});
+            Replace(account,carrier,place,distance,arrival,now,source,message,aboard);
             return true;
         }
         catch(Exception error)when(error is InvalidDataException or IOException or UnauthorizedAccessException or OverflowException){return false;}
+    }
+    /// <summary>The carrier's own part of a re-placement: its pose and version, and the rebuy berth at its market (the save's places: <see cref="Carry"/>).</summary>
+    private void Replace(AccountState account,NativeOwnedCarrier carrier,NativeCarrierJump place,double? distance,long arrival,long now,string source,string message,bool aboard)
+    {
+        var (oldPosition,oldBody)=(carrier.Position,carrier.BodyAddress);
+        carrier.BodyAddress=place.BodyAddress;carrier.Position=place.Position;carrier.Rotation=place.Rotation;carrier.DistanceFromStar=distance;
+        carrier.ArrivalUnix=arrival;carrier.ModifiedUnix=Math.Max(now,carrier.ModifiedUnix+1);carrier.Summoned=false;carrier.SupportArrival=false;carrier.BlindPose=source==BlindSource;
+        if(account.NativeCombat.LastDock is {} dock&&dock.MarketId==carrier.MarketId)dock.Location=Frame(place);
+        stale(carrier.SystemAddress);
+        OfflineDiagnostics.Current?.Write("info","business.carrier","carrier.owned.replaced",message,
+            new Dictionary<string,string?>{["carrierId"]=Number(carrier.Id),["system"]=Number(carrier.SystemAddress),["bodyAddr"]=Number(carrier.BodyAddress),
+                ["position"]=string.Join(",",carrier.Position.Select(v=>v.ToString("R",CultureInfo.InvariantCulture))),["oldBodyAddr"]=Number(oldBody),
+                ["oldPosition"]=string.Join(",",oldPosition.Select(v=>v.ToString("R",CultureInfo.InvariantCulture))),["source"]=source,
+                ["ownerAboard"]=aboard?"true":"false"});
+    }
+
+    /// <summary>
+    /// The served key of <paramref name="system"/> changed at a login (OfflineGameData.MoveToServedKeys): a pose at a body names the tree of the old
+    /// key, so every owned carrier parked there moves to a charted anchor of the system (<see cref="ChartedPose"/>), with every place keyed by its
+    /// market (<see cref="Carry"/>). A pose in the system frame, or already at the anchor's body, stays. Without an anchor a carrier with nobody aboard
+    /// takes the blind pose until the system is charted. An empty carrier never holds up the commander's key: with a jump scheduled (which sets a new pose),
+    /// or when the places keyed by it cannot follow, it stays. Throws, with no carrier changed, when the commander or his ship is on a carrier that is about
+    /// to jump, has no charted anchor, or cannot take them along: the caller then keeps the old key and the save as it was.
+    /// </summary>
+    internal void LeaveOldTree(AccountState account,ulong system)
+    {
+        var moves=new List<(NativeOwnedCarrier Carrier,NativeCarrierJump Place,double? Distance,string Source,bool Aboard)>();
+        var save=account.NativeSave;
+        foreach(var carrier in account.NativeFleetCarrier?.Owned.ToArray()??[])
+        {
+            if(carrier.SystemAddress!=system||carrier.BodyAddress>>55==0)continue;
+            SystemBodySites? sites=null;
+            try{sites=bodies(system);}
+            catch(Exception error)when(error is InvalidDataException or IOException or UnauthorizedAccessException){}
+            // The other owned carrier still has its old pose, so the places chosen in this loop count as occupied.
+            var pose=ChartedPose(carrier,sites,moves.Select(move=>(move.Place.BodyAddress,move.Place.Position)));
+            if(pose?.Body==carrier.BodyAddress)continue;
+            var aboard=DockedAtCarrier(account,carrier)||save?.OnFoot?.MarketId==carrier.MarketId;
+            if(carrier.Jump is not null)
+            {
+                if(aboard)throw new InvalidOperationException("The owned carrier is about to jump.");
+                continue;
+            }
+            var (body,position,rotation,distance,source)=pose??(aboard?throw new InvalidOperationException("No charted place for the owned carrier."):BlindPose(carrier.Id,system));
+            var place=new NativeCarrierJump{SystemAddress=system,BodyAddress=body,Position=position,Rotation=rotation};
+            if(save is not null&&(aboard||Keyed(save,carrier.MarketId)))
+            {
+                var carried=Carry(account,save,carrier.Id,carrier.MarketId,place,DockedAtCarrier(account,carrier)&&WithShip(save,system,carrier.MarketId),out var problem);
+                if(carried is null&&aboard)throw new InvalidOperationException("The save cannot follow the owned carrier: "+problem);
+                if(carried is null)continue;
+                save=carried;
+            }
+            moves.Add((carrier,place,distance,source,aboard));
+        }
+        if(moves.Count==0)return;
+        if(save!=account.NativeSave){account.NativeSave=save;account.Commander.Revision=checked(account.Commander.Revision+1);}
+        var now=clock();
+        foreach(var (carrier,place,distance,source,aboard) in moves)
+            Replace(account,carrier,place,distance,carrier.ArrivalUnix,now,source,"Owned fleet carrier moved off the body tree of its system's old key.",aboard);
     }
 
     // ---- "summon my carrier" (POLICY: our mod, the /carrier come chat command; NativeChatCommands, CHAT-COMMANDS.md) ----
@@ -1440,9 +1491,13 @@ internal sealed partial class NativeCarrierManagement
         catch(NativeDataException){return false;}
     }
 
-    /// <summary>True when a vessel of the save is at, or last left from, the carrier market.</summary>
+    /// <summary>True when a commander whose ship is docked at <paramref name="market"/> of <paramref name="system"/> is there himself: not in another system,
+    /// and not on foot at another market (after a taxi ride).</summary>
+    internal static bool WithShip(NativeCommanderSave save,ulong system,ulong market)
+        =>save.Profile.CurrentSystem==system&&(save.OnFoot?.MarketId is not {} stands||stands==market);
+    /// <summary>True when a vessel of the save is at, or last left from, the carrier market, or the commander stands there (after a taxi ride).</summary>
     private static bool Keyed(NativeCommanderSave save,ulong market)
-        =>save.Snapshot.Vessels.Any(ship=>ship.MarketLocation?.MarketId==market||ship.LastMarketLocation?.MarketId==market);
+        =>save.OnFoot?.MarketId==market||save.Snapshot.Vessels.Any(ship=>ship.MarketLocation?.MarketId==market||ship.LastMarketLocation?.MarketId==market);
 
     /// <summary>
     /// The UA frame of a place at the carrier after the jump. POLICY/INFERENCE: the carrier's destination body frame (bodyAddr, else the system
@@ -1500,6 +1555,9 @@ internal sealed partial class NativeCarrierManagement
                 SystemMetadata=metadata?.Address==system?metadata:null
             };
         }
+        else if(save.Profile.CurrentSystem==system&&save.OnFoot is {MarketId:{} stands,MarketFrame:not null} passenger&&stands==market)
+            // On the carrier after a taxi ride, his ship elsewhere in the system: a move within the system takes him along.
+            candidate=candidate with{OnFoot=passenger with{MarketFrame=frame},Snapshot=candidate.Snapshot with{Location=frame}};
         if(account.Commander.Revision==long.MaxValue){problem="revision";return null;}
         try{candidate.ValidateCurrent(new AccountState{NativeUserId=account.NativeUserId,NativeSave=candidate,Commander=account.Commander});}
         catch(Exception error)when(error is ArgumentException or InvalidOperationException or OverflowException or NativeDataException){problem="inconsistent:"+error.GetType().Name;return null;}
@@ -2020,12 +2078,13 @@ internal sealed partial class NativeCarrierManagement
     /// <summary>
     /// The anchor that replaces a blind pose once the system is charted (<see cref="Reanchor"/>): the nav beacon, else a sidecar body of known
     /// radius (hashed, as <see cref="PoseCore"/>), else a galaxy store body (<see cref="GalaxyBodyPose"/>), with the star clearances applied
-    /// (<see cref="Settle"/>); null while none is known.
+    /// (<see cref="Settle"/>); null while none is known. <paramref name="taken"/>: places already chosen for other carriers but not stored yet.
     /// </summary>
-    private (ulong Body,double[] Position,double[] Rotation,double? Distance,string Source)? ChartedPose(NativeOwnedCarrier carrier,SystemBodySites? sites)
+    private (ulong Body,double[] Position,double[] Rotation,double? Distance,string Source)? ChartedPose(NativeOwnedCarrier carrier,SystemBodySites? sites,
+        IEnumerable<(ulong Body,double[] Position)>? taken=null)
     {
         var system=carrier.SystemAddress;
-        if(Beacon(carrier.Id,system,sites,Present(system,carrier.Id)) is {} beacon)return (beacon.Body,beacon.Position,beacon.Rotation,null,"nav-beacon");
+        if(Beacon(carrier.Id,system,sites,[..Present(system,carrier.Id),..taken??[]]) is {} beacon)return (beacon.Body,beacon.Position,beacon.Rotation,null,"nav-beacon");
         var known=KnownRadii(sites);
         (ulong Body,double[] Position,double[] Rotation,double? Distance,string Source)? pose=null;
         if(known.Count>0)

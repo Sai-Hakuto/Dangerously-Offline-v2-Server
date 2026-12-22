@@ -404,9 +404,9 @@ internal static class NativeSavegameUpload
             case "damageOverride":
                 return Number(Digits(module.DamageOverride)) ? module with { DamageOverride = LenientU32(state, key, clamps) } : module;
             case "ammo.clip":
-                return Number(Digits(module.Ammo?.Clip)) ? module with { Ammo = new NativeModuleAmmo(LenientU32(state, key, clamps), module.Ammo?.Hopper ?? 0) } : module;
+                return Number(Digits(module.Ammo?.Clip)) ? module with { Ammo = (module.Ammo ?? new NativeModuleAmmo(0, 0)) with { Clip = LenientU32(state, key, clamps) } } : module;
             case "ammo.hopper":
-                return Number(Digits(module.Ammo?.Hopper)) ? module with { Ammo = new NativeModuleAmmo(module.Ammo?.Clip ?? 0, LenientU32(state, key, clamps)) } : module;
+                return Number(Digits(module.Ammo?.Hopper)) ? module with { Ammo = (module.Ammo ?? new NativeModuleAmmo(0, 0)) with { Hopper = LenientU32(state, key, clamps) } } : module;
             default:
                 clamps.Ignore(key, NativeJson.Field(state, key).GetRawText());
                 return module;

@@ -115,6 +115,9 @@ internal interface INativeMissionWorld
     /// <summary>The far-star and time-limit premiums on the finished offer (server.json online.missions.premiums, <see cref="NativeMissionPremiums"/>); false (the
     /// default): every board is built exactly as before.</summary>
     bool MissionPremiums=>false;
+    /// <summary>The systems <paramref name="account"/> cannot jump to for want of a permit (docs/PERMITS.md); null: none. A mission there could be accepted but never
+    /// completed, so no board names one (the giver's own system is never tested). Resolving it can parse the served catalogue: ask once per request and pass it on.</summary>
+    Func<ulong,bool>? PermitLock(AccountState account)=>null;
     bool VanillaLike=>false;
     /// <summary>The base chance in percent that a ship scan misses a mission's cargo (server.json online.missions.smuggleEvasion, NativeSmuggleEvasion);
     /// 0 (the default of a world without the setting): every scan fails the mission.</summary>
@@ -306,13 +309,15 @@ internal static partial class NativeMissionServices
     /// Places the reserved offers of this market on its board (<see cref="NativeMissionLedger.Reservations"/>, the two-step illegal evacuation): a reservation not yet on the board is stamped like a generated offer, once per board,
     /// with the giver's current government and state and no other draw. No reservation: nothing is drawn or changed.
     /// </summary>
-    private static void PlaceReserved(AccountState account,NativeMissionLedger ledger,NativeMissionBoard board,INativeMissionWorld world,long now,Func<int,byte[]> random,NativeMissionGate gate)
+    private static void PlaceReserved(AccountState account,NativeMissionLedger ledger,NativeMissionBoard board,INativeMissionWorld world,long now,Func<int,byte[]> random,NativeMissionGate gate,Func<ulong,bool>? locked)
     {
         if(ledger.Reservations is not {Count:>0} reserved)return;
         foreach(var offer in reserved)
         {
             if(offer.GiverMarket!=board.Market||offer.GiverSystem!=board.System||offer.Expiry<=now||board.Offers.Any(value=>value.ReservedFrom==offer.ReservedFrom)
-                ||NativeMissionFamilies.Find(offer.Family) is not {} family||!gate.Enabled(family)||!NativeTwBoards.ReservedAllowed(board,family))continue;
+                ||NativeMissionFamilies.Find(offer.Family) is not {} family||!gate.Enabled(family)||!NativeTwBoards.ReservedAllowed(board,family)
+                // It stays reserved until the commander holds the permit.
+                ||Locked(locked,board.System,offer))continue;
             var pack=world.System(board.System)?.Factions.FirstOrDefault(value=>value.Name==offer.GiverName);
             offer.GiverGovernment=pack?.Government??"";offer.GiverState=pack?.State??"";
             if(world.LiveImpact)offer.EffectState=family.LiveEffectState(offer);
@@ -339,6 +344,7 @@ internal static partial class NativeMissionServices
         var offers=new List<NativeMissionOffer>();
         if(valid)
         {
+            var permits=world.PermitLock(account);
             // A query without scopes (a ship or terminal query naming no giver; the NPC u8_10 6/7 queries never reach this path) names no giver: it
             // neither builds nor replaces the board, which would otherwise stay empty for BoardSeconds and hide the terminal's and the ship board's offers.
             // Test mode replaces a board built without it (no test-mode offer) at once. A test-mode board keeps the normal lifetime: accept finds
@@ -361,8 +367,9 @@ internal static partial class NativeMissionServices
                 return current.PromotionSignature!=NativeNavyPromotions.Signature(account,ranks,Givers(world.Factions(system)??[],query.ScopeIds))
                     ||NativeNavyPromotions.UnfitShipment(account,current,gate);
             }
+            // A board from the future (the PC clock was ahead and is set back) is stale too: its lifetime would last until that time comes round again.
             var stale=ledger.Board is {} current&&current.Market==query.Market&&current.System==system
-                ?current.VanillaLike!=world.VanillaLike||current.ValidUntil<=now||now-current.Generated>=BoardSeconds||test.Enabled!=current.Offers.Any(offer=>offer.TestMode)||test.ReplacesInterceptorBoard(current.Offers)
+                ?current.VanillaLike!=world.VanillaLike||current.ValidUntil<=now||now-current.Generated>=BoardSeconds||current.Generated>now||test.Enabled!=current.Offers.Any(offer=>offer.TestMode)||test.ReplacesInterceptorBoard(current.Offers)
                     ||query.DigestOnly&&NativeMissionFamilies.Enabled(gate).Any(ReadsConflicts)
                         &&current.ConflictSignature!=NativeMassacreConflictFamily.Signature(Wars())
                     // The mission catalogue (NativeMissionCatalogue) switched on or off for this market.
@@ -376,12 +383,12 @@ internal static partial class NativeMissionServices
             if((stale is null||stale==true&&(query.DigestOnly||outlived))&&query.ScopeIds.Count>0)
             {
                 ledger.Board=(test.Enabled?null:warmer?.Prepared?.Take(account,world,query,system,now,gate,ranks))
-                    ??Generate(account,ledger,query,world,system,query.Market,now,random,gate,test,coldReads,ranks);
+                    ??Generate(account,ledger,query,world,system,query.Market,now,random,gate,test,coldReads,ranks,permits);
                 generated=true;
             }
             // A reserved offer joins the board only when its digest is served (or the board was just built): placed by a tab query it would be listed
             // without a tile count.
-            if((query.DigestOnly||generated)&&ledger.Board is {} held&&held.Market==query.Market&&held.System==system)PlaceReserved(account,ledger,held,world,now,random,gate);
+            if((query.DigestOnly||generated)&&ledger.Board is {} held&&held.Market==query.Market&&held.System==system)PlaceReserved(account,ledger,held,world,now,random,gate,permits);
             // A tab query lists the held board even past its lifetime: the board the digest the client shows counted (the offers keep their own expiry).
             var board=ledger.Board is {} built&&built.Market==query.Market&&built.System==system&&(built.ValidUntil>now||!query.DigestOnly)?built:new NativeMissionBoard();
             var scopes=query.ScopeIds.ToHashSet();var onFoot=query.U8_10==OnFootBoardKind;
@@ -394,7 +401,8 @@ internal static partial class NativeMissionServices
                 &&family.PassengerBoard==query.PassengerBoard&&family.OnFootBoard==onFoot&&(offer.ListedUntil==0||offer.ListedUntil>now)
                 // A war offer (the war massacre, a war on-foot kill: ConflictType) leaves the board when its war ends (OWNER POLICY 2026-12-20 for the on-foot ones).
                 &&(family is not NativeMassacreConflictFamily&&offer.ConflictType is null||NativeMassacreConflictFamily.Current(offer,Wars()))
-                &&SettlementAvailable(world,offer,family)
+                // Also a board built before the permit rule, or before the commander's catalogue changed: a system they may not enter is never listed.
+                &&SettlementAvailable(world,offer,family)&&!Locked(permits,system,offer)
                 &&(offer.Event is null||world.DirectorMissions?.Running(offer.Event,now)==true)
                 // An intervention offer leaves the board when its intervention ends (T11) and while the commander holds the most he may (T7).
                 &&(offer.Intervention is null||world.Interventions?.Listed(offer.Intervention)==true&&!NativeInterventionMissions.HeldCapReached(account))
@@ -421,7 +429,7 @@ internal static partial class NativeMissionServices
         return factions.Where(faction=>scopes.Contains(faction.Id)&&VisibleGiver(faction)).ToArray();
     }
     private static NativeMissionBoard Generate(AccountState account,NativeMissionLedger ledger,EdServerMissionQuery query,INativeMissionWorld world,ulong system,ulong market,long now,Func<int,byte[]> random,NativeMissionGate gate,
-        NativeMissionTestMode test,bool coldReads,NativeRankPolicy rankPolicy,NativeBoardBudget? preparedBudget=null)
+        NativeMissionTestMode test,bool coldReads,NativeRankPolicy rankPolicy,Func<ulong,bool>? locked,NativeBoardBudget? preparedBudget=null)
     {
         ledger.LastBoard=ledger.LastBoard==uint.MaxValue?1:ledger.LastBoard+1;
         // The catalogue flag is set even when the board stays empty (an unusable catalogue market): the next digest then finds it current, not stale.
@@ -444,7 +452,7 @@ internal static partial class NativeMissionServices
         var budget=preparedBudget??world.BoardBudget();
         // While the warm-up preloads this board's systems, no cold read is started (it would queue behind the preload's parse): a degraded board now.
         if(!coldReads)budget.ForbidCold();
-        var inputs=WorldInputs(account,world,economy,system,market,test,gate,budget);var destinations=inputs.Destinations;var plan=inputs.Plan;Phase("worldMs");
+        var inputs=WorldInputs(account,world,economy,system,market,test,gate,budget,locked);var destinations=inputs.Destinations;var plan=inputs.Plan;Phase("worldMs");
         board.ConflictSignature=NativeMassacreConflictFamily.Signature(inputs.Conflicts);
         // The landing families (NativeMissionHandIn) skip destinations without a medium or large pad or without a mission board; say so when the pool has
         // such destinations, a warning when none is left for them (their offers then disappear from this board). Diagnostic only.
@@ -476,9 +484,9 @@ internal static partial class NativeMissionServices
             // The live economy view of this board (liveBoard on): the giver's and destinations' demand/supply views. No draw, no read until a hook asks.
             Live:world.LiveBoard is {} live?new NativeLiveBoard(live,inputs.Systems.Read,economy,market):null,
             // A selected route may need a distant hub's live states and war fallback coordinates. That read shares the board budget.
-            Routes:plan is null&&world.PassengerRoutes is {} routes?NativePassengerRouteBoard.Build(routes,account,world,economy,market,inputs.Systems):null,
+            Routes:plan is null&&world.PassengerRoutes is {} routes?NativePassengerRouteBoard.Build(routes,account,world,economy,market,inputs.Systems,locked):null,
             // The long-distance expedition view (opt-in key and passengerLongRange on): no draw until the family asks, no pack shard.
-            LongRange:world.LongRange is {} far&&NativeMissionFamilies.Enabled(gate).Any(family=>family is NativeLongRangePassengerFamily)?NativeLongRangeBoard.Build(far,world,economy):null,
+            LongRange:world.LongRange is {} far&&NativeMissionFamilies.Enabled(gate).Any(family=>family is NativeLongRangePassengerFamily)?NativeLongRangeBoard.Build(far,world,economy,locked):null,
             // The medical destination ranker reads the systems of the destination pool (already loaded by WorldInputs) and the wounded wording switch. No draw.
             SystemOf:inputs.Systems.Read,Wounded:world.WoundedWording,MedicalEvacuationEnabled:NativeMissionFamilies.Find(NativeMedicalEvacuationFamily.FamilyKey) is {} medical&&gate.Enabled(medical),
             Broker:account.NativeShadowBroker,BrokerPlayed:NativeNotoriety.Played(account),SettlementRules:gate.SettlementRules,PledgedPower:pledged,PowerControl:pledged==0?null:address=>inputs.Systems.Read(address) is {} row?NativePowerplayAssignments.ControlOf(row):null,PowerFamilies:pledged==0?null:powerFamilies,Board:ledger.LastBoard,ScanDefenders:world.ScanDefenders,
@@ -552,7 +560,7 @@ internal static partial class NativeMissionServices
         // pass 33: the intervention offers (NativeInterventionPass, EDO_INTERVENTION), after the director's, in the room the director left of the shared event bound (T12).
         if(world.Interventions is {} interventions)
         {
-            try{foreach(var placement in NativeInterventionPass.Build(context,interventions,world,economy,givers,ledger.LastBoard,gate,MaximumEventOffers-eventOffers,account))
+            try{foreach(var placement in NativeInterventionPass.Build(context,interventions,world,economy,givers,ledger.LastBoard,gate,MaximumEventOffers-eventOffers,account,locked))
                 Place(placement.Offer,placement.Giver,Pack(placement.Giver),stamp:placement.Random);}
             catch(Exception error)when(error is not OutOfMemoryException)
             {OfflineDiagnostics.Current?.Write("warning","missions","intervention.offers.failed","The intervention offers of a board could not be built; the board is served without them.",exception:error);}
@@ -740,7 +748,7 @@ internal static partial class NativeMissionServices
                         if(NativeMissionContext.HoldsSettlement(offer)&&context.TakenSettlements?.Contains(offer.DestinationMarket)==true)continue;
                         var giver=givers[step%givers.Length];
                         // The listing's own filters (Board): an offer they would hide is not counted; the family tries its next candidate.
-                        if(NativeJusticeSummons.Withholds(account,giver.Id)||!DestinationRenderable(world,offer,renderable)||!NativeMissionHandIn.Served(world,family,offer,handIn)){hidden=true;continue;}
+                        if(NativeJusticeSummons.Withholds(account,giver.Id)||Locked(locked,system,offer)||!DestinationRenderable(world,offer,renderable)||!NativeMissionHandIn.Served(world,family,offer,handIn)){hidden=true;continue;}
                         Place(offer,giver,Pack(giver),plan is null?null:family,plan is null?null:familyContext);
                         placed=true;break;
                     }
@@ -952,7 +960,8 @@ internal static partial class NativeMissionServices
     /// </summary>
     /// <param name="budget">The read budget (<see cref="NativeBoardBudget"/>): past it no further cold system read is started (fewer far destinations;
     /// the current system's always stay). Null: no bound.</param>
-    internal static IReadOnlyList<NativeMissionDestination> Destinations(AccountState account,INativeMissionWorld world,SystemEconomy here,ulong docked,NativeBoardBudget? budget=null,NativeBoardSystems? rows=null)
+    /// <param name="locked">The commander's permit lock (<see cref="INativeMissionWorld.PermitLock"/>, resolved by the caller); null: every system is open.</param>
+    internal static IReadOnlyList<NativeMissionDestination> Destinations(AccountState account,INativeMissionWorld world,SystemEconomy here,ulong docked,NativeBoardBudget? budget=null,NativeBoardSystems? rows=null,Func<ulong,bool>? locked=null)
     {
         var systems=new List<SystemEconomy>{here};
         // The table's home (a pinned official id need not encode it; for every other id it equals FactionIdentity.HomeSystem(id)).
@@ -961,7 +970,7 @@ internal static partial class NativeMissionServices
         foreach(var address in homes.Concat(account.NativeSave!.Snapshot.Vessels.Select(ship=>ship.Location.Address&FactionIdentity.SystemMask)).Distinct().Take(256))
         {
             if(systems.Count>=MaximumDestinationSystems)break;
-            if(address==0||address==(here.Address&FactionIdentity.SystemMask)||systems.Any(value=>value.Address==address))continue;
+            if(address==0||address==(here.Address&FactionIdentity.SystemMask)||systems.Any(value=>value.Address==address)||locked?.Invoke(address)==true)continue;
             // A candidate the neighbour index puts beyond the bound is not read from the pack (EVIDENCE 2026-11-05, Leesti: the three far candidates,
             // a 54 ly stored ship and a 111 ly faction home, cost 3.1 s of cold shard loads and none could become a destination).
             if(world.Coordinates(address) is {} known&&here.Coords is {} origin&&Distance(origin,known)>DestinationLy+CandidateMarginLy)continue;
@@ -977,7 +986,7 @@ internal static partial class NativeMissionServices
             foreach(var near in world.Neighbours(here.Address,point,DestinationLy,MaximumNeighbours))
             {
                 if(systems.Count>=MaximumDestinationSystems||probes>=MaximumNeighbourProbes)break;
-                if(systems.Any(value=>value.Address==near.System))continue;
+                if(systems.Any(value=>value.Address==near.System)||locked?.Invoke(near.System)==true)continue;
                 if(!shards.Contains(EconomyPack.ShardKey(near.System)))
                 {
                     if(loads>=MaximumNeighbourShardLoads)continue;
@@ -1052,10 +1061,11 @@ internal static partial class NativeMissionServices
     /// the board then keeps the normal-list behaviour.</para>
     /// </summary>
     internal static (IReadOnlyList<NativeMissionDestination>? Target,IReadOnlyList<NativeMissionDestination>? Pirate) NearestTargets(INativeMissionWorld world,SystemEconomy here,ulong docked,
-        IReadOnlySet<int> shards,NativeBoardBudget? budget=null)
+        IReadOnlySet<int> shards,NativeBoardBudget? budget=null,Func<ulong,bool>? locked=null)
     {
         if(here.Coords is not {} point)return (null,null);
         var all=world.Neighbours(here.Address,point,DestinationLy,MaximumNeighbours);
+        if(locked is not null)all=all.Where(value=>!locked(value.System)).ToArray();
         if(all.Count==0)return (null,null);
         var neighbours=all.Where(value=>shards.Contains(EconomyPack.ShardKey(value.System))).ToArray();
         if(neighbours.Length==0)
@@ -1083,6 +1093,12 @@ internal static partial class NativeMissionServices
         }
         return (target,pirate);
     }
+    /// <summary>Whether <paramref name="locked"/> (<see cref="INativeMissionWorld.PermitLock"/>) keeps the commander out of <paramref name="target"/>: never the system they are in,
+    /// nor an offer without a target system.</summary>
+    private static bool Locked(Func<ulong,bool>? locked,ulong here,ulong target)=>locked is not null&&target!=0&&(target&FactionIdentity.SystemMask)!=(here&FactionIdentity.SystemMask)&&locked(target&FactionIdentity.SystemMask);
+    /// <summary>Whether <paramref name="offer"/> sends the commander to a system they may not enter: its destination, its alternate or a sightseeing stop.</summary>
+    private static bool Locked(Func<ulong,bool>? locked,ulong here,NativeMissionOffer offer)=>locked is not null
+        &&(Locked(locked,here,offer.DestinationSystem)||Locked(locked,here,offer.AltSystem)||offer.Stops?.Any(stop=>Locked(locked,here,stop.System))==true);
     /// <summary>A destination candidate's read (its pack system, then its served document's faction table and placements) may parse a shard.</summary>
     private static bool Cold(INativeMissionWorld world,ulong system)=>world.SystemCold(system)||world.DocumentCold(system);
     private static double Distance((double X,double Y,double Z) p,(double X,double Y,double Z) q)=>Math.Sqrt((p.X-q.X)*(p.X-q.X)+(p.Y-q.Y)*(p.Y-q.Y)+(p.Z-q.Z)*(p.Z-q.Z));
@@ -1100,17 +1116,17 @@ internal static partial class NativeMissionServices
     /// <param name="budget">The board build's read budget (<see cref="NativeBoardBudget"/>; destinations first, then the test targets, megaships and
     /// stops; the warm-up has its own); null: every read is made.</param>
     internal static BoardInputs WorldInputs(AccountState account,INativeMissionWorld world,SystemEconomy economy,ulong system,ulong market,NativeMissionTestMode test,
-        NativeMissionGate gate,NativeBoardBudget? budget=null)
+        NativeMissionGate gate,NativeBoardBudget? budget=null,Func<ulong,bool>? locked=null)
     {
         var rows=new NativeBoardSystems(world,budget);
-        var destinations=Destinations(account,world,economy,market,budget,rows);
+        var destinations=Destinations(account,world,economy,market,budget,rows,locked);
         var enabled=NativeMissionFamilies.Enabled(gate).ToArray();
         // The skimmer massacre's settlement levels (their served documents' gameplay member), only when that family is enabled: the normal destinations,
         // then the test-mode target lists, before the plan is drawn from them (the plan keeps the same destinations, now with their level).
         var levels=enabled.Any(family=>family is NativeMassacreSkimmerFamily);
         if(levels)destinations=NativeMassacreSkimmerFamily.WithLevels(world,destinations,budget);
         var nearest=test.Enabled&&!test.TargetsHere?NearestTargets(world,economy,market,
-            destinations.Select(value=>EconomyPack.ShardKey(value.System)).Append(EconomyPack.ShardKey(system)).ToHashSet(),budget):default;
+            destinations.Select(value=>EconomyPack.ShardKey(value.System)).Append(EconomyPack.ShardKey(system)).ToHashSet(),budget,locked):default;
         if(levels)nearest=(nearest.Target is null?null:NativeMassacreSkimmerFamily.WithLevels(world,nearest.Target,budget),
             nearest.Pirate is null?null:NativeMassacreSkimmerFamily.WithLevels(world,nearest.Pirate,budget));
         var plan=test.Enabled?test.Destinations(destinations,system,rows.Read,nearest):null;
@@ -1120,6 +1136,11 @@ internal static partial class NativeMissionServices
         var conflicts=enabled.Any(ReadsConflicts)?NativeMassacreConflictFamily.Conflicts(world,system):null;
         // The sightseeing stop candidates (served tourist beacons near the giver), only when a sightseeing family is enabled.
         var stops=enabled.Any(family=>family is NativeSightseeingFamily)?NativeSightseeingFamily.Candidates(world,economy,budget):null;
+        if(locked is not null)
+        {
+            megaships=megaships?.Where(value=>!Locked(locked,system,value.System)).ToArray();
+            stops=stops?.Where(value=>!Locked(locked,system,value.System)).ToArray();
+        }
         return new(destinations,plan,stops,megaships,conflicts,rows);
     }
     /// <summary>Only the market pack supplies these systems. The warm-up can read them outside the store before the route draws.</summary>
@@ -1158,7 +1179,7 @@ internal static partial class NativeMissionServices
         if(world.System(system) is not {} economy||economy.Market(docked) is null||world.Factions(system) is null)return "no-market";
         // Bounded too (NativeBoardBudget.WarmLimit): the caller holds the store. A cut warm-up still cached what it read; the board budget covers the rest.
         var budget=new NativeBoardBudget(NativeBoardBudget.WarmLimit);
-        WorldInputs(account,world,economy,system,docked,test,gate??NativeMissionGate.Committed,budget);
+        WorldInputs(account,world,economy,system,docked,test,gate??NativeMissionGate.Committed,budget,world.PermitLock(account));
         if(budget.Cut)OfflineDiagnostics.Current?.Write("warning","missions","board.warm.cut","The board warm-up ran out of its read budget; the board reads the rest itself (within its own budget).",
             new Dictionary<string,string?>{["system"]=system.ToString(CultureInfo.InvariantCulture),["skipped"]=budget.Summary});
         return "warmed";

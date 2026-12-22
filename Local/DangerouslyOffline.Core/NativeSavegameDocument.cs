@@ -10,7 +10,7 @@ namespace DangerouslyOffline.Core;
 // ---- The typed save as state.json stores it. Member names, their order and their attributes are the stored format. ----
 
 // What hulls and modules exist, and where that knowledge was taken from.
-public sealed record NativeSavegameCatalogue
+public sealed record NativeSavegameCatalogue : StateRecord
 {
     public required string Source { get; init; }                 public required string PinnedVersion { get; init; }
     public required bool ValidationPending { get; init; }        public required IReadOnlyList<NativeShipDefinition> Ships { get; init; }
@@ -19,20 +19,20 @@ public sealed record NativeSavegameCatalogue
 
 // A hull: its ordinary slots and its fixed slots, each in the order the game lists them.
 public sealed record NativeShipDefinition(
-    [property: JsonRequired] string Name, [property: JsonRequired] IReadOnlyList<NativeSlotDefinition> Modules, [property: JsonRequired] IReadOnlyList<NativeSlotDefinition> FixedModules);
+    [property: JsonRequired] string Name, [property: JsonRequired] IReadOnlyList<NativeSlotDefinition> Modules, [property: JsonRequired] IReadOnlyList<NativeSlotDefinition> FixedModules) : StateRecord;
 
 public sealed record NativeSlotDefinition(
-    [property: JsonRequired] string Name, [property: JsonRequired] bool RequiredModule, string? ResourceDefaultName = null);
+    [property: JsonRequired] string Name, [property: JsonRequired] bool RequiredModule, string? ResourceDefaultName = null) : StateRecord;
 
 public sealed record NativeModuleDefinition(
-    [property: JsonRequired] uint Id, [property: JsonRequired] string Name)
+    [property: JsonRequired] uint Id, [property: JsonRequired] string Name) : StateRecord
 {
     // A factory-engineered variant can share the ordinary module symbol, never its ID.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool MercVariant{get;init;}
 }
 
 // The commander's core values and all vessels.
-public sealed record NativeSavegameSnapshot
+public sealed record NativeSavegameSnapshot : StateRecord
 {
     public required ulong CommanderNativeId { get; init; }       public required long Credits { get; init; }
     public required bool Alive { get; init; }                    public required NativeLocationStringValue Location { get; init; }
@@ -41,7 +41,7 @@ public sealed record NativeSavegameSnapshot
 }
 
 // One vessel. The two market members are left out of the stored form when the vessel is at no market.
-public sealed record NativeShipSnapshot
+public sealed record NativeShipSnapshot : StateRecord
 {
     public required uint Id { get; init; }                       public required string Name { get; init; }
     public required bool Alive { get; init; }                    public required bool CockpitBreached { get; init; }
@@ -61,26 +61,26 @@ public sealed record NativeShipSnapshot
 
 // Fuel is single precision, as the game holds it.
 public sealed record NativeShipFuel(
-    [property: JsonRequired] float Capacity, [property: JsonRequired] float Level, [property: JsonRequired] float ReserveLevel);
+    [property: JsonRequired] float Capacity, [property: JsonRequired] float Level, [property: JsonRequired] float ReserveLevel) : StateRecord;
 
 public sealed record NativeShipValues(
-    [property: JsonRequired] ulong Unloaned, [property: JsonRequired] ulong Hull, [property: JsonRequired] ulong Modules);
+    [property: JsonRequired] ulong Unloaned, [property: JsonRequired] ulong Hull, [property: JsonRequired] ulong Modules) : StateRecord;
 
 public sealed record NativeShipHealth(
     [property: JsonRequired] uint HullMillion, [property: JsonRequired] uint ShieldMillion, [property: JsonRequired] bool ShieldUp,
-    [property: JsonRequired] uint IntegrityMillion, [property: JsonRequired] uint PaintworkMillion);
+    [property: JsonRequired] uint IntegrityMillion, [property: JsonRequired] uint PaintworkMillion) : StateRecord;
 
 public sealed record NativeSlotSnapshot(
-    [property: JsonRequired] string Name, [property: JsonRequired] NativeModuleSnapshot? Module);
+    [property: JsonRequired] string Name, [property: JsonRequired] NativeModuleSnapshot? Module) : StateRecord;
 
 public sealed record NativeModuleDefaultSnapshot(
-    [property: JsonRequired] uint Id, [property: JsonRequired] string Name, [property: JsonRequired] uint Cost);
+    [property: JsonRequired] uint Id, [property: JsonRequired] string Name, [property: JsonRequired] uint Cost) : StateRecord;
 
 public sealed record NativeModuleAmmo(
-    [property: JsonRequired] uint Clip, [property: JsonRequired] uint Hopper);
+    [property: JsonRequired] uint Clip, [property: JsonRequired] uint Hopper) : StateRecord;
 
 // A fitted or stored module. The last three members belong to the host and are stored only when they are set.
-public sealed record NativeModuleSnapshot
+public sealed record NativeModuleSnapshot : StateRecord
 {
     public required uint Id { get; init; }                       public required string Name { get; init; }
     public required ulong Value { get; init; }                   public required ulong Excess { get; init; }
@@ -99,13 +99,13 @@ public sealed record NativeModuleSnapshot
 }
 
 public sealed record NativeFiregroupSnapshot(
-    [property: JsonRequired] uint Index, [property: JsonRequired] IReadOnlyList<uint> Primary, [property: JsonRequired] IReadOnlyList<uint> Secondary);
+    [property: JsonRequired] uint Index, [property: JsonRequired] IReadOnlyList<uint> Primary, [property: JsonRequired] IReadOnlyList<uint> Secondary) : StateRecord;
 
 public sealed record NativeCapacitorSnapshot(
-    [property: JsonRequired] uint Index, [property: JsonRequired] uint Pips, [property: JsonRequired] uint? EnergyMillion);
+    [property: JsonRequired] uint Index, [property: JsonRequired] uint Pips, [property: JsonRequired] uint? EnergyMillion) : StateRecord;
 
 // One cargo row; TotalValue is the worth of the whole row, not of one unit.
-public sealed record NativeCargoSnapshot
+public sealed record NativeCargoSnapshot : StateRecord
 {
     public required string Commodity { get; init; }              public required ulong Owner { get; init; }
     public required uint Quantity { get; init; }                 public required long TotalValue { get; init; }

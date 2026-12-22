@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace DangerouslyOffline.Core;
 
 /// <summary>One saved Holo-Me look: the quoted hex avatar and the quoted avatar XML exactly as PUT commander/avatar sent them, and when.</summary>
-public sealed record NativeAvatarSlot(string Avatar,string AvatarXml,long UpdatedMs);
+public sealed record NativeAvatarSlot(string Avatar,string AvatarXml,long UpdatedMs) : StateRecord;
 
 /// <summary>
 /// Holo-Me save slots (GET commander/avatarslots, PUT commander/avatar?slotId&amp;active).

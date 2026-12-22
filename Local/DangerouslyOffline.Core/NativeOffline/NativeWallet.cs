@@ -269,6 +269,31 @@ internal static class NativeWallet
     }
 
     /// <summary>
+    /// The reply of a committed call whose income <see cref="Settle"/> garnished (rows after <paramref name="since"/>), with the balance that is left in
+    /// place of the one the route wrote. EVIDENCE (TEST-CHEATS.md "Why credits wait"): the client stores the credits of every reply as its balance
+    /// and sends them back in finalCredits, so the ungarnished balance made its next trade or purchase fail with 409. Any other reply is unchanged.
+    /// </summary>
+    internal static NativeDataReply AfterGarnish(AccountState account,ulong since,NativeDataReply reply)
+    {
+        if(reply.Status!=200||account.NativeWallet is not {} wallet||wallet.Sequence==since)return reply;
+        var taken=wallet.Rows.Where(row=>row.Seq>since&&row.Source=="bank.garnish").Sum(row=>-row.Amount);
+        if(taken<=0)return reply;
+        var left=account.Commander.Credits;
+        var written=Saturate(left,taken).ToString(CultureInfo.InvariantCulture);
+        // <credits>N</credits> or "credits": N, only where N is exactly the balance before the garnish.
+        return reply with{Payload=System.Text.RegularExpressions.Regex.Replace(reply.Payload,"(<credits>|\"credits\":\\s*)"+written+"(?![0-9.])",
+            match=>match.Groups[1].Value+left.ToString(CultureInfo.InvariantCulture))};
+    }
+
+    /// <summary>
+    /// A stored first reply answered again to a repeated sale, with the balance of now: the garnish (<see cref="AfterGarnish"/>) came off after the reply was
+    /// stored. Only the first credits member (the reply's own balance) is replaced; a reply without one is unchanged.
+    /// </summary>
+    internal static string WithBalance(string reply,long credits)=>
+        new System.Text.RegularExpressions.Regex("(<credits>|\"credits\":\\s*)-?[0-9]+").Replace(reply,
+            match=>match.Groups[1].Value+credits.ToString(CultureInfo.InvariantCulture),1);
+
+    /// <summary>
     /// Moves the oldest rows beyond <see cref="NativeWalletPolicy.StateRows"/> to the monthly journal (written before the state commit that drops
     /// them; a failed write keeps them in state, up to <see cref="NativeWalletPolicy.RowCap"/>). Also migrates an S1 ledger of up to 2,000 rows on
     /// its first commit.

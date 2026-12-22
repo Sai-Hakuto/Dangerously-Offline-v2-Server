@@ -66,8 +66,8 @@ internal sealed partial class NativeCarrierManagement
             if(orders.PauseCode is not null)orders.PauseCode=null;
             return null;
         }
-        var snapshot=JsonSerializer.Serialize(orders);
-        var hold=carrier.CargoHold?.Select(row=>new NativeCarrierStock{Id=row.Id,Quantity=row.Quantity}).ToList();var fuel=carrier.Fuel;
+        var snapshot=UnknownMembers.Copy(orders);
+        var hold=carrier.CargoHold?.Select(row=>UnknownMembers.Carry(row,new NativeCarrierStock{Id=row.Id,Quantity=row.Quantity})).ToList();var fuel=carrier.Fuel;
         try
         {
             var landed=StepTanker(carrier,orders,until);
@@ -87,7 +87,7 @@ internal sealed partial class NativeCarrierManagement
         }
         catch(Exception error)when(error is not OutOfMemoryException)
         {
-            carrier.Orders=JsonSerializer.Deserialize<NativeCarrierOrders>(snapshot);carrier.CargoHold=hold;carrier.Fuel=fuel;
+            carrier.Orders=snapshot;carrier.CargoHold=hold;carrier.Fuel=fuel;
             OfflineDiagnostics.Current?.Write("error","business.carrier","carrier.order.failed","The delivery-order catch-up failed; nothing of it was kept.",
                 new Dictionary<string,string?>{["until"]=Number(until)},error);
             return null;

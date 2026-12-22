@@ -146,7 +146,7 @@ internal sealed class NativePassengerRouteBoard
             .Select(hub=>hub.Address).Distinct().OrderBy(EconomyPack.ShardKey).ThenBy(value=>value).ToArray();
     }
 
-    internal static NativePassengerRouteBoard? Build(NativePassengerRouteOptions options,AccountState account,INativeMissionWorld world,SystemEconomy here,ulong docked,NativeBoardSystems? systems=null)
+    internal static NativePassengerRouteBoard? Build(NativePassengerRouteOptions options,AccountState account,INativeMissionWorld world,SystemEconomy here,ulong docked,NativeBoardSystems? systems=null,Func<ulong,bool>? locked=null)
     {
         var table=options.Table;
         if(here.Coords is not {} point)return null;
@@ -157,14 +157,14 @@ internal sealed class NativePassengerRouteBoard
         var routes=new List<(NativePassengerRoute,NativeMissionDestination[])>();
         foreach(var route in table.Routes.Where(value=>value.From.Contains(node.Key)&&(exact||!value.Exact)))
         {
-            var destinations=route.To.Where(key=>key!=node.Key).Select(table.Hub).OfType<NativePassengerRouteHub>().Where(hub=>Enterable(account,hub)).SelectMany(hub=>Endpoints(options,world,hub,point,docked,address,systems)).ToArray();
+            var destinations=route.To.Where(key=>key!=node.Key).Select(table.Hub).OfType<NativePassengerRouteHub>().Where(hub=>Enterable(account,hub,locked)).SelectMany(hub=>Endpoints(options,world,hub,point,docked,address,systems)).ToArray();
             if(destinations.Length>0)routes.Add((route,destinations));
         }
         return routes.Count==0?null:new(table,share,routes,systems);
     }
     /// <summary>EVIDENCE: Sol, Achenar, Alioth and Shinrarta Dezhra are permit systems (official catalogue, 2026-11-04). The commander needs the permit (the imported profile's owned list), or
-    /// the offer could not be completed.</summary>
-    private static bool Enterable(AccountState account,NativePassengerRouteHub hub)=>hub.Permit==0||NativePermitShop.Owns(account,hub.Permit);
+    /// the offer could not be completed. The served catalogue (<paramref name="locked"/>) may lock a hub the table lists as open.</summary>
+    private static bool Enterable(AccountState account,NativePassengerRouteHub hub,Func<ulong,bool>? locked)=>(hub.Permit==0||NativePermitShop.Owns(account,hub.Permit))&&locked?.Invoke(hub.Address)!=true;
     private static IEnumerable<NativeMissionDestination> Endpoints(NativePassengerRouteOptions options,INativeMissionWorld world,NativePassengerRouteHub hub,(double X,double Y,double Z) point,ulong docked,ulong giverSystem,NativeBoardSystems? systems)
     {
         var ly=Distance(hub.Coords,point);

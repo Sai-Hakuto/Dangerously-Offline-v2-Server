@@ -152,7 +152,7 @@ internal sealed record NativeMercCoinPolicy(long PerPirateMission,NativeEngineer
 }
 
 /// <summary>The merc coin earnings of one week (<see cref="NativeMercCoinPolicy.Week"/>): the raw coins earned and the coins credited after the caps.</summary>
-public sealed record NativeMercCoinWeek
+public sealed record NativeMercCoinWeek : StateRecord
 {
     public long Week{get;init;}
     public long Earned{get;init;}
