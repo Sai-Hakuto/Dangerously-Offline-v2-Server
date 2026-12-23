@@ -55,7 +55,16 @@ public sealed record NativeLaunchbayEntry : StateRecord
     /// </summary>
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public uint? FiregroupSelected {get;init;}
+    /// <summary>
+    /// Cosmetics fitted to this vehicle on the Livery screen, one row per changed slot, laid over the loadout's own modules
+    /// (<see cref="NativeLaunchbay.Fitted"/>). Null (absent in older files, never painted, or cleared by a specialise to another vehicle): the loadout as sold.
+    /// </summary>
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<NativeVehicleCosmetic>? Cosmetics {get;init;}
 }
+
+/// <summary>One changed cosmetic slot of a launch-bay vehicle; a null module is a slot the commander emptied.</summary>
+public sealed record NativeVehicleCosmetic([property:JsonRequired] string Slot,[property:JsonRequired] NativeModuleDefinition? Module) : StateRecord;
 
 /// <summary>
 /// The commander is on foot (vessel/disembark): <see cref="VesselId"/> is the vessel left (the current ship or one of its
@@ -92,7 +101,7 @@ public sealed record NativeOnFoot(uint VesselId,ulong LoadoutId,
 /// </summary>
 internal static class NativeLaunchbay
 {
-    internal const int MaximumEntriesPerShip=16,MaximumName=64;
+    internal const int MaximumEntriesPerShip=16,MaximumName=64,MaximumCosmetics=32,MaximumCosmeticName=200;
     internal const double MaximumCooldown=86_400;
     /// <summary>Highest stored suit environment (captured values 0, 1 and 2; a larger uploaded value is ignored, never refused).</summary>
     internal const uint MaximumEnvironment=255;
@@ -190,7 +199,9 @@ internal static class NativeLaunchbay
 
     /// <param name="DefaultCost">with <paramref name="Default"/>: the default block's cost (0 for every fighter/SRV module; the Nomad lists list prices).</param>
     /// <param name="Loose">a store-loadout module that is not part of the bundle (no bundle member; the Nomad's voice pack).</param>
-    internal sealed record VehicleModule(uint Id,string Name,bool Default=false,uint? Clip=null,uint? Hopper=null,long DefaultCost=0,int Priority=2,bool Loose=false);
+    /// <param name="Stock">the loadout's own default module this one replaces: its default block stays (a changed voice pack).</param>
+    internal sealed record VehicleModule(uint Id,string Name,bool Default=false,uint? Clip=null,uint? Hopper=null,long DefaultCost=0,int Priority=2,bool Loose=false,
+        VehicleModule? Stock=null);
     internal sealed record VehicleSlot(string Name,VehicleModule? Module);
     /// <summary>
     /// A vehicle loadout. <see cref="Kind"/> is the vehicle document's type (fighter or buggy); <see cref="Bay"/> the bay family whose subslots
@@ -368,6 +379,46 @@ internal static class NativeLaunchbay
     internal static Loadout? StoreLoadout(string sku)=>Loadouts.FirstOrDefault(value=>value.BundleSku==sku);
     internal static bool Infinite(NativeLaunchbayEntry entry)=>Find(entry.Template,entry.Variant)?.Bundle is not null;
 
+    // ---------- vehicle cosmetics ----------
+    /// <summary>
+    /// Vehicle hulls with cosmetics of their own (client item names PaintJob_&lt;hull&gt;_*, &lt;hull&gt;_Shipkit*, &lt;hull&gt;_Hologram*), the unmodelled fighters
+    /// included. No ship hull starts with one of them.
+    /// </summary>
+    private static readonly string[] VehicleHulls=[..Loadouts.Select(value=>value.Hull).Distinct(StringComparer.OrdinalIgnoreCase),"Federation_Fighter","Empire_Fighter"];
+    /// <summary>The vehicle hull a cosmetic is made for, or null for a ship's own or a generic one (decal, colour, voice).</summary>
+    internal static string? CosmeticHull(string name)
+    {
+        const string Paint="PaintJob_";
+        var item=name.StartsWith(Paint,StringComparison.OrdinalIgnoreCase)?name.AsSpan(Paint.Length):name.AsSpan();
+        foreach(var hull in VehicleHulls)
+            if(item.Length>hull.Length&&item[hull.Length]=='_'&&item.StartsWith(hull,StringComparison.OrdinalIgnoreCase))return hull;
+        return null;
+    }
+    /// <summary>
+    /// The loadout's module slots with the vehicle's own cosmetics (<see cref="NativeLaunchbayEntry.Cosmetics"/>) laid over them. An item made for another
+    /// vehicle is left out: an older server that keeps unknown members can carry a paint over to the vehicle it switches the subslot to.
+    /// </summary>
+    internal static IReadOnlyList<VehicleSlot> Fitted(NativeLaunchbayEntry entry,Loadout loadout)=>entry.Cosmetics is not {Count:>0} cosmetics?loadout.Modules
+        :loadout.Modules.Select(slot=>cosmetics.FirstOrDefault(value=>value.Slot==slot.Name) is not {} own
+            ||own.Module is {} made&&CosmeticHull(made.Name) is {} hull&&!hull.Equals(loadout.Hull,StringComparison.OrdinalIgnoreCase)?slot
+            :slot with{Module=own.Module is not {} item?null
+                :slot.Module is {Default:true} stock?stock with{Id=item.Id,Name=item.Name,Default=false,Stock=stock}
+                :new(item.Id,item.Name,Priority:slot.Name.StartsWith("ShipKit",StringComparison.Ordinal)?1:2,Loose:true)}).ToArray();
+    /// <summary>
+    /// The entry with <paramref name="module"/> in cosmetic slot <paramref name="slot"/> (null empties it). The loadout's own module there, or emptying a
+    /// slot whose module is the vehicle's default (the voice), only drops the change.
+    /// </summary>
+    internal static NativeLaunchbayEntry Dress(NativeLaunchbayEntry entry,VehicleSlot slot,NativeModuleDefinition? module)
+    {
+        var rows=(entry.Cosmetics??[]).Where(value=>value.Slot!=slot.Name).ToList();
+        if(module is null?slot.Module is {Default:false}:module.Id!=slot.Module?.Id)rows.Add(new(slot.Name,module));
+        return entry with{Cosmetics=rows.Count==0?null:rows};
+    }
+    private static bool SoundCosmetics(IReadOnlyList<NativeVehicleCosmetic> rows)=>rows.Count is >0 and <=MaximumCosmetics
+        &&rows.All(row=>row is not null&&Name(row.Slot)&&NativeShipyardServices.CosmeticSlot(row.Slot)
+            &&(row.Module is not {} module||module.Id is not(0 or uint.MaxValue)&&module.Name is {Length:>0 and <=MaximumCosmeticName}&&!module.Name.Any(char.IsControl)))
+        &&rows.Select(row=>row.Slot).Distinct(StringComparer.Ordinal).Count()==rows.Count;
+
     // ---------- reconciliation and validation ----------
     internal static IReadOnlyList<NativeLaunchbayEntry> Entries(NativeCommanderSave save,uint ship)=>save.LaunchBays.TryGetValue(ship,out var entries)?entries:[];
     /// <summary>Highest vessel or vehicle id ever seen by the save.</summary>
@@ -457,6 +508,7 @@ internal static class NativeLaunchbay
                 if(entry.PurchasedAt is <0 or >MaximumPurchaseTime)throw new ArgumentException("Invalid native launch-bay purchase time.");
                 if(entry.Firegroups is {} groups&&!SoundGroups(groups)||entry.FiregroupSelected>=VehicleGroupCount)
                     throw new ArgumentException("Invalid native launch-bay vehicle weapon groups.");
+                if(entry.Cosmetics is {} cosmetics&&!SoundCosmetics(cosmetics))throw new ArgumentException("Invalid native launch-bay vehicle cosmetics.");
             }
         }
         if(bays.Values.SelectMany(value=>value).Count(value=>value.PlayerControlled)>1)throw new ArgumentException("At most one native vehicle is player-controlled.");
@@ -516,7 +568,7 @@ internal static class NativeLaunchbay
     private static JsonObject Vehicle(NativeLaunchbayEntry entry,Loadout loadout)=>new()
     {
         ["slot"]=entry.VehicleId,["fuel"]=Fuel(loadout,false),["health"]=Health(),["vanity"]=new JsonObject{["name"]="",["shipid"]=null},
-        ["modules"]=Slots(loadout.Modules,false,false,loadout.Bundle),["fixedModules"]=Slots(loadout.FixedModules,false,false,loadout.Bundle)
+        ["modules"]=Slots(Fitted(entry,loadout),false,false,loadout.Bundle),["fixedModules"]=Slots(loadout.FixedModules,false,false,loadout.Bundle)
     };
     private static JsonObject Fuel(Loadout loadout,bool totals)
     {
@@ -541,7 +593,7 @@ internal static class NativeLaunchbay
             if(module.Clip is {} clip)item["ammo"]=new JsonObject{["clip"]=clip,["hopper"]=module.Hopper??0};
             if(excess)item["excess"]=0;
             if(bundle is {} id&&!module.Loose)item["bundle"]=id.ToString(CultureInfo.InvariantCulture);
-            if(module.Default)item["default"]=new JsonObject{["id"]=module.Id,["name"]=module.Name,["cost"]=module.DefaultCost};
+            if((module.Default?module:module.Stock) is {} stock)item["default"]=new JsonObject{["id"]=stock.Id,["name"]=stock.Name,["cost"]=stock.DefaultCost};
             output[slot.Name]=new JsonObject{["module"]=item};
         }
         return output;
@@ -578,7 +630,7 @@ internal static class NativeLaunchbay
         {
             ("health",Health()),("fuel",Fuel(loadout,true)),("firegroups",firegroups),("capacitors",capacitors),
             ("value",new JsonObject{["hull"]=0,["modules"]=0,["cargo"]=0,["total"]=0,["unloaned"]=0}),("saleValue",0),("excess",0),
-            ("modules",Slots(loadout.Modules,true,loadout.Bundle is null,loadout.Bundle)),("fixedModules",Slots(loadout.FixedModules,false,false,loadout.Bundle)),
+            ("modules",Slots(Fitted(entry,loadout),true,loadout.Bundle is null,loadout.Bundle)),("fixedModules",Slots(loadout.FixedModules,false,false,loadout.Bundle)),
             ("location",location is {} frame?UaPlace(save,frame):Bay()),("lastLocation",Bay()),("reserve",new JsonObject{["lvl"]=1}),("vanity",new JsonArray())
         })document[key]=value;
         if(dated is {} seconds)

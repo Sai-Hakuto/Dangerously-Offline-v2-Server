@@ -453,6 +453,7 @@ public static class GameSettingsRegistry
         new("EDO_CARRIER_BLIND_ABOARD", "OfflineGameData (NativeCarrierManagement.BlindAboardFromEnvironment)", "TEST server only, 1/on/true: the owner may ride his carrier's blind jump (a system without any local anchor, pose source blind, not proven live); the position before the jump is kept as a rescue point for /carrier rescue and the management op carrier/blind-rescue. Off by default: a blind jump is refused while the owner is aboard and cancelled if he boards later. The live server never sets it."),
         new("EDO_HONK_REVEAL_UNGATED", "OfflineGameData (NativeHonkReveal.FromEnvironment)", "1: with EDO_HONK_REVEAL=dss, the honk reveal skips the engineered Detailed Surface Scanner gate (docs/HONK-REVEAL.md); a TEST-server aid so the owner can test without engineering first, off by default; the live server never sets it."),
         new("EDO_LAUNCHER_HOST", "launcher-ui/src-tauri lib.rs", "Debug builds of the launcher only: path of a development sidecar host."),
+        new("EDO_CLIENT_VALUES", "OfflineRuntime (NativeClientValueHooks)", "Experiment: checked numbers changed in the memory of the offline game process at start (docs/CLIENT-VALUES.md); off by default, set in the launch profile, refused in a shared session. Not a server setting: it acts inside the game."),
 #if DEV_BUILD
         // Developer builds only (Directory.Build.props EdoDeveloperBuild): a release build carries neither the switch nor its name.
         new("EDO_DEV_SKIP_PILOT_SAVE", "Launcher.Core (PilotSaves, LaunchBuild)", "1 in the launcher sidecar environment only: a developer override that skips the P0 pilot save gate (docs/release/RELEASE-ONBOARDING-SPEC.md); off by default, never settable through a profile or the host API, and stripped from the game process with every other EDO_* entry."),
@@ -465,7 +466,8 @@ public static class GameSettingsRegistry
     public static IReadOnlyList<string> EnvironmentNames { get; } = Array.AsReadOnly(All.Where(s => s.Location == GameSettingLocation.SettingsJson).Select(s => s.Name).ToArray());
 
     /// <summary>Everything a local game process may receive: the frozen client list plus every registered setting.</summary>
-    public static IReadOnlyList<string> LocalGameEnvironmentNames { get; } = Array.AsReadOnly(OfflineLaunchEnvironment.Approved.Union(EnvironmentNames, StringComparer.Ordinal).ToArray());
+    public static IReadOnlyList<string> LocalGameEnvironmentNames { get; } = Array.AsReadOnly(OfflineLaunchEnvironment.Approved.Union(EnvironmentNames, StringComparer.Ordinal)
+        .Union(OfflineLaunchEnvironment.GameOnly, StringComparer.Ordinal).ToArray());
 
     private static readonly HashSet<string> ServerNames = new(EnvironmentNames, StringComparer.Ordinal), LocalNames = new(LocalGameEnvironmentNames, StringComparer.Ordinal);
 

@@ -363,7 +363,14 @@ public static class StarsystemContent
         foreach(var member in new[]{"illegalCommodities","illegalMicroresources"})
         {
             var value=official?[member] as JsonObject??rules?[member]?[key] as JsonObject;
-            if(value is not null)polity[member]=value.DeepClone();
+            if(value is null)continue;
+            // One captured Empire owner bans Imperial Slaves, but four of five Empire markets with a list do not (pack, 2026-12-23): its side's rule
+            // does not carry that ban over to other owners unless their own lists have it. The market applies the same law (ContrabandLaws).
+            if(official?[member] is null&&member=="illegalCommodities"&&key.StartsWith("empire/",StringComparison.Ordinal)
+                &&!(polity[member] is JsonObject own&&own.Any(item=>Text(item.Value)=="ImperialSlaves")))
+                value=new JsonObject(value.Where(item=>Text(item.Value)!="ImperialSlaves").Select((item,index)=>
+                    KeyValuePair.Create<string,JsonNode?>(index.ToString(CultureInfo.InvariantCulture),item.Value?.DeepClone())));
+            polity[member]=value.DeepClone();
         }
     }
 

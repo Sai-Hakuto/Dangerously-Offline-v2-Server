@@ -228,6 +228,16 @@ public static class EconomyMappers
         inventory.ValueKind!=JsonValueKind.Array?[]:inventory.EnumerateArray()
             .Where(item=>item.ValueKind==JsonValueKind.Object&&item.TryGetProperty("stolen",out var s)&&s.ValueKind==JsonValueKind.True)
             .Select(item=>reference.IdForSymbol(EconomyPack.Text(item,"commodity"))).OfType<uint>().Distinct().Order().ToArray();
+    /// <summary>Units of each commodity in the inventory entries, clean and stolen together, without mission cargo (its rows alone carry "mission"; never traded).</summary>
+    public static IReadOnlyDictionary<uint,long> HeldCommodities(JsonElement inventory,EconomyReference reference)
+    {
+        var held=new Dictionary<uint,long>();
+        if(inventory.ValueKind!=JsonValueKind.Array)return held;
+        foreach(var item in inventory.EnumerateArray())
+            if(item.ValueKind==JsonValueKind.Object&&item.TryGetProperty("qty",out var qty)&&qty.ValueKind==JsonValueKind.Number&&qty.TryGetInt64(out var units)&&units>0&&!item.TryGetProperty("mission",out _)
+                &&reference.IdForSymbol(EconomyPack.Text(item,"commodity")) is {} id)held[id]=held.GetValueOrDefault(id)+units;
+        return held;
+    }
 
     public static void WriteCommodity(Utf8JsonWriter writer,MarketCommodity c)
     {

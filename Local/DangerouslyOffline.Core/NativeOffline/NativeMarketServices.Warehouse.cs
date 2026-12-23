@@ -36,7 +36,7 @@ internal sealed partial class NativeMarketServices
     }
 
     internal string CarrierListFor(DatabaseState state,AccountState account,ulong systemAddress,ulong marketId,JsonElement inventory,bool blackMarket)
-        =>OwnerRows(account,marketId,blackMarket) is {} rows?EconomyMappers.MarketList(inventory,rows,allowsDumping:true)
+        =>OwnerRows(account,marketId,blackMarket) is {} rows?EconomyMappers.MarketList(inventory,rows,allowsDumping:!blackMarket)
             :ListFor(state,systemAddress,marketId,inventory,blackMarket);
 
     /// <summary>
@@ -157,7 +157,7 @@ internal sealed partial class NativeMarketServices
             NativeCarrierWallet.Apply(carrier,buying?amount:-amount,code,
                 new Dictionary<string,string>{["n"]=quantity.ToString(CultureInfo.InvariantCulture),["who"]="cmdr"},now/1000,frequent:true);
             using var inventory=Inventory(account);
-            reply=new(200,EconomyMappers.MarketTrade(nextCredits,save.Profile.Debt,inventory.RootElement,now,OwnerRows(account,carrier.MarketId,blackMarket)!,allowsDumping:true));
+            reply=new(200,EconomyMappers.MarketTrade(nextCredits,save.Profile.Debt,inventory.RootElement,now,OwnerRows(account,carrier.MarketId,blackMarket)!,allowsDumping:!blackMarket));
         }
         catch
         {

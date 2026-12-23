@@ -36,6 +36,13 @@ public sealed class EconomyReference
     public int Rare(uint id)=>pack.TryGetValue(id,out var p)&&p.Rare?1:0;
     /// <summary>Native createdAnywhere when the client table has the commodity, else "not a pack rare"; unknown commodities are false.</summary>
     public bool CreatedAnywhere(uint id)=>native.TryGetValue(id,out var n)?n.CreatedAnywhere:pack.TryGetValue(id,out var p)&&!p.Rare;
+    private IReadOnlyList<uint>? smuggler,rareContraband;
+    private bool Contraband(uint id)=>BlackMarketLaw.ContrabandCategories.Contains(Category(id).Trim(),StringComparer.OrdinalIgnoreCase);
+    /// <summary>Goods a black market can deal in as ordinary lots: the smuggler catalogue and the ordinary goods of the contraband categories.</summary>
+    public IReadOnlyList<uint> SmugglerGoods=>smuggler??=native.Keys.Where(id=>MeanPrice(id)>0&&(ContrabandLaws.Stocked.Contains(id)||Contraband(id)&&CreatedAnywhere(id))).Order().ToArray();
+    /// <summary>Rare goods of the contraband categories, without the two an engineer asks for (Lavian Brandy, Kamitra Cigars).</summary>
+    public IReadOnlyList<uint> RareContraband=>rareContraband??=native.Keys.Where(id=>MeanPrice(id)>0&&!CreatedAnywhere(id)&&Contraband(id)&&!ContrabandLaws.Known.Contains(id)
+        &&id is not (128666747 or 128667081)).Order().ToArray();
     public uint? IdForSymbol(string symbol)=>symbols.TryGetValue(symbol,out var id)?id:null;
 
     public static IReadOnlyDictionary<uint,NativeCommodityInfo> ParseNative(ReadOnlySpan<byte> json)

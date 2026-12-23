@@ -73,12 +73,15 @@ public static class EconomyDeltaJson
         ArgumentNullException.ThrowIfNull(state);ArgumentNullException.ThrowIfNull(market);ArgumentNullException.ThrowIfNull(reference);
         options??=EconomyModelOptions.Default;options.Validate();
         // Kept while the delta or the deviation the listed price still uses (S4) is not zero.
-        var flow=lawAndDisorder&&system is not null&&market.HasBlackMarket&&!market.IsFleetCarrier
-            ?new ContrabandFlow(system,market.MarketId,state,nowUnixMs,reference,options,
-                MarketModel.RestockSlowdown(options.ApplyBgsModifiers?MarketModel.PricedStates(market,system,nowUnixMs,options):null,options)):null;
+        var flow=lawAndDisorder&&system is not null&&market.HasBlackMarket&&!market.IsFleetCarrier?MarketModel.Evaluate(market,system,state,nowUnixMs,reference,options,true).Flow:null;
         var law=flow is null?null:new BlackMarketLaw(market,system,reference);
-        var kept=state.Commodities.Where(item=>law?.IsIllegal(item.Key)==true
-                ?flow!.Current(item.Key) is not {Stock:0,Demand:0}
+        bool Moved(uint id)=>flow!.Current(id) is not {Stock:0,Demand:0}||flow.Settled(id) is not {Stock:0,Demand:0};
+        var kept=state.Commodities.Where(item=>(item.Key&ContrabandFlow.UnderTheCounter)!=0
+                // Gone once the open market stopped trading the good (the key is the good itself then) or no black market is left.
+                // A trade by a commander without the 4.5 market does not know these and leaves them alone.
+                ?!lawAndDisorder||flow is not null&&flow.Key(item.Key&~ContrabandFlow.UnderTheCounter)==item.Key&&Moved(item.Key&~ContrabandFlow.UnderTheCounter)
+                :law?.IsIllegal(item.Key)==true
+                ?Moved(item.Key)
                 :MarketModel.Recover(market,system,item.Key,item.Value,nowUnixMs,reference,options) is not {Stock:0,Demand:0}
                 ||MarketModel.PriceBasis(market,system,item.Key,item.Value,nowUnixMs,reference,options) is not {Stock:0,Demand:0})
             .ToDictionary(item=>item.Key,item=>item.Value);

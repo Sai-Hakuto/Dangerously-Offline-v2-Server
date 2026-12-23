@@ -38,6 +38,7 @@ public static class NativeSaveRepair
             VesselHighWater(id??"",account,repairs);
             Powerplay(id??"",account,repairs);
             ColonyMarkets(id??"",account,repairs,now??DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            VehiclePaint(id??"",account,repairs);
             // Validation: NativeArx.Revision>=0 (NativeArxLedger.Valid); 0 is the value older files load.
             if(account.NativeArx is {Revision:<0} arx)
             {
@@ -121,6 +122,34 @@ public static class NativeSaveRepair
             return ship with{MarketLocation=market,LastMarketLocation=last};
         }).ToList();
         if(changed)account.NativeSave=save with{Snapshot=save.Snapshot with{Vessels=ships}};
+    }
+
+    /// <summary>
+    /// A launch-bay vehicle's cosmetic in a ship's cosmetic slot: servers up to alpha-fc5ff7ee wrote a Livery fit of an SRV or fighter into the current ship
+    /// (<see cref="NativeShipyardServices"/>, modules/trade vesselId), and the client crashes or drops the session when it shows that ship. The slot is emptied
+    /// (the hull's stock look) in the save and in its inventory mirror; the overwritten item is not recorded anywhere and stays owned. An exception to
+    /// "validation-rejected fields only", like <see cref="ColonyMarkets"/>: such a save validates but cannot be played. Generic items (decals, colours) fit any hull.
+    /// </summary>
+    private static void VehiclePaint(string id,AccountState account,List<NativeSaveRepairRecord> repairs)
+    {
+        if(account.NativeSave is not {Snapshot.Vessels:{} vessels} save)return;
+        var changed=false;
+        var ships=vessels.Select((ship,index)=>
+        {
+            if(ship?.Modules is not {} modules||!modules.Any(Foreign))return ship!;
+            var definition=save.Catalogue?.Ships?.FirstOrDefault(value=>value?.Name==ship.Name)?.Modules;
+            var mirror=account.Commander?.Ships?.FirstOrDefault(value=>value?.Id==Text(ship.Id))?.Modules;
+            return ship with{Modules=modules.Select(slot=>
+            {
+                // A slot the hull may not leave empty stays as it is: the repair must never make a readable save unreadable.
+                if(!Foreign(slot)||definition?.FirstOrDefault(value=>value?.Name==slot.Name) is {RequiredModule:true})return slot;
+                repairs.Add(new(id,$"nativeSave.snapshot.vessels[{index}].modules.{slot.Name}",slot.Module!.Name,"empty"));
+                mirror?.RemoveAll(value=>value?.Slot==slot.Name);changed=true;
+                return slot with{Module=null};
+            }).ToArray()};
+        }).ToList();
+        if(changed)account.NativeSave=save with{Snapshot=save.Snapshot with{Vessels=ships}};
+        static bool Foreign(NativeSlotSnapshot? slot)=>slot is {Name:{} name,Module.Name:{} module}&&NativeShipyardServices.CosmeticSlot(name)&&NativeLaunchbay.CosmeticHull(module) is not null;
     }
 
     private static string Text(long value)=>value.ToString(System.Globalization.CultureInfo.InvariantCulture);

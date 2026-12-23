@@ -40,9 +40,13 @@ public static class EconomyTrade
         long Listed(long current,Func<MarketCommodity,long> side)
         {
             if(request.UnitPrice==current||options.PriceGraceMinutes<=0||MarketModel.WindowStart(nowUnixMs,market.MarketId,options) is not {} start
-                ||nowUnixMs-start>=options.PriceGraceMinutes*60_000||state.Commodities.TryGetValue(request.CommodityId,out var traded)&&traded.UpdatedUnixMs>=start)return current;
+                ||nowUnixMs-start>=options.PriceGraceMinutes*60_000||state.Commodities.Any(item=>(item.Key&~ContrabandFlow.UnderTheCounter)==request.CommodityId&&item.Value.UpdatedUnixMs>=start))return current;
             return MarketModel.Evaluate(market,system,state,start-1,reference,options).Find(request.CommodityId) is {} previous&&side(previous)==request.UnitPrice?request.UnitPrice:current;
         }
+        // The same grace for the 4.5 black market, whose quotes move per window: the list just before the boundary, unless the good was traded since.
+        MarketSnapshot? Ended()=>before.Flow is null||options.PriceGraceMinutes<=0||MarketModel.WindowStart(nowUnixMs,market.MarketId,options) is not {} start
+            ||nowUnixMs-start>=options.PriceGraceMinutes*60_000||state.Commodities.Any(item=>(item.Key&~ContrabandFlow.UnderTheCounter)==request.CommodityId&&item.Value.UpdatedUnixMs>=start)
+            ?null:MarketModel.Evaluate(market,system,state,start-1,reference,options,request.LawAndDisorder);
         if(request.Quantity<=0||request.Quantity>options.MaxTradeQuantity)return Reject(RejectQuantity);
         // The eight rescue goods are never bought: official rows show stock 0 (6 of 6) and no captured trade buys one, so even a pack row with supply is not sold here.
         if(request.Kind==TradeKind.Buy&&MarketModel.IsSearchRescueGood(request.CommodityId))return Reject(RejectCommodity);
@@ -62,7 +66,14 @@ public static class EconomyTrade
         if(request.Kind==TradeKind.Buy)
         {
             var law=market.HasBlackMarket?new BlackMarketLaw(market,system,reference):null;
-            if(law?.IsIllegal(request.CommodityId)==true&&MarketModel.BlackMarketOffer(before,market,law,state,request.CommodityId,reference,options) is {} offer)
+            // Illegal goods are offered on either screen, goods the station also buys openly only under the counter.
+            var counter=law?.IsIllegal(request.CommodityId)==true||request is{BlackMarket:true,LawAndDisorder:true}&&law is not null;
+            var offer=counter?MarketModel.BlackMarketOffer(before,market,law,state,request.CommodityId,reference,options):null;
+            if(counter&&(offer is null||offer.BuyPrice!=request.UnitPrice||offer.Stock<request.Quantity)&&Ended() is {} ended
+                &&MarketModel.BlackMarketOffer(ended,market,law,state,request.CommodityId,reference,options) is {} last&&last.BuyPrice==request.UnitPrice&&last.Stock>=request.Quantity
+                // Not below what the station pays by now: that would be a free profit.
+                &&last.BuyPrice>Math.Max(MarketModel.BlackMarketPrice(before,law!,request.CommodityId,false,reference,options),before.Find(request.CommodityId)?.SellPrice??0))offer=last;
+            if(offer is not null)
             {
                 if(offer.Stock<request.Quantity)return Reject(RejectStock,offer.BuyPrice);
                 price=offer.BuyPrice;
@@ -83,6 +94,8 @@ public static class EconomyTrade
             var law=new BlackMarketLaw(market,system,reference);
             if(!law.IsIllegal(request.CommodityId)&&!request.Stolen)return Reject(RejectBlackMarket);
             price=MarketModel.BlackMarketPrice(before,law,request.CommodityId,request.Stolen,reference,options);
+            if(price!=request.UnitPrice&&law.IsIllegal(request.CommodityId)&&Ended() is {} ended
+                &&MarketModel.BlackMarketPrice(ended,law,request.CommodityId,request.Stolen,reference,options)==request.UnitPrice)price=request.UnitPrice;
             if(price<=0)return Reject(RejectCommodity);
         }
         else
@@ -106,7 +119,8 @@ public static class EconomyTrade
         }
         if(request.UnitPrice<=0||Math.Abs(request.UnitPrice-price)>price*options.TradeTolerance)return Reject(RejectPrice,price);
         var flow=before.Flow;
-        var contraband=flow is not null&&new BlackMarketLaw(market,system,reference).IsIllegal(request.CommodityId);
+        var contraband=flow is not null&&(request is{Kind:TradeKind.Buy,BlackMarket:true}||new BlackMarketLaw(market,system,reference).IsIllegal(request.CommodityId));
+        var key=contraband?flow!.Key(request.CommodityId):request.CommodityId;
         long credits;
         try{credits=checked((contraband?price:request.UnitPrice)*request.Quantity*(request.Kind==TradeKind.Buy?-1:1));}
         catch(OverflowException){return Reject(RejectQuantity,price);}
@@ -114,7 +128,7 @@ public static class EconomyTrade
             return new(true,"",state,credits,price,before);
         var deltas=new Dictionary<uint,CommodityDelta>(state.Commodities);
         var exists=deltas.TryGetValue(request.CommodityId,out var existing);
-        var current=contraband?flow!.Current(request.CommodityId):
+        var current=contraband?flow!.Settled(request.CommodityId):
             exists?MarketModel.Recover(market,system,request.CommodityId,existing!,nowUnixMs,reference,options):new(0,0,nowUnixMs);
         // The local black market requotes immediately. Normal commodities keep their price window.
         var priced=!contraband&&MarketModel.Windowed(options)&&market.Row(request.CommodityId) is not null&&!market.IsProhibited(request.CommodityId);
@@ -130,7 +144,7 @@ public static class EconomyTrade
                 options.StateConsequences&&options.ApplyBgsModifiers?MarketModel.WarProgress(market,system,MarketModel.PricedStates(market,system,nowUnixMs,options),nowUnixMs,options):0,
                 MarketModel.ShockAt(market,system,nowUnixMs,reference,options)?.Factor(request.CommodityId)).Demand,options)<1)
             pricedDemand=updated.Demand;
-        deltas[request.CommodityId]=updated with{Priced=priced?(basis.Stock,pricedDemand):null};
+        deltas[key]=updated with{Priced=priced?(basis.Stock,pricedDemand):null};
         var next=new MarketDeltaState(market.MarketId,deltas);
         return new(true,"",next,credits,price,MarketModel.Evaluate(market,system,next,nowUnixMs,reference,options,request.LawAndDisorder));
     }

@@ -173,6 +173,8 @@ public sealed record MarketSnapshot(ulong MarketId,long EvaluatedUnixMs,IReadOnl
     /// <summary>The event director's multiplier on black-market prices of illegal goods (1 without an event).</summary>
     public double BlackMarketFactor{get;init;}=1;
     internal ContrabandFlow? Flow{get;init;}
+    /// <summary>What the commodity market pays before the commander's own trades, for the goods where those moved the price (4.5 only).</summary>
+    internal IReadOnlyDictionary<uint,long>? Undisturbed{get;init;}
     public MarketCommodity? Find(uint id)=>Commodities.FirstOrDefault(value=>value.Id==id);
 }
 
@@ -620,6 +622,7 @@ public static class MarketModel
         var shock=ShockAt(market,system,nowUnixMs,reference,options);
         var warProgress=options.StateConsequences&&options.ApplyBgsModifiers?WarProgress(market,system,states,nowUnixMs,options):0;
         var items=new List<MarketCommodity>(market.Commodities.Count);
+        Dictionary<uint,long>? undisturbed=null;
         foreach(var row in market.Commodities.OrderBy(row=>row.CommodityId))
         {
             var category=reference.Category(row.CommodityId);
@@ -644,15 +647,16 @@ public static class MarketModel
             // A row with both prices keeps at most its captured sell/buy ratio, so independent stock/demand moves or leaving a price-moving state
             // (buy and sell scale by different factors) can never make the station pay more than it charges relative to the capture.
             if(row.BuyPrice>0&&row.SellPrice>0&&buy>0)sell=Math.Min(sell,Math.Max(1,(long)Math.Round(buy*(double)row.SellPrice/row.BuyPrice,MidpointRounding.AwayFromZero)));
+            if(raw is not null&&lawAndDisorder)(undisturbed??=[])[row.CommodityId]=SellPrice(eq.SellPrice,eq.Demand,eq.Demand,mean,options,1);
             items.Add(new(row.CommodityId,reference.Name(row.CommodityId),category,reference.Symbol(row.CommodityId),stock,buy,sell,FencePrice(sell),demand,
                 market.IsProhibited(row.CommodityId)?IllegalLegality:"",reference.MeanPrice(row.CommodityId),Bracket(demand,eq.Demand),Bracket(stock,eq.Stock),
                 row.Demand>0?1:0,row.Supply>0?1:0,reference.Rare(row.CommodityId)));
         }
         return new(market.MarketId,nowUnixMs,states,items)
         {
-            BlackMarketFactor=shock?.BlackMarket??1,
+            BlackMarketFactor=shock?.BlackMarket??1,Undisturbed=undisturbed,
             Flow=lawAndDisorder&&market.HasBlackMarket&&!market.IsFleetCarrier&&system is not null
-                ?new ContrabandFlow(system,market.MarketId,state,nowUnixMs,reference,options,slowdown):null
+                ?new ContrabandFlow(system,market,state,nowUnixMs,reference,options,states,slowdown,shock?.BlackMarket??1):null
         };
     }
 
@@ -747,7 +751,9 @@ public static class MarketModel
         var mean=reference.MeanPrice(commodityId);
         if(mean<=0)return 0;
         var baseline=IllegalBase(snapshot,commodityId,mean,options);
-        if(snapshot.Flow is {} flow)return flow.Ask(commodityId,flow.Bid(commodityId,baseline,full:true));
+        // Above everything this station pays for the good, on the open market too, also after the commander's own sales there have recovered.
+        if(snapshot.Flow is {} flow)return flow.Ask(commodityId,Math.Max(flow.Bid(commodityId,baseline,full:true),
+            Math.Max(snapshot.Find(commodityId)?.SellPrice??0,snapshot.Undisturbed?.GetValueOrDefault(commodityId)??0)));
         return Math.Max(checked((long)Math.Ceiling(mean*options.BlackMarketBuyPremium)),checked(baseline+1));
     }
     /// <summary>Available stock after local supply and prior purchases.</summary>
@@ -756,7 +762,7 @@ public static class MarketModel
         ArgumentNullException.ThrowIfNull(snapshot);
         options??=EconomyModelOptions.Default;options.Validate();
         if(state is not null&&state.MarketId!=snapshot.MarketId)throw new ArgumentException("Delta state belongs to another market.");
-        if(snapshot.Flow is {} flow)return Math.Max(0,flow.Supply+flow.Current(commodityId).Stock);
+        if(snapshot.Flow is {} flow)return flow.Stock(commodityId);
         var delta=state is not null&&state.Commodities.TryGetValue(commodityId,out var d)?Decay(d,snapshot.EvaluatedUnixMs,options.RecoveryHalfLifeHours).Stock:0;
         return Math.Max(0,options.BlackMarketStock+delta);
     }
@@ -769,7 +775,7 @@ public static class MarketModel
     {
         ArgumentNullException.ThrowIfNull(market);
         options??=EconomyModelOptions.Default;options.Validate();
-        if(law is null||!market.HasBlackMarket||!options.BlackMarketBuys||!law.Offers(commodityId))return null;
+        if(law is null||!market.HasBlackMarket||!options.BlackMarketBuys||!(snapshot.Flow?.Carries(commodityId)??law.Offers(commodityId)&&law.IsIllegal(commodityId)))return null;
         var price=BlackMarketBuyPrice(snapshot,commodityId,reference,options);
         return price<=0?null:new(BlackMarketStock(snapshot,state,commodityId,options),price);
     }
@@ -840,7 +846,7 @@ public static class MarketModel
         var flow=price>0&&reference.MeanPrice(row.Id)>0?snapshot.Flow:null;
         var demand=flow?.Demand(row.Id)??row.Demand;
         return row with{SellPrice=price,FencePrice=price,Legality=IllegalLegality,Stock=stock,BuyPrice=offer?.BuyPrice??0,
-            StockBracket=Bracket(stock,flow?.Supply??options.BlackMarketStock),Producer=stock>0?1:0,
+            StockBracket=Bracket(stock,flow?.Nominal(row.Id)??options.BlackMarketStock),Producer=stock>0?1:0,
             Demand=demand,DemandBracket=flow is null?row.DemandBracket:Bracket(demand,flow.Capacity(row.Id)),
             Consumer=flow is null?row.Consumer:demand>0?1:0};
     }
@@ -903,6 +909,41 @@ public static class MarketModel
                 ?row with{FencePrice=BlackMarketPrice(snapshot,law,row.Id,true,reference,options)}:row)
             .Where(Priced).Concat(SearchRescue(market,reference)).ToArray();
     }
+    /// <summary>
+    /// The rows of <see cref="BlackMarket"/> for a black market that also sells (POLICY owner 2026-10-29), served with allowsDumping=false. EVIDENCE (client
+    /// 337337, 0x141f186a0 and 0x141eeb700): with allowsDumping=true, the official station reply, the black-market screen
+    /// never creates a purchase row. With false it shows every row with stock as a purchase and every row with demand as a sale, whatever its legality,
+    /// and hides a clean sale without demand even for cargo in the hold. So only the goods illegal here are served, plus the <paramref name="stolen"/>
+    /// legal goods, which are fenced only, and at a criminal system the goods it sells under the counter while its commodity market only buys them. Every row carries the price market/trade pays (<see cref="BlackMarketPrice"/>), not the
+    /// commodity market's opportunistic price or the rescue contact's. An exhausted demand is served as <paramref name="held"/> (units in the hold by commodity), so the cargo stays sellable.
+    /// </summary>
+    public static IReadOnlyList<MarketCommodity> SellingBlackMarket(IReadOnlyList<MarketCommodity> blackMarket,MarketSnapshot snapshot,EconomyMarket market,
+        SystemEconomy? system,EconomyReference reference,IEnumerable<uint> stolen,IReadOnlyDictionary<uint,long> held,EconomyModelOptions? options=null)
+    {
+        ArgumentNullException.ThrowIfNull(blackMarket);ArgumentNullException.ThrowIfNull(stolen);ArgumentNullException.ThrowIfNull(held);
+        var law=new BlackMarketLaw(market,system,reference);var fenced=stolen.ToHashSet();
+        var rows=new List<MarketCommodity>();
+        foreach(var listed in blackMarket)
+        {
+            var row=listed;
+            if(law.IsIllegal(row.Id))
+            {
+                // A prohibited rescue good comes from the rescue contact's list, not from IllegalRow.
+                if(row.Legality!=IllegalLegality&&BlackMarketPrice(snapshot,law,row.Id,false,reference,options) is var price)
+                    row=row with{SellPrice=price,FencePrice=price,Legality=IllegalLegality,Stock=0,BuyPrice=0,StockBracket=0,Producer=0};
+                rows.Add(row.Demand<=0&&held.GetValueOrDefault(row.Id) is var units and >0?row with{Demand=units,DemandBracket=1,Consumer=1}:row);
+            }
+            else
+            {
+                // A legal good is here to be fenced (stolen), or bought when the station only buys it openly. Its clean sale belongs to the commodity market: no demand.
+                var offer=snapshot.Flow is null?null:BlackMarketOffer(snapshot,market,law,null,row.Id,reference,options);
+                if(offer is not {Stock:>0}&&!fenced.Contains(row.Id))continue;
+                rows.Add(row with{FencePrice=BlackMarketPrice(snapshot,law,row.Id,true,reference,options),Stock=offer?.Stock??0,BuyPrice=offer?.BuyPrice??0,
+                    StockBracket=offer is null?0:Bracket(offer.Stock,snapshot.Flow!.Nominal(row.Id)),Producer=offer is {Stock:>0}?1:0,Demand=0,DemandBracket=0,Consumer=0});
+            }
+        }
+        return rows;
+    }
 }
 
 /// <summary>A black market's sale to the commander: units on offer and the unit price (<see cref="MarketModel.BlackMarketOffer"/>).</summary>
@@ -913,7 +954,9 @@ public sealed record BlackMarketOffer(long Stock,long BuyPrice);
 /// 40% of commodity markets, e.g. Jameson Memorial). A good is illegal here when it is
 /// (a) prohibited at this market, or
 /// (b) prohibited at another market of the same controlling faction in the same system (the polity the starsystem document groups), or
-/// (c) in a galaxy-wide contraband category of the commodity reference (<see cref="ContrabandCategories"/>: narcotics, slaves, weapons),
+/// (c) banned by the owner's side when none of the owner's markets here came with a list (<see cref="ContrabandLaws"/>: superpower and government; e.g. Imperial Slaves are ordinary cargo in the Empire), or
+/// (d) a good that table does not decide in a contraband category of the commodity reference (<see cref="ContrabandCategories"/>; rare goods), or
+/// (e) at a market without a law, any good of those categories (an owner without a known government), and of the smuggler catalogue (a criminal one),
 /// unless this market trades it legally (a pack row with a price that is not prohibited here): the black market never buys what the
 /// commodity market next to it sells or buys legally, so a buy-here, fence-here loop is impossible.
 /// </summary>
@@ -924,25 +967,37 @@ public sealed class BlackMarketLaw
     private readonly EconomyMarket market;
     private readonly EconomyReference reference;
     private readonly HashSet<uint> polity;
+    private readonly (string Allegiance,string Government) owner;
+    private readonly bool lawless,listed;
     public BlackMarketLaw(EconomyMarket market,SystemEconomy? system,EconomyReference reference)
     {
         ArgumentNullException.ThrowIfNull(market);ArgumentNullException.ThrowIfNull(reference);
         this.market=market;this.reference=reference;
+        owner=ContrabandLaws.Owner(market,system);lawless=EconomyTrade.CriminalSystem(system)||owner.Government==EconomyTrade.CriminalGovernment;
         polity=market.ControllingFaction.Length==0||system is null?[]
             :system.Markets.Where(other=>other.MarketId!=market.MarketId&&string.Equals(other.ControllingFaction,market.ControllingFaction,StringComparison.Ordinal))
                 .SelectMany(other=>other.Prohibited).ToHashSet();
+        listed=market.Prohibited.Count>0||polity.Count>0;
     }
     public bool IsIllegal(uint commodityId)
     {
         if(market.IsProhibited(commodityId))return true;
         if(market.Row(commodityId) is {} row&&(row.BuyPrice>0||row.SellPrice>0))return false;
-        return polity.Contains(commodityId)||IsContraband(commodityId);
+        if(polity.Contains(commodityId))return true;
+        if(!ContrabandLaws.Known.Contains(commodityId))return IsContraband(commodityId);
+        // The owner's captured lists are complete: a table good missing from them is allowed here.
+        if(!lawless&&listed)return false;
+        return (lawless?null:ContrabandLaws.Bans(commodityId,owner.Allegiance,owner.Government))??(IsContraband(commodityId)||lawless&&ContrabandLaws.Stocked.Contains(commodityId));
     }
     private bool IsContraband(uint commodityId)=>ContrabandCategories.Contains(reference.Category(commodityId).Trim(),StringComparer.OrdinalIgnoreCase);
     /// <summary>
     /// Goods this black market also SELLS (LOCAL POLICY, owner decision 2026-10-29: buying there is allowed, very expensive): illegal here,
     /// in a contraband category (narcotics, slaves, weapons), made anywhere (the client table's createdAnywhere; rare goods are not), with a
-    /// galactic mean. Salvage, mission and rare goods stay sell-only, so a mission's cargo or a rare-goods run cannot be bought here.
+    /// galactic mean. Salvage and mission goods stay sell-only, so a mission's cargo cannot be bought here. A few rare goods appear
+    /// in small lots at criminal systems only (ContrabandFlow), never the two an engineer asks for.
     /// </summary>
-    public bool Offers(uint commodityId)=>IsIllegal(commodityId)&&IsContraband(commodityId)&&reference.CreatedAnywhere(commodityId)&&reference.MeanPrice(commodityId)>0;
+    public bool Offers(uint commodityId)=>(ContrabandLaws.Stocked.Contains(commodityId)||IsContraband(commodityId)&&reference.CreatedAnywhere(commodityId))
+        &&reference.MeanPrice(commodityId)>0&&(IsIllegal(commodityId)||lawless&&!SoldOpenly(commodityId));
+    // A criminal market that only buys such a good openly still sells it under the counter; the open sale stays as it is.
+    private bool SoldOpenly(uint commodityId)=>market.Row(commodityId) is {BuyPrice:>0};
 }

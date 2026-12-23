@@ -435,9 +435,9 @@ internal static class NativeShipyardServices
             // its infinite rebuilds fill the bay); back to a fighter the rebuilds stay. PurchasedAt dates the store loadout (POLICY: server time).
             var store=loadout.Bundle is not null;
             var capacity=NativeLaunchbay.BayLayout(current.Modules.FirstOrDefault(value=>value.Name==entry.Slot)?.Module?.Name)?.Rebuilds??entry.Rebuilds;
-            // The kept weapon groups number the old vehicle's slots: the new one starts from its own loadout's groups.
+            // The kept weapon groups number the old vehicle's slots and its cosmetics belong to its hull: the new one starts from its own loadout.
             entry=entry with{Template=loadout.Template,Variant=loadout.Variant,PurchasedAt=store?shop.Now():null,Rebuilds=store?Math.Max(capacity,entry.Rebuilds):entry.Rebuilds,
-                Firegroups=null,FiregroupSelected=null};
+                Firegroups=null,FiregroupSelected=null,Cosmetics=null};
             candidate=NativeLaunchbay.With(save,current.Id,entry) with{Snapshot=save.Snapshot with{Credits=save.Snapshot.Credits-price}};
         }
         CommitBay(account,candidate);
@@ -1055,10 +1055,26 @@ internal static class NativeShipyardServices
         {
             if(!uint.TryParse(NativeProfileData.Field(query,"moduleId"),NumberStyles.None,CultureInfo.InvariantCulture,out var cosmetic)||cosmetic==0)
                 throw new NativeDataException(400,"Invalid native field: moduleId");
-            var fitted=FitCosmetic(account,save,ship,type,NativeProfileData.Field(query,"slotName"),cosmetic,shop,out var replay);
+            var slotName=NativeProfileData.Field(query,"slotName");
+            // The Livery screen names the vessel it shows (EVIDENCE: vesselId in every captured fit; the client takes the ship's id, or for a bay
+            // vehicle the "slot" of its launchbay entry, 337337 0x4882110 and 0x48F20F5). A vehicle's cosmetic must never reach the ship: a Scorpion
+            // paint in the ship's PaintJob slot crashed the session when the ship was shown (owner 2026-12-23).
+            var vessel=uint.TryParse(query.GetValueOrDefault("vesselId"),NumberStyles.None,CultureInfo.InvariantCulture,out var named)?named:ship.Id;
+            var (parent,vehicle)=vessel==ship.Id?default:save.LaunchBays.SelectMany(pair=>pair.Value.Select(entry=>(pair.Key,Entry:entry))).FirstOrDefault(pair=>pair.Entry.VehicleId==vessel);
+            var replay=false;NativeCommanderSave? fitted=null;
+            if(vessel==ship.Id)fitted=FitCosmetic(account,save,ship,type,slotName,cosmetic,shop,out replay);
+            else if(vehicle is null)CosmeticUnapplied(type,slotName,cosmetic,"the save holds no vessel "+vessel.ToString(CultureInfo.InvariantCulture)+" to paint");
+            else fitted=FitVehicleCosmetic(account,save,parent,vehicle,type,slotName,cosmetic,shop,out replay);
             if(fitted is not null){Commit(account,fitted);save=fitted;ship=CurrentShip(fitted);}
+            DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("info","shipyard","cosmetic.fit","Livery fit answered.",new Dictionary<string,string?>
+                {["vesselId"]=vessel.ToString(CultureInfo.InvariantCulture),["vessel"]=vehicle?.Template??(vessel==ship.Id?ship.Name:null),["transactionType"]=type,["slotName"]=slotName,
+                 ["moduleId"]=cosmetic.ToString(CultureInfo.InvariantCulture),["result"]=fitted is not null?"applied":replay?"replay":"unchanged"});
             CoinsDiffer(finalCoins,save.MercCoins,type);
-            var document=TradeDocument(shop,save,docked,save.Snapshot.Credits,ship,unlocked,account);
+            // EVIDENCE (337337 0x48EA290, 0x49428A0): the screen reads the reply's "ship" and ignores a document whose name is not the hull it shows, so a
+            // painted vehicle is answered with its own document (the shape of the specialise reply).
+            var painted=vehicle is null?null:NativeLaunchbay.Entries(save,parent).FirstOrDefault(value=>value.VehicleId==vessel);
+            var document=TradeDocument(shop,save,docked,save.Snapshot.Credits,ship,unlocked,account,
+                painted is not null&&NativeLaunchbay.Find(painted.Template,painted.Variant) is not null?NativeLaunchbay.VehicleDocument(save,parent,painted,null):null);
             // Captured (full-20261029-213852 18:48:13): a buy naming the module the slot already holds answers 200 with <status>REPLAY</status>
             // as the first child, the rest of the document unchanged.
             if(replay)document.AddFirst(new XElement("status","REPLAY"));
@@ -1425,11 +1441,12 @@ internal static class NativeShipyardServices
     /// The captured modules/trade body (every official reply, cosmetic fits included): modules (offers), credits, debt, mercCoins,
     /// ship, storage, storageSlots, storageCapacity. mercCoins is the commander's absolute coin balance after the trade (the client
     /// assigns it, X-177), so any outfitting trade also refreshes a coin display left stale by a mission turn-in.
+    /// <paramref name="painted"/>: the document of a painted launch-bay vehicle, served as "ship" in place of the current ship.
     /// </summary>
     private static XElement TradeDocument(ShipyardCatalogue shop,NativeCommanderSave save,ulong docked,long credits,NativeShipSnapshot ship,IReadOnlyCollection<string> unlocked,
-        AccountState account)=>
+        AccountState account,JsonObject? painted=null)=>
         new("data",ModuleOffers(shop,save,docked,unlocked,account),new XElement("credits",credits),new XElement("debt",save.Profile.Debt),new XElement("mercCoins",save.MercCoins),
-            Xml("ship",TradeShip(save,ship,account.NativeMining)),StorageDocument(save,shop,shop.Now()),StorageSlots(save),new XElement("storageCapacity",StorageCapacity));
+            Xml("ship",painted??TradeShip(save,ship,account.NativeMining)),StorageDocument(save,shop,shop.Now()),StorageSlots(save),new XElement("storageCapacity",StorageCapacity));
     /// <summary>
     /// The modules/trade ship: the compact <see cref="NativeStationModel.Ship"/> plus the refinery member of a ship with a refinery fitted
     /// (EVIDENCE full-20261119-231024: the two trades of a refinery ship carry it, the ten trades before it was fitted do not). POLICY: the
@@ -1473,14 +1490,8 @@ internal static class NativeShipyardServices
         }
         else
         {
-            var known=catalogue.Modules.FirstOrDefault(value=>value.Id==id);
-            var item=shop.Cosmetic(id);
-            if(NativeLocalCosmetics.Parts.TryGetValue(id,out var local)
-                &&(item is null||item.Name!=local.Name||known!=null&&known.Name!=local.Name
-                    ||slotName!=local.Slot||!string.Equals(ship.Name,local.Hull,StringComparison.OrdinalIgnoreCase)
-                    ||!shop.OwnsCosmetic(account,item)))return Unapplied("local cosmetic is not owned or does not match this ship and slot");
-            var name=known?.Name??item?.Name??(shop.Prices() is {} prices&&prices.Modules.TryGetValue(id,out var listed)?listed.Name:null);
-            if(name is null)return Unapplied("no staged store item, catalogue or price entry names the module");
+            var name=CosmeticName(account,catalogue,ship.Name,slotName,id,shop,out var problem);
+            if(name is null)return Unapplied(problem!);
             // The slot's own resource default (VesselVoice: VoicePack_Verity) is free and always available: fitted back in the zero-id
             // resource form the starter factory and ship purchases record, never as an ARX purchase or a second catalogue binding.
             var resource=catalogue.Ships.FirstOrDefault(value=>value.Name==ship.Name)?.Modules.FirstOrDefault(value=>value.Name==slotName)?.ResourceDefaultName
@@ -1491,13 +1502,8 @@ internal static class NativeShipyardServices
                 var free=new NativeModuleSnapshot{Id=0,Name=resource,Value=0,Excess=0,On=true,Priority=2,HealthMillion=FullHealth,Free=true,Default=current?.Default};
                 return WithShip(save,ship with{Modules=ship.Modules.Select((value,position)=>position==index?value with{Module=free}:value).ToArray()},save.Snapshot.Credits);
             }
-            // The same entitlement set the store, GET user and the session vector report (NativeCosmetics); never a 4xx (Livery disconnect).
-            if(known is null&&item is not null&&!shop.OwnsCosmetic(account,item))return Unapplied("store item "+item.Sku+" is not owned");
-            if(known is null)
-            {
-                if(catalogue.Modules.Any(value=>string.Equals(value.Name,name,StringComparison.Ordinal)))return Unapplied("the name is bound to another id");
-                catalogue=catalogue with{Modules=[..catalogue.Modules,new NativeModuleDefinition(id,name)]};
-            }
+            if(BindCosmetic(account,catalogue,id,name,shop,out problem) is not {} bound)return Unapplied(problem!);
+            catalogue=bound;
             if(current?.Id==id){replay=true;return null;}
             // The voice slot keeps its resource default block (captured VesselVoice modules carry default VoicePack_Verity, cost 0).
             module=new(){Id=id,Name=name,Value=0,Excess=0,On=true,Priority=slotName.StartsWith("ShipKit",StringComparison.Ordinal)?1u:2u,
@@ -1505,12 +1511,70 @@ internal static class NativeShipyardServices
         }
         var changed=ship with{Modules=ship.Modules.Select((value,position)=>position==index?value with{Module=module}:value).ToArray()};
         return WithShip(save,changed,save.Snapshot.Credits) with{Catalogue=catalogue};
-        NativeCommanderSave? Unapplied(string reason)
+        NativeCommanderSave? Unapplied(string reason)=>CosmeticUnapplied(type,slotName,id,reason);
+    }
+    /// <summary>
+    /// The same fit on a launch-bay vehicle: identity, ownership, replay and the never-refused rule are those of <see cref="FitCosmetic"/>; the change is kept on
+    /// the bay entry (<see cref="NativeLaunchbayEntry.Cosmetics"/>). The loadout's own module needs no ownership. INFERENCE: no official fit of a vehicle was
+    /// captured, the module takes the captured ship form.
+    /// </summary>
+    private static NativeCommanderSave? FitVehicleCosmetic(AccountState account,NativeCommanderSave save,uint parent,NativeLaunchbayEntry entry,string type,string slotName,uint id,
+        ShipyardCatalogue shop,out bool replay)
+    {
+        replay=false;
+        if(NativeLaunchbay.Find(entry.Template,entry.Variant) is not {} loadout||loadout.Modules.FirstOrDefault(value=>value.Name==slotName) is not {} slot)
+            return CosmeticUnapplied(type,slotName,id,"the vehicle has no such slot");
+        var current=NativeLaunchbay.Fitted(entry,loadout).First(value=>value.Name==slotName).Module;
+        NativeModuleDefinition? module=null;var catalogue=save.Catalogue;
+        if(type=="sell")
         {
-            DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("warning","data.authority","cosmetic.unapplied","A cosmetic fit was acknowledged without applying it.",
-                new Dictionary<string,string?>{["transactionType"]=type,["slotName"]=slotName,["moduleId"]=id.ToString(CultureInfo.InvariantCulture),["reason"]=reason});
-            return null;
+            if(current is null||current==slot.Module&&current.Default)return null;
+            if(current.Id!=id)CosmeticUnapplied(type,slotName,id,"the slot held module "+current.Id.ToString(CultureInfo.InvariantCulture)+"; emptied anyway");
         }
+        else
+        {
+            if(current?.Id==id){replay=true;return null;}
+            if(slot.Module is {} own&&own.Id==id)module=new(own.Id,own.Name);
+            else
+            {
+                var name=CosmeticName(account,catalogue,loadout.Hull,slotName,id,shop,out var problem);
+                if(name is null)return CosmeticUnapplied(type,slotName,id,problem!);
+                if(BindCosmetic(account,catalogue,id,name,shop,out problem) is not {} bound)return CosmeticUnapplied(type,slotName,id,problem!);
+                catalogue=bound;module=new(id,name);
+            }
+        }
+        return NativeLaunchbay.With(save,parent,NativeLaunchbay.Dress(entry,slot,module)) with{Catalogue=catalogue};
+    }
+    private static NativeCommanderSave? CosmeticUnapplied(string type,string slotName,uint id,string reason)
+    {
+        DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("warning","data.authority","cosmetic.unapplied","A cosmetic fit was acknowledged without applying it.",
+            new Dictionary<string,string?>{["transactionType"]=type,["slotName"]=slotName,["moduleId"]=id.ToString(CultureInfo.InvariantCulture),["reason"]=reason});
+        return null;
+    }
+    /// <summary>The name behind cosmetic <paramref name="id"/> for a vessel of hull <paramref name="hull"/> (save catalogue, staged store item, price list), or null and why.</summary>
+    private static string? CosmeticName(AccountState account,NativeSavegameCatalogue catalogue,string hull,string slotName,uint id,ShipyardCatalogue shop,out string? problem)
+    {
+        var known=catalogue.Modules.FirstOrDefault(value=>value.Id==id);var item=shop.Cosmetic(id);problem=null;
+        if(NativeLocalCosmetics.Parts.TryGetValue(id,out var local)
+            &&(item is null||item.Name!=local.Name||known!=null&&known.Name!=local.Name
+                ||slotName!=local.Slot||!string.Equals(hull,local.Hull,StringComparison.OrdinalIgnoreCase)
+                ||!shop.OwnsCosmetic(account,item)))problem="local cosmetic is not owned or does not match this ship and slot";
+        else if((known?.Name??item?.Name??(shop.Prices() is {} prices&&prices.Modules.TryGetValue(id,out var listed)?listed.Name:null)) is not {} name)
+            problem="no staged store item, catalogue or price entry names the module";
+        else if(NativeLaunchbay.CosmeticHull(name) is {} other&&!string.Equals(other,hull,StringComparison.OrdinalIgnoreCase))problem="the item is made for "+other;
+        else return name;
+        return null;
+    }
+    /// <summary>The catalogue binding <paramref name="id"/> to <paramref name="name"/> once the commander may use it (the entitlement set the store, GET user and the
+    /// session vector report, NativeCosmetics), or null and why not; never a 4xx (Livery disconnect).</summary>
+    private static NativeSavegameCatalogue? BindCosmetic(AccountState account,NativeSavegameCatalogue catalogue,uint id,string name,ShipyardCatalogue shop,out string? problem)
+    {
+        problem=null;
+        if(catalogue.Modules.Any(value=>value.Id==id))return catalogue;
+        if(shop.Cosmetic(id) is {} item&&!shop.OwnsCosmetic(account,item))problem="store item "+item.Sku+" is not owned";
+        else if(catalogue.Modules.Any(value=>string.Equals(value.Name,name,StringComparison.Ordinal)))problem="the name is bound to another id";
+        else return catalogue with{Modules=[..catalogue.Modules,new NativeModuleDefinition(id,name)]};
+        return null;
     }
     // ---------- ARX ship bundles (NativeStoreBundles; TEST-CHEATS.md "ARX ship bundles") ----------
     /// <summary>

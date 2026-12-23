@@ -107,7 +107,11 @@ public static class OfflineLaunchEnvironment
 
     public static bool RemoteClientSetting(string name) => name is "EDO_LOG_PACKETS" or "EDO_AUTHORED_PROBE"
         or "EDO_AUTHORED_INJECT" or "EDO_GALAXY_PROBE" or "EDO_GALAXY_SERVER_VARIANT" or "EDO_CARRIER_PAINT_PROBE" or "EDO_CAPABILITY_PROBE"
-        or "EDO_GUARD_PROBE" or "EDO_GUARD_LOOKUP_RVA" or "EDO_NAVIGATOR" or "EDO_AUTOPILOT_PROBE" or "EDO_HONK_TREE";
+        or "EDO_GUARD_PROBE" or "EDO_GUARD_LOOKUP_RVA" or "EDO_NAVIGATOR" or "EDO_AUTOPILOT_PROBE" or "EDO_HONK_TREE" or NativeClientValues.Variable;
+
+    /// <summary>Client-only names that are neither in the frozen <see cref="Approved"/> contract nor a server setting: the bootstrapper hands them to
+    /// the game, the server and its settings contract never see them.</summary>
+    public static IReadOnlyList<string> GameOnly { get; } = Array.AsReadOnly(new[] { NativeClientValues.Variable });
 
     /// <summary>The shape of a setting name the launcher may hand on. Anything else (PATH, DOTNET_*, COR_*, a lower-case variant) is not a setting at all.</summary>
     public static bool WellFormedName(string? name) => name is { Length: > 4 and <= 64 } && name.StartsWith("EDO_", StringComparison.Ordinal)

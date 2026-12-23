@@ -332,7 +332,11 @@ public static class StarsystemDocumentBuilder
                 writer.WriteStartObject("laws");PolityLaws.WriteCrimes(writer,owner.Allegiance,owner.Government);Empty(writer,"modifiers");writer.WriteEndObject();
                 writer.WriteStartObject("illegalCommodities");
                 var illegal=0;
-                foreach(var id in markets.SelectMany(m=>m.Prohibited).Distinct().Order())writer.WriteString((illegal++).ToString(CultureInfo.InvariantCulture),reference.Symbol(id));
+                // About half of the pack's markets came without a list; a polity with none gets its side's law, less what it trades openly.
+                var banned=markets.SelectMany(m=>m.Prohibited).Distinct().ToArray();
+                if(banned.Length==0&&markets.Any(m=>m.Commodities.Count>0&&!m.IsFleetCarrier))
+                    banned=ContrabandLaws.Known.Where(id=>ContrabandLaws.Bans(id,owner.Allegiance,owner.Government)==true&&!markets.Any(m=>m.Row(id) is {} row&&(row.BuyPrice>0||row.SellPrice>0))).ToArray();
+                foreach(var id in banned.Order())writer.WriteString((illegal++).ToString(CultureInfo.InvariantCulture),reference.Symbol(id));
                 writer.WriteEndObject();
                 Empty(writer,"restrictedCommodities");
                 writer.WriteNumber("controllingMinorFaction",owner.Id);

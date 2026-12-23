@@ -101,7 +101,7 @@ internal sealed partial class NativeMarketServices
         var blackMarket=Flag(query,"blackmarket");var searchRescue=Flag(query,"searchrescue");
         if(blackMarket&&searchRescue)throw new NativeDataException(400,"Native market list selects one variant only.");
         using var inventory=Inventory(account);
-        if(!searchRescue&&OwnerRows(account,marketId,blackMarket) is {} rows)return EconomyMappers.MarketList(inventory.RootElement,rows,allowsDumping:true);
+        if(!searchRescue&&OwnerRows(account,marketId,blackMarket) is {} rows)return EconomyMappers.MarketList(inventory.RootElement,rows,allowsDumping:!blackMarket);
         return ListFor(state,account.NativeSave?.Profile.CurrentSystem??0,marketId,inventory.RootElement,blackMarket,searchRescue,NativeContentBuild.LawAndDisorder(account));
     }
 
@@ -208,7 +208,7 @@ internal sealed partial class NativeMarketServices
             var snapshot=MarketModel.Evaluate(found.Market,found.System,delta,clock(),found.Reference,options,lawAndDisorder);
             commodities=searchRescue?MarketModel.SearchRescue(found.Market,found.Reference):Commodities(snapshot,delta,found.System,found.Market,found.Reference,found.Native,inventory,blackMarket);
         }
-        return EconomyMappers.MarketList(inventory,commodities,allowsDumping:true);
+        return EconomyMappers.MarketList(inventory,commodities,allowsDumping:AllowsDumping(blackMarket&&!searchRescue));
     }
 
     /// <summary>
@@ -360,7 +360,7 @@ internal sealed partial class NativeMarketServices
             using(var inventory=Inventory(account))
             {
                 var commodities=Commodities(result.Snapshot,result.State,found.System,found.Market,found.Reference,found.Native,inventory.RootElement,blackMarket);
-                reply=new(200,EconomyMappers.MarketTrade(nextCredits,save.Profile.Debt,inventory.RootElement,now,commodities,allowsDumping:true));
+                reply=new(200,EconomyMappers.MarketTrade(nextCredits,save.Profile.Debt,inventory.RootElement,now,commodities,allowsDumping:AllowsDumping(blackMarket)));
             }
             // Same in-memory state as the account: the surrounding StateStore.Update persists both in one replace or neither.
             if(nextDeltas is not null)state.MarketDeltas=nextDeltas;
@@ -417,12 +417,22 @@ internal sealed partial class NativeMarketServices
     /// list/trade commodity maps carry the market's priced rows and, from the native commodities it does not trade, the goods its black market fences
     /// (a commodity without any price is not served: MarketModel.Listing); goods illegal here are written
     /// with legality "I", their black-market price and the black-market offer's stock and buy price from <paramref name="delta"/>
-    /// (MarketModel.Listing). blackmarket=1 serves the same map plus stolen inventory goods, or nothing without a black market (MarketModel.BlackMarket).
+    /// (MarketModel.Listing). blackmarket=1 serves the black market's own goods and the stolen inventory goods (MarketModel.SellingBlackMarket), or nothing
+    /// without a black market; with purchases switched off, the official map: the same rows plus stolen inventory goods (MarketModel.BlackMarket).
     /// </summary>
     private IReadOnlyList<MarketCommodity> Commodities(MarketSnapshot snapshot,MarketDeltaState? delta,SystemEconomy system,EconomyMarket market,EconomyReference reference,
-        IReadOnlyDictionary<uint,NativeCommodityInfo> native,JsonElement inventory,bool blackMarket)=>blackMarket
-        ?MarketModel.BlackMarket(snapshot,market,system,reference,native.Keys,EconomyMappers.StolenCommodities(inventory,reference),options,delta)
-        :MarketModel.Listing(snapshot,market,system,reference,native.Keys,options,delta);
+        IReadOnlyDictionary<uint,NativeCommodityInfo> native,JsonElement inventory,bool blackMarket)
+    {
+        if(!blackMarket)return MarketModel.Listing(snapshot,market,system,reference,native.Keys,options,delta);
+        var stolen=EconomyMappers.StolenCommodities(inventory,reference);
+        var rows=MarketModel.BlackMarket(snapshot,market,system,reference,native.Keys,stolen,options,delta);
+        return AllowsDumping(blackMarket)?rows:MarketModel.SellingBlackMarket(rows,snapshot,market,system,reference,stolen,EconomyMappers.HeldCommodities(inventory,reference),options);
+    }
+    /// <summary>
+    /// The reply's allowsDumping. On the black-market screen the client offers purchases only when it is false (MarketModel.SellingBlackMarket), so it is
+    /// false exactly while black markets sell (POLICY, EconomyModelOptions.BlackMarketBuys); every other reply is true, as captured.
+    /// </summary>
+    private bool AllowsDumping(bool blackMarket)=>!(blackMarket&&options.BlackMarketBuys);
 
     private (EconomyPack Pack,EconomyReference Reference,IReadOnlyDictionary<uint,NativeCommodityInfo> Native)? Pack()
     {
