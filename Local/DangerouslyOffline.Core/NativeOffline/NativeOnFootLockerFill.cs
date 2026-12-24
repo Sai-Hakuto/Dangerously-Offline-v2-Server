@@ -15,7 +15,7 @@ public sealed record LockerFillCategory(string List,int CatalogueRows,int? Capac
 /// fill-locker (TEST CONVENIENCE for an owner's private world, TEST-CHEATS.md section 6): tops every on-foot microresource of the local catalogue up
 /// to a requested quantity in the imported ship locker (NativeOnFootInventory.ShipLocker, served verbatim by commander/savegame).
 /// <list type="bullet">
-/// <item>Catalogue: the 198 bartender rows (53 items, 33 components, 112 data; <see cref="BartenderRows"/>) and the 6 Pioneer Supplies consumables
+/// <item>Catalogue: the 200 bartender rows (54 items, 33 components, 113 data; <see cref="BartenderRows"/>) and the 6 Pioneer Supplies consumables
 /// (<see cref="Consumables"/>). New rows have the captured locker row shape {id, quantity, value: string}: value = the untaxed Pioneer base for a
 /// consumable (EVIDENCE: the consumable buy reply), else the bartender sell price (EVIDENCE: the settlement loot table of GROUND-MISSIONS-STATUS.md:
 /// every captured locker value equals credits_sell_baseprice).</item>

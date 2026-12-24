@@ -352,7 +352,7 @@ internal sealed partial class NativeCommunityGoalServices
             if(now>End(known,entry)+RetentionSeconds)throw new NativeDataException(409,"That community goal reward has lapsed.");
             if(state.Reward<=0)throw new NativeDataException(409,"That community goal paid no reward at this standing.");
             var save=NativeStationModel.Current(account);
-            NativeStationModel.RequireDockedAt(save,known.MarketId);
+            NativeStationModel.RequireCommanderAt(save,known.MarketId);
             var credits=checked(save.Snapshot.Credits+state.Reward);
             NativeStationModel.Commit(account,save with{Snapshot=save.Snapshot with{Credits=credits}});
             entry.Redeemed=true;entry.RewardPaid=state.Reward;

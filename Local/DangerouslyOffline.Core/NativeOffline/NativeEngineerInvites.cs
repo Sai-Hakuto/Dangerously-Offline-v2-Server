@@ -43,7 +43,7 @@ public sealed class NativeEngineerCounters
     internal const int MaximumList=100_000;
     internal const double MaximumValue=1e12;
     /// <summary>Counter keys: mining.converted.qty (EVIDENCE key), shuttle.distance, bartender.&lt;item id&gt; and bartender.colonia.&lt;item id&gt;
-    /// for the on-foot invite items, referral.&lt;engineer id&gt; (a completed on-foot referral hand-in).</summary>
+    /// for the on-foot invite items, referral.&lt;engineer id&gt; (a completed on-foot referral hand-in), referral.visited.&lt;engineer id&gt; (met).</summary>
     public Dictionary<string,double> Values{get;set;}=new(StringComparer.Ordinal);
     /// <summary>Distinct markets the commander bought or sold commodities at (D4, trade.marketCount).</summary>
     public List<ulong> Markets{get;set;}=[];
@@ -52,6 +52,9 @@ public sealed class NativeEngineerCounters
     internal const string Mining="mining.converted.qty",Shuttle="shuttle.distance";
     internal static string Bartender(uint item,bool colonia)=>(colonia?"bartender.colonia.":"bartender.")+item.ToString(CultureInfo.InvariantCulture);
     internal static string Referral(uint engineer)=>"referral."+engineer.ToString(CultureInfo.InvariantCulture);
+    /// <summary>The pilot has met this on-foot engineer. The name keeps the referral. prefix on purpose: an older server refuses to open a save that
+    /// holds a counter outside the prefixes of <see cref="Keys"/>.</summary>
+    internal static string Visited(uint engineer)=>"referral.visited."+engineer.ToString(CultureInfo.InvariantCulture);
     internal static string FactionJob(ulong system,ulong giver)=>FormattableString.Invariant($"job.{system}.{giver}");
     internal static bool Keys(string key)=>key is Mining or Shuttle||key.StartsWith("bartender.",StringComparison.Ordinal)&&key.Length<=40
         ||key.StartsWith("job.",StringComparison.Ordinal)&&key.Length<=45
@@ -270,6 +273,41 @@ internal static class NativeEngineerInvites
             ReferredBy:[Baltanos,Bresa,Dayette]),
     ];
     internal static OnFootEngineer? FindOnFoot(uint id)=>OnFoot.FirstOrDefault(row=>row.Id==id);
+    /// <summary>
+    /// The modification names each on-foot engineer offers, from the served engineer definitions (crafting/engineer/list, EVIDENCE:
+    /// onfootengineers[id].onfootengineer.modifications{personasuit,personaweapon}). An engineer without that member is left out (not checked).
+    /// </summary>
+    internal static IReadOnlyDictionary<uint,IReadOnlySet<string>> OnFootOffers(JsonElement root)
+    {
+        var output=new Dictionary<uint,IReadOnlySet<string>>();
+        if(root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("onfootengineers",out var rows)||rows.ValueKind!=JsonValueKind.Object)return output;
+        foreach(var row in rows.EnumerateObject())
+        {
+            if(!uint.TryParse(row.Name,NumberStyles.None,CultureInfo.InvariantCulture,out var id)||row.Value.ValueKind!=JsonValueKind.Object
+                ||!row.Value.TryGetProperty("onfootengineer",out var definition)||definition.ValueKind!=JsonValueKind.Object
+                ||!definition.TryGetProperty("modifications",out var kinds)||kinds.ValueKind!=JsonValueKind.Object)continue;
+            var names=kinds.EnumerateObject().Where(kind=>kind.Value.ValueKind==JsonValueKind.Object).SelectMany(kind=>kind.Value.EnumerateObject()).Select(item=>item.Name).ToHashSet(StringComparer.Ordinal);
+            if(names.Count>0)output[id]=names;
+        }
+        return output;
+    }
+
+    /// <summary>
+    /// The invitation letter in the served engineer definitions (EVIDENCE: InvitationTitle and InvitationMessage in all 25 ship and 13 on-foot rows): the
+    /// sender is the row's display name (Name, on-foot rows only), else its name. Null when the row or a text is missing.
+    /// </summary>
+    internal static (string From,string Subject,string Body)? Invitation(JsonElement root,uint engineer)
+    {
+        if(root.ValueKind!=JsonValueKind.Object)return null;
+        foreach(var section in new[]{"engineers","onfootengineers"})
+        {
+            if(!root.TryGetProperty(section,out var rows)||rows.ValueKind!=JsonValueKind.Object
+                ||!rows.TryGetProperty(engineer.ToString(CultureInfo.InvariantCulture),out var row)||row.ValueKind!=JsonValueKind.Object)continue;
+            string? Text(string name)=>row.TryGetProperty(name,out var value)&&value.ValueKind==JsonValueKind.String&&value.GetString() is {Length:>0} text?text:null;
+            if((Text("Name")??Text("name")) is {} from&&Text("InvitationTitle") is {} subject&&Text("InvitationMessage") is {} body)return (from,subject,body);
+        }
+        return null;
+    }
 
     /// <summary>The captured on-foot row, member order engineer, invite, [referral], firstVisit, progression (EVIDENCE).</summary>
     internal static JsonObject OnFootRow(OnFootEngineer engineer,string word,long progress,long collected,bool firstVisit=false)

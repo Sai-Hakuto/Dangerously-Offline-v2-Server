@@ -375,6 +375,7 @@ internal static class NativeOnFootLocker
         }
         // Outstanding consumable grants are not kept: they left the held locker, which the bundle's replaces (returning them would create units).
         result.Backpack=held.Backpack;result.TransferReplays=held.TransferReplays;result.ConsumableGrants=null;
+        result.PremiumBought=held.PremiumBought;result.PremiumWeek=held.PremiumWeek;
         if(replaced>0)
             OfflineDiagnostics.Current?.Write("warning","profile","import.locker.replaced","The profile import replaced locker rows the server held.",
                 new Dictionary<string,string?>{["replaced"]=replaced.ToString(CultureInfo.InvariantCulture),["keptMissionRows"]=kept.ToString(CultureInfo.InvariantCulture),

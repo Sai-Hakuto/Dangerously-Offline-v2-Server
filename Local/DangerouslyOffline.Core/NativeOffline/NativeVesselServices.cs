@@ -57,6 +57,9 @@ internal static class NativeVesselServices
             if(vehicle is null&&NativeCombatServices.ShipGone(account.NativeCombat,ship))throw new NativeDataException(409,"The ship was destroyed; only a rebuy replaces it.");
             var boarded=NativeLaunchbay.Pilot(save,vehicle);
             if(boarded.OnFoot is not null)boarded=boarded with{OnFoot=null};
+            // The key kept for a ship left in another system (a long-range ride) is spent: the boarded ship is in the current system. It stays set when the
+            // commander took another ship there (a purchase or a swap at the destination), and a kept pin stops AlignSurfaceDocked at the next login.
+            if(boarded.ShipSystemKey is not null)boarded=boarded with{ShipSystemKey=null};
             // POLICY: boarding an owned vessel ends any taxi ride still marked boarded (TAXI.md); an unflown booking is kept.
             if(boarded.TaxiBooking is {Boarded:true})boarded=boarded with{TaxiBooking=null};
             CommitIfChanged(account,boarded);

@@ -50,6 +50,15 @@ public sealed class NativeCrime2Trust
     public int TrustworthyInteractions { get; set; }
 }
 
+/// <summary>The recent damage a ship did to settlement defences in one system: how many reports the current series holds and when the last one came.
+/// Judged by <see cref="NativeCrime2Laws.ForgivesShipBump"/>. Server-owned, never served to the client.</summary>
+public sealed class NativeCrime2ShipBumps
+{
+    public ulong System { get; set; }
+    public int Count { get; set; }
+    public long LastAt { get; set; }
+}
+
 /// <summary>
 /// The crime2 legal state of a 337337 commander (docs/v2/CRIME2-SLICE1.md "State"): confirmed fines and bounties per minor faction and per
 /// Power, unconfirmed bounties per system, the Pilots' Federation bounty, the honour counters, ship notoriety per slot and the danger flag.
@@ -85,6 +94,9 @@ public sealed class NativeCrime2Ledger
     /// <summary>The last commander/indanger flag and its Unix time (0: never sent).</summary>
     public bool InDanger { get; set; }
     public long InDangerAt { get; set; }
+    /// <summary>The current series of damage to settlement defences from a ship; null until the first one (and in older state).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeCrime2ShipBumps? ShipBumps { get; set; }
 
     /// <summary>The bounds checked when state.json loads (null is valid: no crime2 state yet).</summary>
     public static bool Valid(NativeCrime2Ledger? ledger) => ledger is null
@@ -97,7 +109,8 @@ public sealed class NativeCrime2Ledger
         && ledger.ShipNotoriety.Count <= MaximumShips
         && ledger.ShipNotoriety.All(ship => ship.Key >= 0 && double.IsFinite(ship.Value) && ship.Value is > 0 and <= NativeCrime2Laws.MaximumNotoriety)
         && ledger.NotorietyAt is not null && ledger.NotorietyAt.Count <= MaximumShips && ledger.NotorietyAt.All(ship => ship.Key >= 0 && ship.Value >= 0)
-        && ledger.InDangerAt >= 0;
+        && ledger.InDangerAt >= 0
+        && (ledger.ShipBumps is null || ledger.ShipBumps.Count is >= 0 and <= MaximumCounter && ledger.ShipBumps.LastAt >= 0);
 
     private static bool Map(Dictionary<ulong, NativeCrime2Penalty>? map, bool confirmed) => map is not null && map.Count <= MaximumJurisdictions
         && map.Values.All(entry => entry is not null && entry.Fine <= MaximumAmount && entry.Bounty <= MaximumAmount && entry.Systems is not null

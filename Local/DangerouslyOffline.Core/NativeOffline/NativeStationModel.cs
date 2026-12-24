@@ -163,6 +163,25 @@ internal static class NativeStationModel
     }
 
     /// <summary>
+    /// Services the commander uses in person (the shipyard counter, Vista Genomics, Universal Cartographics, the contacts): the commander must be at the
+    /// market, on foot there (<see cref="NativeTaxiServices.CommanderMarket"/>) or aboard the ship docked there. After a taxi ride the current ship is
+    /// docked elsewhere, so <see cref="RequireDockedAt"/> would refuse the commander at the counter (live 2026-12-23, shipyard/bundles/redeem).
+    /// </summary>
+    internal static ulong RequireCommanderAt(NativeCommanderSave save,ulong? market)
+    {
+        var here=NativeTaxiServices.CommanderMarket(save)??throw new NativeDataException(409,"The commander is not docked at a market.");
+        if(market is {} value&&value!=here)throw new NativeDataException(409,"The commander is not at that market.");
+        return here;
+    }
+    /// <summary>The read form of <see cref="RequireCommanderAt"/>: a supplied marketId must match the commander's market whenever the save records one.</summary>
+    internal static void RequireCommander(NativeCommanderSave save,IReadOnlyDictionary<string,string> query)
+    {
+        if(!query.ContainsKey("marketId"))return;
+        var market=ULong(query,"marketId");
+        if(NativeTaxiServices.CommanderMarket(save) is {} here&&here!=market)throw new NativeDataException(409,"The commander is not at that market.");
+    }
+
+    /// <summary>
     /// Cargo capacity derivable from fitted cargo racks: Int_CargoRack_SizeN holds 2^N tons (the corrosion-resistant variant is counted the
     /// same); Int_LargeCargoRack_SizeN holds 1.5 × 2^N (journal Loadout CargoCapacity: one large size-6 rack = 96, plus a size-5 rack = 128).
     /// Ships without a recognised rack have 0. A module clone rack (mod manager module.clone) holds the explicit capacity of the price list's

@@ -67,8 +67,11 @@ internal static partial class NativeOnFootVendorServices
     private static readonly int[][] UpgradeQuantities=[[1,1,1,2,2],[2,2,2,5,5],[4,4,4,9,9],[5,5,5,12,12]];
 
     internal static NativeDataReply? Handle(AccountState account,string method,string path,IReadOnlyDictionary<string,string> query,byte[] body,
-        Func<uint,string?>? cosmeticName=null,bool inferred=false,NativeCarrierNpcTradeOptions? carrierTrade=null)
+        Func<uint,string?>? cosmeticName=null,bool inferred=false,NativeCarrierNpcTradeOptions? carrierTrade=null,
+        Func<ulong,IReadOnlySet<string>?>? engineerOffers=null,long? unixNow=null)
     {
+        // One clock reading per request: the premium stock changes with the week (Thursday 07:00 UTC).
+        var now=unixNow??DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         if(!path.StartsWith(Root,StringComparison.Ordinal))return null;
         if(path==Items)
         {
@@ -83,12 +86,12 @@ internal static partial class NativeOnFootVendorServices
                 Log("info","vendor.items.empty","Vendor type without a local catalogue; answered the empty document of its shape.",path,method,query,body);
             return NativeDataReply.Json(vendorType switch
             {
-                PioneerSupplies=>Catalogue(TaxRate(account,market),stocked:true),
+                PioneerSupplies=>WithPremiumStock(Catalogue(TaxRate(account,market),stocked:true),account,market,now,inferred),
                 Bartender=>BartenderCatalogue(),
                 // POLICY (no sample): elsewhere, and at the own carrier without stock or with the bar not running, the parsed root with no rows
                 // (no item to sell, trade or modify), never an error the client retries.
                 BartenderAlternate=>carrierBar??new JsonObject{["microresources"]=new JsonObject()},
-                EngineerModifications=>ModificationCatalogue(),
+                EngineerModifications=>ModificationCatalogue(market is {} base_?engineerOffers?.Invoke(base_):null),
                 _=>Catalogue(TaxRate(account,market),stocked:false)
             });
         }
@@ -107,7 +110,7 @@ internal static partial class NativeOnFootVendorServices
                 MicroresourceBuy=>BuyConsumable(account,query),MultiSell=>SellMicroresources(account,query,body,carrierTrade??NativeCarrierNpcTradeOptions.Default),
                 Barter=>BarterComponents(account,query,body),
                 MultiBuy=>BuyFromCarrierBar(account,query,body,carrierTrade??NativeCarrierNpcTradeOptions.Default),
-                FittableBuy=>BuyWeapon(account,query),SuitSell=>SellSuit(account,query),_=>SellWeapon(account,query)
+                FittableBuy=>BuyWeapon(account,query,now,inferred),SuitSell=>SellSuit(account,query),_=>SellWeapon(account,query)
             });
         }
         if(path is SuitBuy or SuitUpgrade or FittableUpgrade or ApplyWeaponModification or ApplySuitModification)
@@ -117,7 +120,7 @@ internal static partial class NativeOnFootVendorServices
             NativeCombatServices.RequireAlive(account);
             return NativeDataReply.Json(path switch
             {
-                SuitBuy=>BuySuit(account,query,inferred),SuitUpgrade=>Upgrade(account,query,body,suit:true,inferred),FittableUpgrade=>Upgrade(account,query,body,suit:false,inferred),
+                SuitBuy=>BuySuit(account,query,now,inferred),SuitUpgrade=>Upgrade(account,query,body,suit:true,inferred),FittableUpgrade=>Upgrade(account,query,body,suit:false,inferred),
                 ApplyWeaponModification=>ApplyModification(account,query,body,suit:false),_=>ApplyModification(account,query,body,suit:true)
             });
         }
@@ -145,8 +148,8 @@ internal static partial class NativeOnFootVendorServices
     /// The vendors/items document (captured key order). <paramref name="rate"/> null: the station form (no tax_rate, no credits_tax); a rate: the
     /// carrier form. <paramref name="stocked"/> false: the same members with empty item maps. POLICY: every market stocks the whole captured
     /// catalogue (all 11 weapons have known default parts since the capture of 2026-11-05; <see cref="Sold"/> still guards the list: never list
-    /// what cannot be bought; the official station stock is itself a market-specific subset with no known rule) and premiumstock is null (the
-    /// carrier sample's value; engineered stock would need the modification catalogue and is not served).
+    /// what cannot be bought; the official station stock is itself a market-specific subset with no known rule). premiumstock is null here (the
+    /// carrier sample's value); <see cref="WithPremiumStock"/> fills it at stations and settlements.
     /// </summary>
     internal static JsonObject Catalogue(int? rate,bool stocked)
     {

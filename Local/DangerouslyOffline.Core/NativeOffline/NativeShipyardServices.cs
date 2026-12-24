@@ -239,13 +239,12 @@ internal static class NativeShipyardServices
                 var floor=Math.Max(save.VesselIdHighWater,save.Snapshot.Vessels.Max(value=>value.Id));
                 if(floor>=uint.MaxValue-1)throw new NativeDataException(409,"Native vessel identities are exhausted.");
                 var id=floor+1;
-                var destination=current with{Location=ShipyardFrame(account,save,market,shop.StationBody,shop.Surface),
-                    MarketLocation=current.MarketLocation?.MarketId==market?current.MarketLocation:new(market)};
+                var destination=Berth(account,save,current,market,shop);
                 if(Build(save,offer,shipPrices,id,destination,out var vessel,out var definitions) is {} reason)throw new NativeDataException(409,reason);
                 var sale=replace?checked((long)SaleValue(current)):0;
                 var credits=replace?SettleTradeIn(offer.Name,save.Snapshot.Credits,charge,sale,finalCredits):Settle(save.Snapshot.Credits,charge,finalCredits);
                 var outgoing=current;
-                if(transferCargo&&current.Alive&&current.Cargo.Count>0)
+                if(transferCargo&&HoldInReach(current,market)&&current.Cargo.Count>0)
                 {
                     var merged=MergeCargo(current.Cargo);
                     if(merged.Sum(row=>(long)row.Quantity)>CargoCapacity(vessel))throw new NativeDataException(409,"The new vessel lacks cargo capacity for the transfer.");
@@ -290,7 +289,7 @@ internal static class NativeShipyardServices
                     throw new NativeDataException(409,"The vessel is stored at another station.");
                 if(target.Id==current.Id)return NativeDataReply.Json(new JsonObject{["ship"]=YardShip(account,ReplyShip(save,current,shop,account.NativeMining))});
                 var outgoing=current;var incoming=target;
-                if(transferCargo&&current.Alive&&current.Cargo.Count>0)
+                if(transferCargo&&HoldInReach(current,market)&&current.Cargo.Count>0)
                 {
                     var merged=MergeCargo(target.Cargo.Concat(current.Cargo));
                     if(merged.Sum(row=>(long)row.Quantity)>CargoCapacity(target))throw new NativeDataException(409,"The target vessel lacks cargo capacity for the transfer.");
@@ -716,6 +715,15 @@ internal static class NativeShipyardServices
             new Dictionary<string,string?>{["vessel"]=ship.Id.ToString(CultureInfo.InvariantCulture),["current"]=current?"true":"false",
                 ["rows"]=ship.Cargo.Count.ToString(CultureInfo.InvariantCulture),["units"]=ship.Cargo.Sum(row=>(long)row.Quantity).ToString(CultureInfo.InvariantCulture),
                 ["missionRows"]=ship.Cargo.Count(NativeCargoDocuments.IsMission).ToString(CultureInfo.InvariantCulture)});
+    /// <summary>Where a ship handed over at <paramref name="market"/> stands: the current ship's place record moved to <see cref="ShipyardFrame"/> and that
+    /// market, without a pad list. EVIDENCE (private captures, 7 of 7 ships/buy and 3 of 3 bundles/redeem replies, small to large hulls): the new ship's
+    /// location and lastLocation carry validLandingPads "". The list is the client's own choice for one hull, best pad first: copied from the current ship
+    /// it put a large hull in a small hangar (live 2026-12-24, an ARX ship taken over from a Sidewinder).</summary>
+    private static NativeShipSnapshot Berth(AccountState account,NativeCommanderSave save,NativeShipSnapshot current,ulong market,ShipyardCatalogue shop)=>
+        current with{Location=ShipyardFrame(account,save,market,shop.StationBody,shop.Surface),
+            MarketLocation=new(market)};
+    /// <summary>A cargo transfer moves the hold of a ship docked at this market; after a taxi ride the current ship is elsewhere and keeps its cargo.</summary>
+    private static bool HoldInReach(NativeShipSnapshot current,ulong market)=>current.Alive&&current.MarketLocation?.MarketId==market;
     private static ulong RequireShipyardMarket(NativeCommanderSave save,ulong market)
     {
         if(NativeTaxiServices.CommanderMarket(save)!=market)throw new NativeDataException(409,"The commander is not at that market.");
@@ -723,7 +731,7 @@ internal static class NativeShipyardServices
     }
     /// <summary>
     /// Places <paramref name="ship"/> at <paramref name="market"/> of the current system as a ship transfer delivers it: located at
-    /// <see cref="ShipyardFrame"/>, docked at the market (the current ship's pad metadata only for its own market, else none), its previous
+    /// <see cref="ShipyardFrame"/>, docked at the market (no pad list, as captured: the list belongs to one hull, see <see cref="Berth"/>), its previous
     /// location kept as the last one; the snapshot location follows when it is the current ship. Loadout, cargo, fuel and health are untouched.
     /// Credits, transit time and the arrival message stay with the caller (<see cref="TransferShip"/>); the taxi ship-follow test aid
     /// (NativeTaxiServices.ShipFollows, TAXI.md) uses it without any of them.
@@ -732,7 +740,7 @@ internal static class NativeShipyardServices
         Func<ulong,ulong,uint?>? stationBody,SurfacePlacement? surface=null)
     {
         var current=CurrentShip(save);
-        var moved=ship with{Location=ShipyardFrame(account,save,market,stationBody,surface),MarketLocation=new NativeMarketLocation(market,market==current.MarketLocation?.MarketId?current.MarketLocation.ValidLandingPads:null),
+        var moved=ship with{Location=ShipyardFrame(account,save,market,stationBody,surface),MarketLocation=new NativeMarketLocation(market),
             LastLocation=ship.Location,LastMarketLocation=ship.MarketLocation};
         return (save with{Snapshot=save.Snapshot with{Location=ship.Id==current.Id?moved.Location:save.Snapshot.Location,
             Vessels=save.Snapshot.Vessels.Select(value=>value.Id==ship.Id?moved:value).ToArray()}},moved);
@@ -1592,21 +1600,23 @@ internal static class NativeShipyardServices
         return bundles;
     }
     /// <summary>
-    /// PUT shipyard/bundles/redeem?bundleId=&amp;marketId= (captured full-20261025-203347, full-20261026-230732): docked at marketId, the
+    /// PUT shipyard/bundles/redeem?bundleId=&amp;marketId= (captured full-20261025-203347, full-20261026-230732): with the commander at marketId, the
     /// undelivered loadout whose id is bundleId becomes a new ship stored at that market (the current ship stays current) and leaves the
-    /// ledger; the reply is {"ship": the full ship}. An unknown or already delivered bundleId answers 404, an unbuildable loadout 409
+    /// ledger; the reply is {"ship": the full ship}. As for a purchase, the commander may be there on foot with the current ship docked elsewhere
+    /// (a taxi ride): the new ship is placed at the commander's market (<see cref="ShipyardFrame"/>), never beside the ship left behind. An unknown or already delivered bundleId answers 404, an unbuildable loadout 409
     /// (nothing changes in either case).
     /// </summary>
     private static NativeDataReply RedeemBundle(AccountState account,IReadOnlyDictionary<string,string> query,ShipyardCatalogue shop)
     {
         var save=NativeLaunchbay.Reconcile(Current(account));var bundleId=ULong(query,"bundleId");var market=ULong(query,"marketId");
-        var current=CurrentShip(save);RequireDockedAt(save,market);
+        var current=CurrentShip(save);RequireShipyardMarket(save,market);
         if(save.Snapshot.ParentVesselId!=current.Id)throw new NativeDataException(409,"A launched vehicle cannot redeem a ship.");
         var ledger=account.NativeArx;var index=-1;NativeStoreBundles.Loadout? loadout=null;
         for(var position=0;position<ledger.Bundles.Count&&loadout is null;position++)
             if(shop.Bundle(ledger.Bundles[position]) is {} pending&&pending.Id==bundleId){index=position;loadout=pending;}
         if(loadout is null)throw new NativeDataException(404,"No undelivered store ship has that bundle id.");
-        if(Deliver(account,save,shop,loadout,out var candidate,out var vessel) is {} reason)throw new NativeDataException(409,reason);
+        var berth=Berth(account,save,current,market,shop);
+        if(Deliver(account,save,shop,loadout,out var candidate,out var vessel,berth) is {} reason)throw new NativeDataException(409,reason);
         Commit(account,candidate);
         ledger.Bundles.RemoveAt(index);
         var delivered=account.NativeSave!;
@@ -1646,14 +1656,14 @@ internal static class NativeShipyardServices
     /// never sold, listed or redeemed.
     /// </summary>
     private static string? Deliver(AccountState account,NativeCommanderSave save,ShipyardCatalogue shop,NativeStoreBundles.Loadout loadout,
-        out NativeCommanderSave candidate,out NativeShipSnapshot vessel)
+        out NativeCommanderSave candidate,out NativeShipSnapshot vessel,NativeShipSnapshot? berth=null)
     {
         candidate=save;vessel=null!;
         if(save.Snapshot.Vessels.Count>=MaximumVessels)return "The private fleet is full.";
         var floor=Math.Max(save.VesselIdHighWater,save.Snapshot.Vessels.Max(value=>value.Id));
         if(floor>=uint.MaxValue-1)return "Native vessel identities are exhausted.";
         var id=floor+1;
-        if(BuildBundle(save,shop,loadout,id,out vessel,out var definitions) is {} reason)return reason;
+        if(BuildBundle(save,shop,loadout,id,out vessel,out var definitions,berth) is {} reason)return reason;
         candidate=save with{Snapshot=save.Snapshot with{Vessels=[..save.Snapshot.Vessels,vessel]},Catalogue=definitions,VesselIdHighWater=id};
         try{Validate(account,candidate);}
         catch(Exception error) when(error is ArgumentException or InvalidOperationException or InvalidDataException or FormatException or OverflowException
@@ -1673,12 +1683,12 @@ internal static class NativeShipyardServices
     /// the hull does not have, or for an id or name bound to another module in the save catalogue.
     /// </summary>
     internal static string? BuildBundle(NativeCommanderSave save,ShipyardCatalogue shop,NativeStoreBundles.Loadout loadout,uint id,
-        out NativeShipSnapshot vessel,out NativeSavegameCatalogue catalogue)
+        out NativeShipSnapshot vessel,out NativeSavegameCatalogue catalogue,NativeShipSnapshot? berth=null)
     {
         vessel=null!;catalogue=save.Catalogue;
         if(shop.Prices() is not {} prices||prices.Ship(loadout.Hull) is not {} offer)return "No slot table is known locally for that ship type.";
         var fills=loadout.Modules.Select(entry=>entry.Slot).ToHashSet(StringComparer.Ordinal);
-        if(Build(save,offer,prices,id,CurrentShip(save),out var stock,out var built,fills) is {} reason)return reason;
+        if(Build(save,offer,prices,id,berth??CurrentShip(save),out var stock,out var built,fills) is {} reason)return reason;
         var modules=stock.Modules.ToArray();var fixedModules=stock.FixedModules.ToArray();var definitions=built.Modules.ToList();
         var moduleCatalogue=shop.ModuleCatalogue();
         foreach(var entry in loadout.Modules)

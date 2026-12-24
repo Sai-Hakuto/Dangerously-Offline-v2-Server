@@ -74,6 +74,8 @@ public sealed class NativeEngineeringPin
 internal sealed record EngineeringReskin(string Name,string? InviteFamily);
 
 internal enum NativeEngineerAccessMode{Open,Simplified,Missions,Progression,Faithful,Easy}
+/// <summary>EDO_ONFOOT_ENGINEER_ACCESS: how the 13 on-foot engineers are unlocked. Same (default) follows the ship engineers' mode.</summary>
+internal enum NativeOnFootEngineerAccess{Same,Faithful,Open}
 /// <summary>
 /// ENGINEER ACCESS policy (authored, not captured; see ENGINEERING.md "Access modes"). EDO_ENGINEER_ACCESS = simplified (default) | open |
 /// missions | progression | faithful | easy. faithful: the official discovery and unlock steps (NativeEngineerRequirements), see View. easy: the
@@ -88,7 +90,7 @@ internal enum NativeEngineerAccessMode{Open,Simplified,Missions,Progression,Fait
 internal sealed record NativeEngineerAccess(NativeEngineerAccessMode Mode,int OpenRank,int InviteQuantity,IReadOnlyList<string> InviteFamilies)
 {
     internal const string ModeVariable="EDO_ENGINEER_ACCESS",OpenRankVariable="EDO_ENGINEER_OPEN_RANK",InviteQuantityVariable="EDO_ENGINEER_INVITE_QTY",
-        EasyQuestVariable="EDO_ENGINEER_EASY_QUEST";
+        EasyQuestVariable="EDO_ENGINEER_EASY_QUEST",OnFootVariable="EDO_ONFOOT_ENGINEER_ACCESS";
     internal const int DefaultOpenRank=5,DefaultInviteQuantity=3;
     /// <summary>
     /// The easy mode's donations (amounts are POLICY). Credits is the default. EVIDENCE (static, image ed5a8f8c): progression reader
@@ -106,6 +108,13 @@ internal sealed record NativeEngineerAccess(NativeEngineerAccessMode Mode,int Op
     /// at the next hyperspace jump.
     /// </summary>
     internal bool OfficialStatInvites{get;init;}
+    /// <summary>The on-foot engineers' own switch (owner 2026-12-23): Same follows <see cref="Mode"/>, Faithful and Open apply whatever the ship mode is.</summary>
+    internal NativeOnFootEngineerAccess OnFoot{get;init;}
+    /// <summary>The mode the on-foot rows, the modification gate and the referral hand-in use.</summary>
+    internal NativeEngineerAccessMode OnFootMode=>OnFoot switch
+    {
+        NativeOnFootEngineerAccess.Faithful=>NativeEngineerAccessMode.Faithful,NativeOnFootEngineerAccess.Open=>NativeEngineerAccessMode.Open,_=>Mode,
+    };
     /// <summary>Imported or earned progression only (the behaviour before access modes existed).</summary>
     internal static readonly NativeEngineerAccess Progression=new(NativeEngineerAccessMode.Progression,DefaultOpenRank,DefaultInviteQuantity,AllFamilies());
     internal static NativeEngineerAccess Open(int rank=DefaultOpenRank)=>new(NativeEngineerAccessMode.Open,rank,DefaultInviteQuantity,AllFamilies());
@@ -127,10 +136,15 @@ internal sealed record NativeEngineerAccess(NativeEngineerAccessMode Mode,int Op
         Environment.GetEnvironmentVariable(OpenRankVariable),Environment.GetEnvironmentVariable(InviteQuantityVariable),
         // Default rotation: families the committed mission gate generates on boards (an engineer bound to a red family could never unlock).
         NativeMissionFamilies.Enabled(NativeMissionGate.Committed).Select(family=>family.Key).ToArray(),Environment.GetEnvironmentVariable(EasyQuestVariable),
-        Environment.GetEnvironmentVariable(StatInvitesVariable));
+        Environment.GetEnvironmentVariable(StatInvitesVariable),Environment.GetEnvironmentVariable(OnFootVariable));
     internal static NativeEngineerAccess Parse(string? mode,string? openRank,string? inviteQuantity,IReadOnlyList<string> enabledFamilies,string? easyQuest=null,
-        string? statInvites=null)
+        string? statInvites=null,string? onFoot=null)
     {
+        var foot=(onFoot??"").Trim().ToLowerInvariant() switch
+        {
+            "" or "same"=>NativeOnFootEngineerAccess.Same,"faithful"=>NativeOnFootEngineerAccess.Faithful,"open"=>NativeOnFootEngineerAccess.Open,
+            _=>Invalid(OnFootVariable,NativeOnFootEngineerAccess.Same),
+        };
         var official=(statInvites??"").Trim().ToLowerInvariant() switch{""or"enforce"=>false,"official"=>true,_=>Invalid(StatInvitesVariable,false)};
         var parsed=(mode??"").Trim().ToLowerInvariant() switch
         {
@@ -150,7 +164,7 @@ internal sealed record NativeEngineerAccess(NativeEngineerAccessMode Mode,int Op
         };
         var families=enabledFamilies.Count>0?enabledFamilies:AllFamilies();
         return new(parsed,Number(OpenRankVariable,openRank,1,5,DefaultOpenRank),Number(InviteQuantityVariable,inviteQuantity,1,100,DefaultInviteQuantity),families)
-            {EasyQuest=quest,OfficialStatInvites=official};
+            {EasyQuest=quest,OfficialStatInvites=official,OnFoot=foot};
     }
     private static int Number(string variable,string? text,int minimum,int maximum,int fallback)
     {
@@ -330,9 +344,12 @@ internal sealed partial class NativeEngineeringServices(NativeEngineeringSource 
 {
     private readonly NativeServerAdminMessages messages=serverMessages??NativeServerAdminMessages.Shared;
     internal bool FaithfulAccess=>policy.Access.Mode==NativeEngineerAccessMode.Faithful;
+    internal bool FaithfulOnFootAccess=>policy.Access.OnFootMode==NativeEngineerAccessMode.Faithful;
+    /// <summary>The modification names an on-foot engineer offers (<see cref="NativeEngineerInvites.OnFootOffers"/>, set by the host). Null or no answer: not checked.</summary>
+    internal Func<uint,IReadOnlySet<string>?>? OnFootOffers{get;set;}
     internal const string Progression="/2.0/elite/crafting/engineer/progression",Engineer="/2.0/elite/crafting/engineer",
         Craft="/2.0/elite/crafting/engineer/craft",Pin="/2.0/elite/crafting/engineer/pin",Specials="/2.0/elite/crafting/specials",
-        Remove="/2.0/elite/crafting/engineer/remove",Contribute="/2.0/elite/crafting/quest/contribute",HandIn="/2.0/elite/vendors/handin";
+        Remove="/2.0/elite/crafting/engineer/remove",Contribute="/2.0/elite/crafting/quest/contribute",HandIn="/2.0/elite/vendors/handin",Touch="/2.0/elite/vendors/touch";
     /// <summary>Captured: blueprint progress after the 1st..5th roll of one grade, for grades 1, 2 and 3.</summary>
     internal static readonly double[] RollProgress=[0.2,0.4,0.6,0.85,1.0];
     /// <summary>
@@ -361,17 +378,22 @@ internal sealed partial class NativeEngineeringServices(NativeEngineeringSource 
 
     internal NativeDataReply? Handle(AccountState account,string method,string path,IReadOnlyDictionary<string,string> query,byte[] body)
     {
-        if(policy.Access.Mode==NativeEngineerAccessMode.Faithful&&method=="PUT"&&
-            path is NativeOnFootVendorServices.ApplySuitModification or NativeOnFootVendorServices.ApplyWeaponModification)
+        if(method=="PUT"&&path is NativeOnFootVendorServices.ApplySuitModification or NativeOnFootVendorServices.ApplyWeaponModification)
         {
             NativeProfileData.OwnCommander(account,query);
-            if(!query.TryGetValue("vendorId",out var vendor)||!uint.TryParse(vendor,NumberStyles.None,CultureInfo.InvariantCulture,out var id)
-                ||NativeEngineerInvites.FindOnFoot(id) is not {} engineer||!CanVisit(account,engineer,OnFootRows(account)[Key(id)] as JsonObject))
+            var workshop=query.TryGetValue("vendorId",out var vendor)&&uint.TryParse(vendor,NumberStyles.None,CultureInfo.InvariantCulture,out var id)
+                ?NativeEngineerInvites.FindOnFoot(id):null;
+            if(FaithfulOnFootAccess&&(workshop is null||!CanVisit(account,workshop,OnFootRows(account)[Key(workshop.Id)] as JsonObject)))
                 throw new NativeDataException(409,"An invitation and a visit to this engineer's workshop are required.");
+            // In every mode a workshop fits only what its engineer offers (the served engineer definitions).
+            if(workshop is not null&&OnFootOffers?.Invoke(workshop.Id) is {} offers
+                &&query.TryGetValue(path==NativeOnFootVendorServices.ApplySuitModification?"suitModification":"fittableModification",out var modification)&&!offers.Contains(modification))
+                throw new NativeDataException(409,"This engineer does not offer that modification.");
             return null; // The normal vendor handler validates the item and performs the transaction.
         }
-        // The on-foot referral hand-in exists in faithful mode only (spec D12); the other modes keep the vendors 404.
-        if(path==HandIn&&policy.Access.Mode==NativeEngineerAccessMode.Faithful){NativeProfileData.OwnCommander(account,query);return HandInReferral(account,method,query,body);}
+        // The on-foot referral hand-in exists in the faithful on-foot mode only (spec D12); the other modes keep the vendors 404.
+        if(path==Touch){NativeProfileData.OwnCommander(account,query);return TouchVendor(account,method,query);}
+        if(path==HandIn&&FaithfulOnFootAccess){NativeProfileData.OwnCommander(account,query);return HandInReferral(account,method,query,body);}
         if(path is not(Progression or Engineer or Craft or Pin or Specials or Remove or Contribute))return null;
         NativeProfileData.OwnCommander(account,query);NativeProfileData.NoBody(body);
         var catalogue=recipes.Get();
@@ -546,7 +568,7 @@ internal sealed partial class NativeEngineeringServices(NativeEngineeringSource 
     private static long Hundredths(double value)=>(long)Math.Round(value*100,MidpointRounding.AwayFromZero);
     /// <summary>
     /// Captured {engineers, onfootengineers}. The client replaces its whole map with each answer (2575C40), so both branches always
-    /// carry every row: one ship row per catalogue engineer and the imported on-foot rows (ledger, else seed, else none).
+    /// carry every row: one ship row per catalogue engineer and the on-foot rows of the on-foot mode (<see cref="NativeEngineerAccess.OnFootMode"/>).
     /// </summary>
     private NativeDataReply ProgressionDocument(AccountState account,NativeEngineeringCatalogue? catalogue)
     {
@@ -555,26 +577,33 @@ internal sealed partial class NativeEngineeringServices(NativeEngineeringSource 
         if(catalogue is not null)
             foreach(var engineer in catalogue.Engineers.Values.OrderBy(value=>value.Id))
                 engineers[Key(engineer.Id)]=Row(engineer,View(account,engineer,Base(account,engineer.Id),catalogue),catalogue);
-        var onFoot=policy.Access.Mode==NativeEngineerAccessMode.Faithful?FaithfulOnFoot(account)
-            :OnFootView((account.NativeEngineering.OnFootEngineers??policy.OnFootSeed)?.DeepClone().AsObject()??new JsonObject(),policy.Access.Mode);
-        return NativeDataReply.Json(new JsonObject{["engineers"]=engineers,["onfootengineers"]=onFoot});
+        var onFoot=FaithfulOnFootAccess?FaithfulOnFoot(account):OnFootView(OnFootRows(account),policy.Access.OnFootMode,complete:true);
+        return NativeDataReply.Json(new JsonObject{["engineers"]=engineers,["onfootengineers"]=WithVisits(account,onFoot)});
     }
     /// <summary>Progression words that present an on-foot engineer unlocked (INFERRED: reader 25796B0 maps known 0x2, invited 0x6, ranked 0x1E;
     /// the order follows the captured unlocked ship rows). No unlocked on-foot row was ever captured.</summary>
     internal static readonly string[] OnFootUnlockedWords=["known","invited","ranked"];
     /// <summary>
     /// POLICY (owner 2026-11-07): in the open, simplified and easy modes every on-foot row is presented unlocked, free, because no official
-    /// on-foot unlock flow is captured. Only the progression array is replaced; every other member stays verbatim. The stored rows are
-    /// never written. Suit and weapon modifications never checked unlock state (NativeOnFootEquipment.ApplyModification), so there is
-    /// no gate to align. Other modes keep the rows verbatim. A row whose progression already holds "ranked" or "barred" is kept as is.
+    /// on-foot unlock flow is captured. Only the progression array and the collected referral count are replaced; every other member stays verbatim. The stored rows are
+    /// never written. Other modes keep the rows verbatim. A row whose progression already holds "ranked" or "barred" is kept as is.
+    /// <paramref name="complete"/> (owner 2026-12-23): an engineer of the table without a row gets one (a new pilot has none, so the client
+    /// knew no on-foot engineer at all), with its invitation and referral shown complete; INFERRED shape, as no unlocked row was captured.
     /// </summary>
-    internal static JsonObject OnFootView(JsonObject rows,NativeEngineerAccessMode mode)
+    internal static JsonObject OnFootView(JsonObject rows,NativeEngineerAccessMode mode,bool complete=false)
     {
         if(mode is not(NativeEngineerAccessMode.Open or NativeEngineerAccessMode.Simplified or NativeEngineerAccessMode.Easy))return rows;
+        if(complete)
+            foreach(var engineer in NativeEngineerInvites.OnFoot)
+                if(rows[Key(engineer.Id)] is null)rows[Key(engineer.Id)]=NativeEngineerInvites.OnFootRow(engineer,"known",engineer.Total,engineer.ReferralQuantity);
         foreach(var (_,node) in rows)
         {
             if(node is not JsonObject row)continue;
             var words=row["progression"] is JsonArray list?list.Select(item=>item?.GetValueKind()==JsonValueKind.String?item.GetValue<string>():"").ToArray():[];
+            // Everybody is introduced here and the hand-in is not served: the client must not ask for items. Only in the served document: the
+            // migration stores its view, and the real count must survive it.
+            if(complete&&row["referral"] is JsonObject referral&&referral["microresourceTotalQuantity"] is {} total&&referral.ContainsKey("microresourceCollectedQuantity"))
+                referral["microresourceCollectedQuantity"]=total.DeepClone();
             if(words.Any(word=>word.Equals("ranked",StringComparison.OrdinalIgnoreCase)||word.Equals("barred",StringComparison.OrdinalIgnoreCase)))continue;
             row["progression"]=new JsonArray(OnFootUnlockedWords.Select(word=>(JsonNode?)JsonValue.Create(word)).ToArray());
         }

@@ -108,21 +108,36 @@ internal static class NativeTaxiServices
 
     /// <summary>What the long-range taxi reads from the host.</summary>
     /// <param name="Keyed">True when the system's official systemKey is known and proves the tree (NativeSystemKeys.HasOfficial: an untrusted
-    /// client-pack key does not): POLICY, only such systems are offered as
-    /// destinations (with the fallback key the client generates another body tree, so the booked frame would not exist).</param>
+    /// client-pack key does not). Any other system is offered only under <paramref name="Keyless"/>.</param>
     /// <param name="Key">The systemKey served for a system that is not the current one (NativeSystemKeys.Text).</param>
     /// <param name="Resolve">The hyperspace destination check commander/hyperspace uses (authored metadata restored, or a servable document).</param>
     /// <param name="Arrival">A surface market's arrival frame in the served starsystem document (instances.0.arrival), null when it has none.</param>
+    /// <param name="Keyless">The served frames of a system without an official key; null: no such system is offered.</param>
     internal sealed record LongRange(Func<ulong,bool> Keyed,Func<ulong,string> Key,HyperspaceDestinationResolver Resolve,
-        Func<ulong,ulong,FactionConflicts.BattlesiteArrival?>? Arrival=null);
+        Func<ulong,ulong,FactionConflicts.BattlesiteArrival?>? Arrival=null,KeylessFrames? Keyless=null);
+
+    /// <summary>
+    /// Destinations in a system without an official key (TAXI.md "Systems without a key"). There the client builds its own planets, so a pack body is
+    /// no proof of a frame; the fallback-key rule (EDO_UNKEYED_SURFACE hide or remap) serves only frames the client has: every orbital station under
+    /// its own index (RPC67), and a surface site only on a client body learned from a full scan.
+    /// </summary>
+    /// <param name="Applies">True when that rule serves the system (GalaxyStore.UnkeyedApplies).</param>
+    /// <param name="Station">An orbital station's OWN frame body in such a system, null when none is served (never its parent body).</param>
+    /// <param name="Held">True for a surface market served only because a ship is docked there (SystemBodySites.UnkeyedHeld): its place is the old
+    /// pack body, which the client need not have, so (as for missions) it is no destination, except for the commander whose ship stands there.</param>
+    internal sealed record KeylessFrames(Func<ulong,bool> Applies,Func<ulong,ulong,uint?> Station,Func<ulong,ulong,bool> Held);
+
+    /// <summary>Whether the taxi may go to this surface market of another or the current system (<see cref="SurfaceArrival"/>, <see cref="KeylessFrames.Held"/>).</summary>
+    private static bool SurfaceOffered(LongRange range,NativeCommanderSave save,ulong system,ulong market)=>SurfaceArrival(range,system,market) is not null
+        &&(range.Keyed(system)||range.Keyless?.Held(system,market)!=true||CurrentShip(save).MarketLocation?.MarketId==market);
 
     /// <summary>One quoted destination of another system.</summary>
     private sealed record Offer(ulong System,string SystemName,string Key,ulong Market,string Name,long Hyperspace);
 
     /// <summary>
     /// The destinations of <paramref name="address"/> offered from the commander's current system (a long-range price list), by market id.
-    /// Empty (POLICY) for the current system itself, a system without an official key (<see cref="LongRange.Keyed"/>), a system or current system
-    /// without pack coordinates, or one beyond <see cref="MaximumLightYears"/>. The destinations follow the in-system rule (<see cref="Destinations"/>:
+    /// Empty (POLICY) for the current system itself, a system with neither an official key (<see cref="LongRange.Keyed"/>) nor served keyless frames
+    /// (<see cref="KeylessFrames"/>; there an orbital station is offered only with its own frame), a system or current system without pack coordinates, or one beyond <see cref="MaximumLightYears"/>. The destinations follow the in-system rule (<see cref="Destinations"/>:
     /// padded, no carrier, megaship, depot or battlesite); a surface market is offered only with an arrival frame in the served document (POLICY: a
     /// body frame with a zero position would send the AI taxi to the body's centre; EVIDENCE: the captured settlement booking's ua carries the
     /// surface position and rotation).
@@ -130,13 +145,16 @@ internal static class NativeTaxiServices
     private static IReadOnlyList<Offer> LongRangeOffers(NativeCommanderSave save,ulong address,LongRange range,Func<ulong,SystemEconomy?> systems,
         Func<ulong,IReadOnlyList<FactionConflicts.Battlesite>> battlesites)
     {
-        if(address==save.Profile.CurrentSystem||address is 0 or > SystemMask||!range.Keyed(address))return [];
+        if(address==save.Profile.CurrentSystem||address is 0 or > SystemMask)return [];
+        var keyed=range.Keyed(address);
+        if(!keyed&&range.Keyless?.Applies(address)!=true)return [];
         if(systems(save.Profile.CurrentSystem)?.Coords is not {} from||systems(address) is not {Coords:{} to} system)return [];
         var distance=Math.Sqrt((to.X-from.X)*(to.X-from.X)+(to.Y-from.Y)*(to.Y-from.Y)+(to.Z-from.Z)*(to.Z-from.Z));
         if(!double.IsFinite(distance)||distance>MaximumLightYears)return [];
         var cost=HyperspaceCost(distance);var key=range.Key(address);var name=SystemName(save,address,system);
         return Destinations(system,battlesites(address).Select(zone=>zone.Market).ToHashSet())
-            .Where(market=>!market.IsSurface||SurfaceArrival(range,address,market.MarketId) is not null)
+            .Where(market=>market.IsSurface?SurfaceOffered(range,save,address,market.MarketId)
+                :keyed||range.Keyless!.Station(address,market.MarketId) is >0)
             .Select(market=>new Offer(address,name,key,market.MarketId,market.Name,cost)).ToArray();
     }
     private static NativeLocationStringValue? SurfaceArrival(LongRange? range,ulong system,ulong market)=>
@@ -349,12 +367,19 @@ internal static class NativeTaxiServices
     internal static bool Stranded(NativeCommanderSave save,IReadOnlyList<FactionConflicts.Battlesite> zones)=>
         save.TaxiBooking is {Dropship:true} held&&save.OnFoot?.MarketId is {} at&&(at==held.Destination||at==held.Source)&&zones.All(zone=>zone.Market!=at);
 
-    /// <summary>The offered destinations by market id: the pack lists above plus, for a taxi only, the owned carrier <paramref name="carrier"/> (<see cref="OwnCarrier"/>).</summary>
+    /// <summary>The offered destinations by market id: the pack lists above plus, for a taxi only, the owned carrier <paramref name="carrier"/> (<see cref="OwnCarrier"/>).
+    /// POLICY: in a system without an official key (<see cref="KeylessFrames"/>) a taxi offers a surface market only with its served arrival frame: before a
+    /// full scan the game has no such settlement. The market the commander is at stays listed.</summary>
     private static IReadOnlyList<(ulong Id,string Name)> Offered(string type,SystemEconomy? system,IReadOnlyList<FactionConflicts.Battlesite> zones,NativeCommanderSave save,
-        NativeOwnedCarrier? carrier)
+        NativeOwnedCarrier? carrier,LongRange? range)
     {
         var markets=type!="dropship"?Destinations(system,zones.Select(zone=>zone.Market).ToHashSet())
             :zones.Count==0&&Stranded(save,zones)?Destinations(system):DropshipDestinations(system,zones);
+        if(type!="dropship"&&system is not null&&range is {Keyless:{} keyless}&&!range.Keyed(system.Address)&&keyless.Applies(system.Address))
+        {
+            var here=CommanderMarket(save);
+            markets=markets.Where(market=>!market.IsSurface||market.MarketId==here||SurfaceOffered(range,save,system.Address,market.MarketId)).ToArray();
+        }
         var offered=markets.Where(market=>market.MarketId!=carrier?.MarketId).Select(market=>(market.MarketId,market.Name));
         // POLICY (MOD): the carrier's market name is its callsign (as the starsystem overlay names its market); merged into the id order.
         return (type=="taxi"&&carrier is not null?offered.Append((carrier.MarketId,carrier.Callsign)):offered).OrderBy(market=>market.MarketId).ToArray();
@@ -378,7 +403,7 @@ internal static class NativeTaxiServices
         {
             var system=systems(address);var systemName=SystemName(save,address,system);
             var price=type=="dropship"?DropshipCost:FixedCost;
-            foreach(var market in Offered(type,system,battlesites(address),save,carrier))
+            foreach(var market in Offered(type,system,battlesites(address),save,carrier,longRange))
                 destinations.Add(new JsonObject
                 {
                     ["systemAddress"]=address,["systemName"]=systemName,["systemKey"]=save.Profile.CurrentSystemKey,["type"]="market",["id"]=market.Id,
@@ -436,7 +461,7 @@ internal static class NativeTaxiServices
         var zones=battlesites(system);
         // The owned carrier (MOD) is booked like a station while it is offered; once it is not (a jump scheduled, or jumped away), even an identical
         // retry of a held booking to it is refused here (409, nothing changes) while DELETE still refunds that booking.
-        var offered=Offered(type,systems(system),zones,save,OwnCarrier(account,save,now)).Any(market=>market.Id==destination);
+        var offered=Offered(type,systems(system),zones,save,OwnCarrier(account,save,now),longRange).Any(market=>market.Id==destination);
         // Long-range (switch on, taxi only): a destination quoted by a price read of another system, re-checked against a fresh list of that system.
         ulong far=0;long price=dropship?DropshipCost:FixedCost;
         if(!offered&&!dropship&&longRange is not null&&Quoted(account.NativeUserId,destination) is {} quoted

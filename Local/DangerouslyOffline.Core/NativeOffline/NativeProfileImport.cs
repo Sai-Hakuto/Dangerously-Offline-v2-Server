@@ -95,6 +95,14 @@ public sealed class NativeOnFootInventory
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string,int>? ConsumableGrants{get;set;}
+    /// <summary>
+    /// The premium stock this commander bought in the week <see cref="PremiumWeek"/> (NativeOnFootVendorServices.PremiumKey), as "market:item name":
+    /// those rows are served sold out. Absent in older files and before the first purchase; an older server ignores both members.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? PremiumBought{get;set;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? PremiumWeek{get;set;}
 }
 /// <summary>Synthetic squadron identity plus the captured route documents (identity fields are placeholders filled at serve time).</summary>
 public sealed class NativeSquadronMembership

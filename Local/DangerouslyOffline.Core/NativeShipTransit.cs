@@ -57,6 +57,12 @@ public sealed record NativeInboxMessage : StateRecord
     /// </summary>
     public ulong? OriginSystemAddress{get;init;}
 
+    /// <summary>
+    /// The uid as the client can read it. It parses the text as a signed 64-bit number and clamps, so every uid from 2^63 up became the same letter:
+    /// some never showed, others showed as copies and could not be deleted (2026-12-24). Official uids stay below 2^63. Letters stored with a larger
+    /// uid keep it in the save and are served with the top bit cleared.
+    /// </summary>
+    internal static ulong WireUid(ulong uid)=>Math.Max(1,uid&long.MaxValue);
     /// <summary>Captured ids are 24 hex digits whose first 8 are the message date; the rest are random here.</summary>
     internal static NativeInboxMessage Create(IReadOnlyList<NativeInboxMessage> existing,long date,long embargo,string subject,string body)
     {
@@ -65,8 +71,8 @@ public sealed record NativeInboxMessage : StateRecord
         {
             var random=RandomNumberGenerator.GetBytes(16);
             id=((uint)date).ToString("x8",System.Globalization.CultureInfo.InvariantCulture)+Convert.ToHexString(random,0,8).ToLowerInvariant();
-            uid=BitConverter.ToUInt64(random,8);
-        } while(uid==0||existing.Any(value=>value.Id==id||value.Uid==uid));
+            uid=WireUid(BitConverter.ToUInt64(random,8));
+        } while(existing.Any(value=>value.Id==id||WireUid(value.Uid)==uid));
         return new(){Id=id,Uid=uid,Date=date,Subject=subject,Body=body,EmbargoDate=embargo,Read=false};
     }
     /// <summary>

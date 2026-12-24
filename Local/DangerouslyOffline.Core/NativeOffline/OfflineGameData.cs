@@ -624,7 +624,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         // integer: the client's handler reads the official quoted form as 0 and re-reads nothing (NativeCarrierPushPublisher.SystemDataChangedRefresh).
         starsystems.Announce=(system,lastChanged)=>OfflinePushHub.Current is {CanPush:true} hub
             &&hub.Push(NativeCarrierPushPublisher.SystemDataChangedName,NativeCarrierPushPublisher.SystemDataChangedRefresh(system,lastChanged));
-        starsystems.Workshops=EngineerListWorkshops; // engineer bases in pack documents (ENGINEERING.md "Workshops in the world")
+        starsystems.Workshops=EngineerBases; // engineer bases in pack documents (ENGINEERING.md "Workshops in the world")
         // The owned carrier's callsign avoids synthetic and NPC shuttle carrier callsigns.
         carrierVendor=new(starsystems.OpenPack,callsign=>syntheticPlayers.CallsignInUse(callsign)||npcCarriers.CallsignInUse(callsign),UnixNow,system=>placedSystems.Add(system),
             system=>starsystems.OpenPack() is {} source?starsystems.BodySites(source,system):null);
@@ -845,10 +845,12 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException) { return null; }
         }, moduleStats.Get);
         // Domino Green's distance can only be earned on inter-system rides.
-        this.taxiLongRange=taxiLongRange??NativeTaxiServices.LongRangeFromEnvironment(engineering.FaithfulAccess);
+        this.taxiLongRange=taxiLongRange??NativeTaxiServices.LongRangeFromEnvironment(engineering.FaithfulAccess||engineering.FaithfulOnFootAccess);
         if(this.taxiLongRange)OfflineDiagnostics.Current?.Write("info","business.taxi","taxi.long-range.on",
             "Inter-system taxi destinations and jumps are enabled.");
         // Faithful engineer invitations (docs/engineers/ENGINEERS-UNLOCK-SPEC.md): factions by system and name, coordinates and surface markets.
+        engineering.OnFootOffers = OnFootOffers;
+        engineering.InvitationText = EngineerInvitation;
         engineering.World = new NativeEngineerWorld(EngineerFaction, ProgressCoordinates, (system, market) =>
         {
             try { return (markets.Market(system, market)??CatalogSystem(system)?.Market(market))?.IsSurface; }
@@ -1409,6 +1411,12 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         }
     }
 
+    /// <summary>An orbital station's own frame in a fallback-key system for the taxi list. Without the served station orbits (no RPC67 override pack)
+    /// <see cref="StationBody"/> would answer the pack parent, a planet the client need not have: null then.</summary>
+    private uint? KeylessStation(ulong system, ulong market) => universe?.UnkeyedStationOrbits is null ? null : StationBody(system, market);
+    /// <summary>A surface market of a fallback-key system served only for a docked ship (<see cref="Economy.SystemBodySites.UnkeyedHeld"/>).</summary>
+    private bool KeylessHeld(ulong system, ulong market) => starsystems.OpenPack() is {} source && starsystems.BodySites(source, system)?.UnkeyedHeld.Contains(market) == true;
+
     /// <summary>The fallback-key rule's served frame of an orbital station (<see cref="Economy.SystemBodySites.StationFrames"/>); with
     /// <paramref name="learnedOnly"/> only when the RPC67 answer is in a learned client frame. Null otherwise.</summary>
     private uint? UnkeyedFrame(Economy.SystemBodySites? sites, ulong system, ulong market, bool learnedOnly)
@@ -1696,6 +1704,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             }
             // Chat command replies (newInboxMessage, carrierUpdated after a summon) of this committed dispatch, live push channel only.
             chatCommands.Flush(OfflinePushHub.Current);
+            if(engineering.TakeMailed())NativeNavyNotification.Publish(OfflinePushHub.Current);
             powerNotice?.Publish(NativeServerAdminMessages.Shared);
             // Queued fines settled in flight at this committed traderoutes call (SettleInFlight): the client re-reads its ship's legal rows on crimeUpdate,
             // as after native/justice-clear (NativeJusticeClear). ServerAdmin RPC0 outbox, never throws.
@@ -2874,9 +2883,10 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         // A dropship booking at a zone first scores what the channel counted (NativeCombatServices.SettleGroundZone), so an end is written before the retreat.
         if (path == NativeTaxiServices.Booking && method == "PUT")
             NativeCombatServices.SettleGroundZone(account, starsystems, system => starsystems.Battlesites(account, system), UnixNow());
-        // EDO_TAXI_LONG_RANGE: other systems' destinations (official key and pack coordinates required) and PUT taxi/hyperspace.
+        // EDO_TAXI_LONG_RANGE: other systems' destinations (pack coordinates and an official key or the fallback-key rule's served frames) and PUT taxi/hyperspace.
         if (NativeTaxiServices.Handle(account, method, path, fields, body, TaxiSystem, StationBody, system => starsystems.Battlesites(account, system), UnixNow,
-            taxiLongRange ? new NativeTaxiServices.LongRange(NativeSystemKeys.HasOfficial, NativeSystemKeys.Text, ResolveDestination, starsystems.MarketArrival) : null) is {} taxi)
+            taxiLongRange ? new NativeTaxiServices.LongRange(NativeSystemKeys.HasOfficial, NativeSystemKeys.Text, ResolveDestination, starsystems.MarketArrival,
+                new(system => universe?.UnkeyedApplies(system) == true, KeylessStation, KeylessHeld)) : null) is {} taxi)
         { PublishGroundZone(state, account); return taxi; }
         // On foot (vessel/disembark, vessel/embark) is host-owned save state next to the launch bays; before the hot read module.
         // EDO_TAXI_MOVES_SHIP (B0 test aid): a ride to a padded market also moves the current ship there.
@@ -2889,7 +2899,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         // On-foot vendors (vendors/items, personafittables/equip; every other vendors/* route 404 + log, never the retried 501); before the hot read module.
         if (NativeOnFootVendorServices.Handle(account, method, path, fields, body, NativeContentBuild.LawAndDisorder(account)
             ? id => NativeStoreServices.FindCosmetic45(lawAndDisorderReferences.Read, store2.CosmeticSkus, store2.Sells, references.Read, id)?.Name
-            : id => NativeStoreServices.FindCosmetic(references.Read, id)?.Name, onFootInferred, carrierManagement.NpcTradeOptions) is {} onFootVendor) return onFootVendor;
+            : id => NativeStoreServices.FindCosmetic(references.Read, id)?.Name, onFootInferred, carrierManagement.NpcTradeOptions, OnFootOffersAt) is {} onFootVendor) return onFootVendor;
         // Suit loadouts (commander/inventory/change|modify|createloadout; the other inventory routes 404 + log, never the retried 501); before the hot read module.
         if (NativeOnFootLoadoutServices.Handle(account, method, path, fields, body) is {} loadout) return loadout;
         // Jettison / limpet launch (cargo/eject) changes the current ship's hold; before the hot read module.
@@ -2942,6 +2952,8 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
                 operationLogin = gameMode;
                 // A new solo visit gets fresh station offers. Accepted missions and NPC boards have separate ledgers.
                 if(gameMode=="solo")NativeMissionServices.NewSoloVisit(account);
+                // The client reads the inbox right after this call: past notices become one letter a week.
+                NativeInboxDigest.Fold(account,UnixNow());
                 selected = true;
                 // Opens the carrier load window (and completes a ride-along already due); the cached owned-carrier site follows a completed jump.
                 carrierManagement.OpenLoadWindow(account);
@@ -3322,19 +3334,42 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
     internal Economy.BgsSystemView? Bgs(ulong system) => bgs?.Read(system);
     /// <summary>The technology broker's game definitions: the shared galaxy's when hosted, else the staged reference document.</summary>
     private NativeDataReply? BrokerReference(string operation) => galaxy?.Definition(operation) ?? references.Read(operation);
-    private (NativeDataReply? Source,IReadOnlyDictionary<ulong,Economy.EngineerWorkshop>? Map) workshops;
+    /// <summary>What one engineer list document says; replaced as a whole, so a concurrent reader never sees a new source with old offers.</summary>
+    private sealed record EngineerList(NativeDataReply Source,IReadOnlyDictionary<ulong,Economy.EngineerWorkshop>? Map,IReadOnlyDictionary<uint,IReadOnlySet<string>>? Offers);
+    private EngineerList? engineerList;
+    private readonly IReadOnlyDictionary<ulong,Economy.EngineerWorkshop> onFootBases=
+        Economy.EngineerWorkshops.OnFootBases(Environment.GetEnvironmentVariable(Economy.EngineerWorkshops.OnFootBasesVariable));
+    /// <summary>The bases the starsystem documents shape: the ship engineers' workshops and the enabled on-foot bases. The mission board and carrier
+    /// order rules read <see cref="EngineerListWorkshops"/> only: an on-foot base stays an ordinary port there.</summary>
+    private IReadOnlyDictionary<ulong,Economy.EngineerWorkshop>? EngineerBases()
+    {
+        var ship=EngineerListWorkshops();
+        return onFootBases.Count==0?ship:ship is null?onFootBases:ship.Concat(onFootBases).DistinctBy(pair=>pair.Key).ToDictionary();
+    }
     /// <summary>Workshops of the served engineer definitions (shared galaxy first, else the staged document), parsed once per document; null without one.</summary>
-    private IReadOnlyDictionary<ulong,Economy.EngineerWorkshop>? EngineerListWorkshops()
+    private IReadOnlyDictionary<ulong,Economy.EngineerWorkshop>? EngineerListWorkshops()=>ServedEngineerList()?.Map;
+    /// <summary>The modifications an on-foot engineer offers (null: no definition, so nothing to check).</summary>
+    private IReadOnlySet<string>? OnFootOffers(uint engineer)=>ServedEngineerList()?.Offers?.GetValueOrDefault(engineer);
+    private IReadOnlySet<string>? OnFootOffersAt(ulong market)=>NativeEngineerInvites.OnFoot.FirstOrDefault(row=>row.MarketId==market) is {} engineer?OnFootOffers(engineer.Id):null;
+    /// <summary>The invitation letter in the served engineer definitions, in the language the account's game reads them in; null without one.</summary>
+    private (string From,string Subject,string Body)? EngineerInvitation(AccountState account,uint engineer)
+    {
+        if(references.ReadEngineerList(NativeGameLanguage.Of(account)) is not {Status:200} list)return null;
+        using var document=System.Text.Json.JsonDocument.Parse(list.Payload);
+        return NativeEngineerInvites.Invitation(document.RootElement,engineer);
+    }
+    private EngineerList? ServedEngineerList()
     {
         if(BrokerReference(NativeReferenceLibrary.EngineerList) is not {Status:200} list)return null;
-        if(!ReferenceEquals(list,workshops.Source)&&list.Payload!=workshops.Source?.Payload) // the shared galaxy answers a new reply per call
+        var current=engineerList;
+        if(current is null||!ReferenceEquals(list,current.Source)&&list.Payload!=current.Source.Payload) // the shared galaxy answers a new reply per call
         {
-            IReadOnlyDictionary<ulong,Economy.EngineerWorkshop>? map;
-            try{using var document=System.Text.Json.JsonDocument.Parse(list.Payload);map=Economy.EngineerWorkshops.FromEngineerList(document.RootElement,Environment.GetEnvironmentVariable(Economy.EngineerWorkshops.PrefabsVariable));}
+            IReadOnlyDictionary<ulong,Economy.EngineerWorkshop>? map;IReadOnlyDictionary<uint,IReadOnlySet<string>>? offers=null;
+            try{using var document=System.Text.Json.JsonDocument.Parse(list.Payload);map=Economy.EngineerWorkshops.FromEngineerList(document.RootElement,Environment.GetEnvironmentVariable(Economy.EngineerWorkshops.PrefabsVariable));offers=NativeEngineerInvites.OnFootOffers(document.RootElement);}
             catch(System.Text.Json.JsonException){map=null;}
-            workshops=(list,map);
+            engineerList=current=new(list,map,offers);
         }
-        return workshops.Map;
+        return current;
     }
     private static NativeDataReply Error(int status, string detail)
     {

@@ -243,7 +243,7 @@ internal static class NativeOrganicServices
         NativeProfileData.Verb(method,"GET");
         NativeProfileData.NoBody(body);
         var save=NativeStationModel.Current(account);
-        NativeStationModel.RequireDocked(save,query);
+        NativeStationModel.RequireCommander(save,query);
         var start=query.ContainsKey("startrow")?(int)NativeStationModel.Long(query,"startrow",0,int.MaxValue):0;
         var rows=query.ContainsKey("rows")?(int)NativeStationModel.Long(query,"rows",0,MaximumRows):MaximumRows;
         var items=(account.NativeOrganics?.Analysed??[]).Select(record=>Item(record,table,"list")).ToArray();
@@ -265,7 +265,7 @@ internal static class NativeOrganicServices
         var selection=Selection(body);
         NativeCombatServices.RequireAlive(account);
         var save=NativeStationModel.Current(account);
-        NativeStationModel.RequireDockedAt(save,marketId);
+        NativeStationModel.RequireCommanderAt(save,marketId);
         if(account.NativeFleetCarrier.ByMarket(marketId) is {} carrier)
         {
             if(carrier.Crew?.GetValueOrDefault("vistagenomics") is not {Enabled:true})

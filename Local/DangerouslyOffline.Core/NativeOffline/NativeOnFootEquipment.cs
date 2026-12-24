@@ -32,6 +32,7 @@ internal static partial class NativeOnFootVendorServices
         [128958396]="UtilitySuit_Class2",[128958665]="ExplorationSuit_Class4",[128958667]="ExplorationSuit_Class5",
     };
     /// <summary>Refuses (409, nothing changed) a suit of that type and class whose suit or shield id is in <see cref="InferredIds"/>, unless opted in.</summary>
+    private static bool Verified(SuitKind kind,int grade)=>!InferredIds.ContainsKey(kind.Ids[grade-1])&&!InferredIds.ContainsKey(kind.Shields[grade-1]);
     private static void RequireVerified(SuitKind kind,int grade,bool inferred)
     {
         if(inferred)return;
@@ -171,16 +172,20 @@ internal static partial class NativeOnFootVendorServices
     /// weapon and Body slots empty, the default EVA_Suit and EVA_Helmet cosmetics), credits, debt: "0" (a string), first_purchase}. The new entry is
     /// appended to the savegame suits (<see cref="NewSuit"/>). POLICY: first_purchase = no suit of that name was owned (the captured purchase of a
     /// type the commander did not own answered true).
+    /// <para>A premium row (<see cref="RequestedPremium"/>) sells an upgraded suit. RE (reply reader 261FCA0): suitModifications is the flat slot map,
+    /// each value taken as a modification name; only filled slots are sent.</para>
     /// </summary>
-    private static JsonObject BuySuit(AccountState account,IReadOnlyDictionary<string,string> query,bool inferred)
+    private static JsonObject BuySuit(AccountState account,IReadOnlyDictionary<string,string> query,long now,bool inferred)
     {
         RequireVendor(query,PioneerSupplies);
         var name=NativeProfileData.Field(query,"suitName");var price=Price(query,"suitPrice");
-        var item=Suits.FirstOrDefault(suit=>string.Equals(suit.Name,name,StringComparison.OrdinalIgnoreCase))??throw Refuse(404,"That suit is not sold here.","item");
+        var premium=RequestedPremium(account,query,suit:true,name,price,now,inferred);
+        var item=premium is not null?new Fittable(premium.Id,premium.Name,premium.Class,premium.Base)
+            :Suits.FirstOrDefault(suit=>string.Equals(suit.Name,name,StringComparison.OrdinalIgnoreCase))??throw Refuse(404,"That suit is not sold here.","item");
         var (kind,grade)=SuitOf(item.Name)??throw Refuse(409,"Unknown suit type.","suit-kind");
         RequireVerified(kind,grade,inferred);
         var rate=TaxRate(account,Market(query));
-        var total=checked(item.Base+(rate is {} taxed?Tax(item.Base,taxed):0));
+        var total=premium?.Price??checked(item.Base+(rate is {} taxed?Tax(item.Base,taxed):0));
         if(price!=total)throw Refuse(409,"The suit price differs from the vendor's.","price");
         var onFoot=Inventory(account);
         var save=NativeStationModel.Current(account);
@@ -189,14 +194,21 @@ internal static partial class NativeOnFootVendorServices
         var first=!suits.OfType<JsonObject>().Any(suit=>suit["name"]?.GetValueKind()==JsonValueKind.String&&suit["name"]!.GetValue<string>()==item.Name);
         var next=checked(HighestUid(onFoot)+1);
         var suit=NewSuit(kind,grade,()=>next++);
+        if(premium is not null)suit["modifications"]=new JsonObject{["slots"]=premium.Slots()};
         RequireSuitEntry(suit);
         suits.Add(suit.DeepClone());
         var validated=Validate(onFoot,suits:suits);
         var credits=save.Snapshot.Credits-total;
         NativeStationModel.Commit(account,save with{Snapshot=save.Snapshot with{Credits=credits}});
         onFoot.Suits=validated.Suits;
-        Trade("vendor.buy.suit",("id",Number(item.Id)),("price",Long(total)));
-        return new JsonObject{["uid"]=suit["uid"]!.DeepClone(),["suitName"]=item.Name,["suitModifications"]=null,["modules"]=suit["modules"]!.DeepClone(),["credits"]=credits,
+        JsonObject? filled=null;
+        if(premium is not null)
+        {
+            PremiumCommitted(account,onFoot,Market(query)!.Value,premium,now);
+            foreach(var (slot,modification) in premium.Slots())if(modification is not null)(filled??=new())[slot]=modification.DeepClone();
+        }
+        Trade(premium is null?"vendor.buy.suit":"vendor.buy.suit.premium",("id",Number(item.Id)),("price",Long(total)));
+        return new JsonObject{["uid"]=suit["uid"]!.DeepClone(),["suitName"]=item.Name,["suitModifications"]=filled,["modules"]=suit["modules"]!.DeepClone(),["credits"]=credits,
             ["debt"]=save.Profile.Debt.ToString(CultureInfo.InvariantCulture),["first_purchase"]=first};
     }
 
@@ -380,8 +392,9 @@ internal static partial class NativeOnFootVendorServices
     /// GET vendors/items?vendorType=100 (the on-foot engineer). EVIDENCE (RE, parser 1E35030 + cost reader 1E35CA0): onfootmodifications.personasuit|
     /// personaweapon entries {name, cost} with cost either {credits, merc coins, micro_resources} or cost.byManufacturer.&lt;manufacturer&gt; — the
     /// engineer/list cost shape. INFERENCE: the entries are the engineer/list rows (same table, so both documents agree).
+    /// <paramref name="offered"/>: the modifications of the engineer at this market (the workshop gate refuses the others); null = every row.
     /// </summary>
-    internal static JsonObject ModificationCatalogue()
+    internal static JsonObject ModificationCatalogue(IReadOnlySet<string>? offered=null)
     {
         JsonObject Cost(ModificationCost cost)
         {
@@ -392,7 +405,7 @@ internal static partial class NativeOnFootVendorServices
         foreach(var type in new[]{"suit","weapon"})
         {
             var entries=new JsonObject();
-            foreach(var group in ModificationCosts.Where(cost=>cost.Type==type).GroupBy(cost=>cost.Name))
+            foreach(var group in ModificationCosts.Where(cost=>cost.Type==type&&offered?.Contains(cost.Name)!=false).GroupBy(cost=>cost.Name))
             {
                 JsonObject cost;
                 if(group.All(row=>row.Manufacturer!=""))
@@ -414,8 +427,9 @@ internal static partial class NativeOnFootVendorServices
     /// vendorId, JSON body of microresources {id: quantity}. EVIDENCE (RE, serializers 3430B40 / 342FED0): the fields; the client sends the price it
     /// saw, so the server recomputes it from <see cref="ModificationCosts"/> and refuses a mismatch (it never debits the echoed value). INFERENCE (no
     /// capture): the modification lands in the first free modifications.slots.ModN of the item (class N has N-1 slots); replies read by the
-    /// consumers: weapon 19F2BC0 {personafittable: {module (with modifications.slots)}}, suit 19F11A0 {suitModifications, suitUid}; credits, debt and
-    /// mercCoins are added. Refused: unknown modification, no free slot, a modification the item already carries, a mismatching price or materials,
+    /// consumers: weapon 19F2BC0 {personafittable: {module (with modifications.slots)}}, suit 19F11A0 {suitModifications = the slot map itself, suitUid}: its
+    /// scan 19F0D80 takes the first string child the suit lacks and, finding none, fails the reply and the panel waits forever (live, 2026-12-23). credits,
+    /// debt and mercCoins are added. Refused: unknown modification, no free slot, a modification the item already carries, a mismatching price or materials,
     /// missing credits, merc coins or materials.
     /// </summary>
     private static JsonObject ApplyModification(AccountState account,IReadOnlyDictionary<string,string> query,byte[] body,bool suit)
@@ -445,7 +459,8 @@ internal static partial class NativeOnFootVendorServices
         if(suit)
         {
             RequireSuitEntry(item);
-            reply=new JsonObject{["suitModifications"]=item["modifications"]!.DeepClone(),["suitUid"]=uid};
+            // The flat slot map, not {slots}: see the summary (live hang 2026-12-23).
+            reply=new JsonObject{["suitModifications"]=slots.DeepClone(),["suitUid"]=uid};
         }
         else
         {

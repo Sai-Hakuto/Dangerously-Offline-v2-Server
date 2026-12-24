@@ -153,7 +153,7 @@ internal static class NativeInboxServices
     private static XElement Item(NativeInboxMessage message)
     {
         var item=new XElement("item",
-            new XElement("uid",message.Uid),new XElement("date",message.Date),new XElement("from",message.From),
+            new XElement("uid",NativeInboxMessage.WireUid(message.Uid)),new XElement("date",message.Date),new XElement("from",message.From),
             new XElement("subject",NativeInboxMessage.Hex(message.Subject)),new XElement("body",NativeInboxMessage.Hex(message.Body)),
             new XElement("messageType",message.MessageType),new XElement("icon",message.Icon),new XElement("capabilities",""),new XElement("embargoDate",message.EmbargoDate));
         if(ThreadOf(message) is {} mission)item.Add(new XElement("missionId",mission));
@@ -172,7 +172,7 @@ internal static class NativeInboxServices
     {
         var json=new JsonObject
         {
-            ["uid"]=message.Uid,["date"]=message.Date,["from"]=message.From,["subject"]=NativeInboxMessage.Hex(message.Subject),["body"]=NativeInboxMessage.Hex(message.Body),
+            ["uid"]=NativeInboxMessage.WireUid(message.Uid),["date"]=message.Date,["from"]=message.From,["subject"]=NativeInboxMessage.Hex(message.Subject),["body"]=NativeInboxMessage.Hex(message.Body),
             ["messageType"]=message.MessageType,["icon"]=message.Icon,["capabilities"]=null,["embargoDate"]=message.EmbargoDate,
         };
         if(ThreadOf(message) is {} mission)json["missionId"]=mission;

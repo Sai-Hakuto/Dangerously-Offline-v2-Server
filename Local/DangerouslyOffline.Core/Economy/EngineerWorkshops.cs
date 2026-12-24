@@ -11,6 +11,8 @@ public sealed record EngineerWorkshop(ulong MarketId,ulong EngineerId,string Nam
     /// opt-in <see cref="EngineerWorkshops.PrefabsVariable"/>). False: the market keeps the pack's generic planetary-port prefab and gains only
     /// the engineer market members (an unknown prefab name crashes the client, EVIDENCE Trophy Camp v47). Default false (fail safe).</summary>
     public bool PrefabVerified{get;init;}
+    /// <summary>An on-foot engineer's base (<see cref="EngineerWorkshops.OnFootBases"/>): only the port model changes, the market keeps its own members.</summary>
+    public bool OnFoot{get;init;}
 }
 
 /// <summary>
@@ -101,6 +103,25 @@ public static class EngineerWorkshops
         }
         return output;
     }
+    /// <summary>"all" (default, also when absent), "off", or a comma-separated list of on-foot engineer market ids served with the engineer port model.</summary>
+    public const string OnFootBasesVariable="EDO_ONFOOT_ENGINEER_BASES";
+    /// <summary>
+    /// STATIC (client library 337337): the client carries PlanetPort{A,B,C,D,G,J}_Engineer beside the plain ports. The 13 on-foot bases are listed
+    /// with 2 large, 4 medium and 4 small pads (station pack); among the captured planetary ports only layout J has exactly those pads.
+    /// LIVE (2026-12-23, The Jackrabbit): the client builds it, the pilot lands, the engineer stands inside and sells modifications. The other 12 are
+    /// INFERRED from the same pads.
+    /// </summary>
+    public const string OnFootStation="PlanetPortJ_Engineer";
+    // The captured port J layout and dressing (BodySiteFields.Ports): the engineer port has none of its own names.
+    private const string OnFootGameplay="PortJ_Gameplay_002",OnFootDecoration="PortJ_deco1_CivFed";
+    /// <summary>The on-foot engineer bases <paramref name="value"/> (<see cref="OnFootBasesVariable"/>) enables; ids outside the table are ignored.</summary>
+    public static IReadOnlyDictionary<ulong,EngineerWorkshop> OnFootBases(string? value)
+    {
+        if(string.IsNullOrWhiteSpace(value))value="all";
+        var listed=value.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return NativeEngineerInvites.OnFoot.Where(row=>listed.Contains("all")||listed.Contains(row.MarketId.ToString(CultureInfo.InvariantCulture)))
+            .ToDictionary(row=>row.MarketId,row=>new EngineerWorkshop(row.MarketId,row.Id,row.Name,OnFootStation){PrefabVerified=true,OnFoot=true});
+    }
     private static ulong? Number(JsonElement row,string name)=>row.TryGetProperty(name,out var member)?member.ValueKind switch
     {
         JsonValueKind.Number when member.TryGetUInt64(out var value)=>value,
@@ -152,6 +173,15 @@ public static class EngineerWorkshops
         generic=false;
         if(!market.ContainsKey("bodysiteId")||Text(market["poiType"])!="dockablePlanetStation")return false;
         var before=market.ToJsonString();
+        if(workshop.OnFoot)
+        {
+            // Another engineer model (a captured document) is left verbatim; everything but the port model stays the pack build's.
+            if(Text(market["station"])?.EndsWith("_Engineer",StringComparison.Ordinal)==true)return false;
+            foreach(var (member,value) in new[]{("station",workshop.Station),("dbname",workshop.Station),("gameplay",OnFootGameplay),
+                ("decoration",OnFootDecoration),("cruiseDecoration",OnFootDecoration+"_Cruise")})
+                if(market.ContainsKey(member))market[member]=value;
+            return market.ToJsonString()!=before;
+        }
         var captured=Text(market["dbname"]) is {} db&&db.StartsWith(DbPrefix,StringComparison.Ordinal);
         if(market["services"] is JsonObject listed)listed.Remove("blackmarket");
         market["missions"]=new JsonObject{["target"]=false};

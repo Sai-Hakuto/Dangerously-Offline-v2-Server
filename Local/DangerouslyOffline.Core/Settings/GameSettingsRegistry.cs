@@ -76,6 +76,8 @@ public static class GameSettingsRegistry
             .Russian("Закреплённые системы", "Каталог закреплённых звёздных систем. Обязателен на сервере."),
         Choice("EDO_ENGINEER_ACCESS", "simplified", Engineering, "Engineer access", "How engineers are unlocked.", "simplified", "open", "missions", "progression", "faithful", "easy")
             .Russian("Доступ к инженерам", "Как открываются инженеры."),
+        Choice("EDO_ONFOOT_ENGINEER_ACCESS", "same", Engineering, "On-foot engineer access", "How the 13 on-foot engineers (suits and weapons) are unlocked. same: as the Engineer access setting says. faithful: each asks for an introduction and an invitation. open: all are unlocked, the saved progress is kept.", "same", "faithful", "open")
+            .Russian("Доступ к пешим инженерам", "Как открываются 13 пеших инженеров (костюмы и оружие). same: как в настройке «Доступ к инженерам». faithful: у каждого своё знакомство и приглашение. open: открыты все, сохранённый прогресс не меняется."),
         Number("EDO_ENGINEER_OPEN_RANK", 5, 1, 5, Engineering, "Open engineer rank", "The rank at which an engineer is available in open mode.")
             .Russian("Ранг открытых инженеров", "С каким рангом инженер доступен в режиме open."),
         Number("EDO_ENGINEER_INVITE_QTY", 3, 1, 100, Engineering, "Missions before invitation", "How many missions unlock an engineer in missions mode.")
@@ -233,6 +235,8 @@ public static class GameSettingsRegistry
             .Russian("Старый фильтр авторских систем", "Возвращает прежний фильтр дерева тел для клиента без Odyssey."),
         List("EDO_ENGINEER_PREFABS", Engineering, "Engineer base prefabs", "Extra comma-separated tokens, or inferred (every base prefab the client carries). An unknown prefab crashes the client.")
             .Russian("Префабы баз инженеров", "Дополнительные токены через запятую или inferred (все префабы баз, которые есть в клиенте). Неизвестный префаб роняет клиент."),
+        List("EDO_ONFOOT_ENGINEER_BASES", Engineering, "On-foot engineer base models", "The bases of the 13 on-foot engineers get the engineer port model with the engineer inside. all: every base. off: ordinary ports without the engineer. Or comma-separated market ids.")
+            .Russian("Модели баз пеших инженеров", "Базы 13 пеших инженеров получают инженерную модель порта, внутри стоит сам инженер. all: все базы. off: обычные порты без инженера. Можно указать номера рынков через запятую.") with { DefaultValue = "all" },
         Pack("EDO_ENGINEERING_PACK", Engineering, "Custom engineering pack", "File of custom recipes for existing engineers. Several files may be separated by semicolons: they load together or not at all.")
             .Russian("Пакет своего инжиниринга", "Файл своих рецептов у существующих инженеров. Можно несколько файлов через точку с запятой: загружаются вместе или не загружаются вообще."),
         Pack("EDO_ENGINEERING_PACK_NAMES", Engineering, "Engineering pack names", "File of client names the pack may use (one file for the whole list).")

@@ -28,12 +28,15 @@ internal static partial class NativeOnFootVendorServices
     /// EVIDENCE: the station bartender document (GET vendors/items?vendorType=2): {premiumstock:null, premiumStockKey:null, microresources{Item,
     /// Component, Data: {id: {id, credits_basevalue 0, credits_sell_baseprice, trade_in_value, trade_for_value}}}} with rows in id order; game
     /// catalogue prices. Trade values are non-zero on components only. Rows: id=sell or id=sell/tradeIn/tradeFor. Served at every market (POLICY).
+    /// POLICY: 128972367 (Smear Campaign Plans) is not in the captured document, which lacks the illicit items; the client asks the pilot to sell five
+    /// to bartenders for Yarden Bond. Its price is that of Opinion Polls.
+    /// POLICY (owner 2026-12-23): 128962607 (Push, illicit, Domino Green's referral item) is bought at 35000, the price of comparable goods.
     /// </summary>
     private static readonly (string Category,string Locker,string Rows)[] BartenderTable=
     [
         ("Item","items","128959449=35000;128961556=100000;128961557=35000;128961564=35000;128961565=10000;128961566=10000;128961567=35000;128961568=15000;"
             +"128961569=25000;128961570=35000;128961584=15000;128961586=75000;128961590=100000;128961591=100000;128962315=100000;128962597=25000;128962598=10000;"
-            +"128962599=25000;128962601=10000;128962602=20000;128962604=20000;128962605=10000;128962606=10000;128962608=25000;128962609=50000;128962610=10000;"
+            +"128962599=25000;128962601=10000;128962602=20000;128962604=20000;128962605=10000;128962606=10000;128962607=35000;128962608=25000;128962609=50000;128962610=10000;"
             +"128962612=10000;128962613=70000;128962614=35000;128965837=50000;128965838=50000;128965839=50000;128965840=35000;128965841=15000;128965842=50000;"
             +"129028835=200000;129028836=210000;129029520=100000;129029521=100000;129029522=100000;129029523=100000;129029524=100000;129029525=100000;"
             +"129029526=100000;129029527=100000;129029528=100000;129029529=100000;129029530=100000;129029531=100000;129029532=100000;129029533=100000;"
@@ -52,7 +55,7 @@ internal static partial class NativeOnFootVendorServices
             +"128972336=7000;128972337=3000;128972338=6000;128972339=23000;128972340=13000;128972341=7000;128972342=5000;128972343=9000;128972344=14000;"
             +"128972345=6000;128972346=3000;128972347=5000;128972348=10000;128972349=19000;128972350=11000;128972351=10000;128972352=17000;128972353=8000;"
             +"128972354=4000;128972355=16000;128972356=8000;128972357=2000;128972358=8000;128972359=2000;128972360=7000;128972361=16000;128972362=11000;"
-            +"128972363=20000;128972364=22000;128972365=17000;128972368=13000;128972369=9000;128972370=19000;128972371=18000;128972372=16000;128972373=12000;"
+            +"128972363=20000;128972364=22000;128972365=17000;128972367=5000;128972368=13000;128972369=9000;128972370=19000;128972371=18000;128972372=16000;128972373=12000;"
             +"128972374=2000;128972375=16000;128972376=4000;128972377=4000;128972378=13000;128972379=18000;128972380=14000;128972382=6000;128972383=9000;"
             +"128972384=15000;128972385=25000;128972386=6000;128972387=10000;128972388=22000;128972389=14000;128972390=21000;129029259=17000;129029260=21000;"
             +"129029517=12000;129029518=18000;129029519=35000;129041384=16000;129045427=16000"),
@@ -362,16 +365,19 @@ internal static partial class NativeOnFootVendorServices
     /// weaponRack lists each fitted part with its own uid as its own entry before its weapon (captured rack), so the parts are added the same way.
     /// POLICY: first_purchase false (its rule is unknown: the captured weapon purchase answered false for a weapon type the commander did not own);
     /// new uids are above every uid of the imported inventory.
+    /// <para>A premium row (<see cref="RequestedPremium"/>) sells the same weapon with its class and modification slots. RE (reply reader 26209A0): the
+    /// client reads personaFittable.module.modifications.slots only when the reply's own modifications member is an object.</para>
     /// </summary>
-    private static JsonObject BuyWeapon(AccountState account,IReadOnlyDictionary<string,string> query)
+    private static JsonObject BuyWeapon(AccountState account,IReadOnlyDictionary<string,string> query,long now,bool inferred)
     {
         RequireVendor(query,PioneerSupplies);
         var name=NativeProfileData.Field(query,"fittableName");var price=Price(query,"fittablePrice");
         // A weapon the catalogue does not list (no known default parts) is refused like any unlisted name: the client never offers it.
         var item=Weapons.FirstOrDefault(weapon=>string.Equals(weapon.Name,name,StringComparison.OrdinalIgnoreCase));
         if(item is null||!WeaponTemplates.TryGetValue(item.Id,out var template))throw Refuse(404,"That weapon is not sold here.","item");
+        var premium=RequestedPremium(account,query,suit:false,name,price,now,inferred);
         var rate=TaxRate(account,Market(query));
-        var total=checked(item.Base+(rate is {} taxed?Tax(item.Base,taxed):0));
+        var total=premium?.Price??checked(item.Base+(rate is {} taxed?Tax(item.Base,taxed):0));
         if(price!=total)throw Refuse(409,"The weapon price differs from the vendor's.","price");
         var onFoot=Inventory(account);
         var save=NativeStationModel.Current(account);
@@ -394,15 +400,17 @@ internal static partial class NativeOnFootVendorServices
             parts.Add(part);modules[fields[0]]=new JsonObject{["module"]=part.DeepClone()};
         }
         var weapon=new JsonObject{["id"]=item.Id,["name"]=item.Name,["value"]=item.Base,["free"]=false,["health"]=1_000_000,["on"]=true,["priority"]=1,["excess"]=0,
-            ["uid"]=weaponUid,["class"]=item.Class,["modules"]=modules,["ammo"]=new JsonObject()};
+            ["uid"]=weaponUid,["class"]=premium?.Class??item.Class,["modules"]=modules,["ammo"]=new JsonObject()};
+        if(premium is not null)weapon["modifications"]=new JsonObject{["slots"]=premium.Slots()};
         var rack=onFoot.WeaponRack.ValueKind==JsonValueKind.Array?JsonNode.Parse(onFoot.WeaponRack.GetRawText())!.AsArray():new JsonArray();
         foreach(var part in parts)rack.Add(new JsonObject{["module"]=part});
         rack.Add(new JsonObject{["module"]=weapon.DeepClone()});
         var credits=save.Snapshot.Credits-total;
         NativeStationModel.Commit(account,save with{Snapshot=save.Snapshot with{Credits=credits}});
         onFoot.WeaponRack=JsonSerializer.SerializeToElement(rack,CoreJsonContext.Default.JsonNode);
-        Trade("vendor.buy.weapon",("id",Number(item.Id)),("price",Long(total)));
-        return new JsonObject{["personaFittable"]=new JsonObject{["module"]=weapon},["modifications"]=null,["uid"]=weaponUid,["credits"]=credits,
+        if(premium is not null)PremiumCommitted(account,onFoot,Market(query)!.Value,premium,now);
+        Trade(premium is null?"vendor.buy.weapon":"vendor.buy.weapon.premium",("id",Number(item.Id)),("price",Long(total)));
+        return new JsonObject{["personaFittable"]=new JsonObject{["module"]=weapon},["modifications"]=weapon["modifications"]?.DeepClone(),["uid"]=weaponUid,["credits"]=credits,
             ["debt"]=save.Profile.Debt.ToString(CultureInfo.InvariantCulture),["first_purchase"]=false};
     }
 

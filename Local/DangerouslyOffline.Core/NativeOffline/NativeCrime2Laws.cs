@@ -127,6 +127,29 @@ internal static class NativeCrime2Laws
     /// <summary>Whether <paramref name="crime"/> is confirmed at once by <c>crime2/commit</c> because the station witnesses it (<see cref="StationZoneCrimes"/>).</summary>
     internal static bool WitnessedByStation(string crime) => StationZoneCrimes.Contains(crime);
 
+    /// <summary>The crime the client reports for damage to a settlement's defences, on foot and from a ship alike.</summary>
+    internal const string DamagingDefences = "onFoot_damagingDefences";
+    /// <summary>OWNER POLICY 2026-12-24: this many reports of a series are forgiven.</summary>
+    internal const int ForgivenShipBumps = 3;
+    /// <summary>OWNER POLICY 2026-12-24 ("close in time"; the length is ours): a series ends after this many quiet seconds.</summary>
+    internal const long ShipBumpQuietSeconds = 600;
+
+    /// <summary>
+    /// OWNER POLICY 2026-12-24 (docs/v2/LAW-AND-DISORDER-RULES.md section 2): counts one <see cref="DamagingDefences"/> report from a ship and says
+    /// whether it is forgiven. The client reports a bump and a shot alike, so only the number tells them apart: the first
+    /// <see cref="ForgivenShipBumps"/> of a series in one system are forgiven, the rest are charged. Every report, also a charged one, keeps the series
+    /// alive, so sustained fire never earns a new allowance. A clock set back does not end a series.
+    /// </summary>
+    internal static bool ForgivesShipBump(NativeCrime2Ledger ledger, ulong system, long now)
+    {
+        now = Math.Max(0, now);
+        if (ledger.ShipBumps is not { } series || series.System != system || now - series.LastAt >= ShipBumpQuietSeconds)
+            ledger.ShipBumps = series = new() { System = system };
+        series.Count = Math.Min(NativeCrime2Ledger.MaximumCounter, series.Count + 1);
+        series.LastAt = now;
+        return series.Count <= ForgivenShipBumps;
+    }
+
     /// <summary>
     /// fineModifier of a per-unit fine (fine 1) in the 4.5 documents (CAPTURE, every polity of full-20261209-205116): 0.005 for stolen and
     /// illegalCommodities, 0.05 for the three on-foot carrying crimes (334925 served 0.25 / 0.5, Economy.PolityLaws).

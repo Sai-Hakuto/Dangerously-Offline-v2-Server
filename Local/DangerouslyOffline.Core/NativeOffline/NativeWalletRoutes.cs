@@ -117,12 +117,12 @@ internal static class NativeWalletRoutes
         }
     }
 
-    /// <summary>The place of a row: the current system and, when docked, the market (names from the session catalogs).</summary>
+    /// <summary>The place of a row: the current system and the market the commander walks at (after a taxi ride the ship is elsewhere), else the docked one.</summary>
     internal static NativeWalletPlace? Place(AccountState account,ITerminalNames? names)
     {
         if(account.NativeSave is not {} save||save.Profile.CurrentSystem==0)return null;
         var system=save.Profile.CurrentSystem;
-        var market=save.Snapshot.Vessels.FirstOrDefault(ship=>ship.Id==save.Snapshot.CurrentVesselId)?.MarketLocation?.MarketId??0;
+        var market=save.OnFoot?.MarketId??save.Snapshot.Vessels.FirstOrDefault(ship=>ship.Id==save.Snapshot.CurrentVesselId)?.MarketLocation?.MarketId??0;
         return new NativeWalletPlace{SystemAddress=system,SystemName=Name(names?.System(system)),MarketId=market,StationName=market==0?null:Name(names?.Station(system,market))};
     }
     private static string? Name(string? value)=>string.IsNullOrEmpty(value)?null:value.Length<=NativeWalletPolicy.MaximumNameChars?value:value[..NativeWalletPolicy.MaximumNameChars];

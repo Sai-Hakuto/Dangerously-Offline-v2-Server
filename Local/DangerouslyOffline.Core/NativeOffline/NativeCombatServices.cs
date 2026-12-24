@@ -441,7 +441,8 @@ internal static class NativeCombatServices
                 // docked, a row is listed only where it redeems (issuing system, or a confirmed facilitator market: the owned carrier's running
                 // Redemption Office, or a pack station with Interstellar Factors); an AX-only bond row (AxOnly) is listed at every docked market.
                 // Undocked, every row is listed (other list consumers).
-                var docked=DockedMarket(save);
+                // The commander's market: after a taxi ride the ship is docked elsewhere (NativeStationModel.RequireCommanderAt).
+                var docked=NativeTaxiServices.CommanderMarket(save);
                 var venue=docked is {} here?FacilitatorVenue(account,save.Profile.CurrentSystem,here,facilitatorMarket):null;
                 // 4.5 (docs/v2 LAW-AND-DISORDER-RULES.md section 5): a 337337 commander redeems every voucher at any Administrative Contact.
                 var anyContact=NativeCrimeModels.Of(account)==NativeCrimeModel.Crime2;
@@ -462,7 +463,7 @@ internal static class NativeCombatServices
                 var idText=NativeProfileData.Field(query,"id");Ids(idText,1);
                 var ids=idText.Split(',',StringSplitOptions.RemoveEmptyEntries).Select(part=>ulong.Parse(part,NumberStyles.None,CultureInfo.InvariantCulture)).ToArray();
                 var type=Token(query,"type");
-                RequireAlive(ledger,save);var market=RequireDockedAt(save,null);
+                RequireAlive(ledger,save);var market=RequireCommanderAt(save,null);
                 var facilitatorText=query.GetValueOrDefault("facilitator");
                 // Both contacts screens show voucher/list at this venue. Honour the listed action even when the ordinary screen omits
                 // facilitator=1; the confirmed venue, not the UI flag, determines nonlocal redemption and its existing tithe.

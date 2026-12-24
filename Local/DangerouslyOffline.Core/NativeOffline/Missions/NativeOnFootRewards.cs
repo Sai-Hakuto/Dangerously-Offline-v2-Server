@@ -40,7 +40,9 @@ internal static class NativeOnFootRewards
     internal readonly record struct Row(string Symbol,int Quantity,int Weight);
 
     /// <summary>Game data (resources/microresources id and name; unit from the official offers): symbol=id/unit, every on-foot symbol seen as a reward
-    /// with a catalogue value. SmearCampaignPlans (4 offers) is left out: it has no bartender value, so its locker row would carry none.</summary>
+    /// with a catalogue value. SmearCampaignPlans (4 offers) is left out: it has no captured bartender value.
+    /// POLICY (owner 2026-12-23, ENGINEERS-UNLOCK-SPEC.md D15): the last five rows are referral items of the on-foot engineers without a captured
+    /// row here; their units are ours and follow captured items of a similar bartender price (the official FinancialProjections unit was not kept).</summary>
     internal const string OnFootUnits=
         "Aerogel=128961524/5000;BallisticsData=128972286/10000;BiometricData=128964034/15000;BloodTestResults=128972289/15000;CarbonFibrePlating=128961526/5000;"
         +"CatMedia=128972291/10000;ChemicalCatalyst=128961527/7500;ChemicalExperimentData=128972293/10000;ChemicalFormulae=128972294/7500;ChemicalInventory=128972295/7500;"
@@ -58,7 +60,8 @@ internal static class NativeOnFootRewards
         +"SecurityExpenses=128972361/10000;SettlementAssaultPlans=128972363/15000;SettlementDefencePlans=128972364/10000;SpectralAnalysisData=128972368/10000;"
         +"StellarActivityLogs=128972369/7500;SuitSchematic=128962609/20000;SurveillanceEquipment=128962610/7500;SurveilleanceLogs=128972370/15000;TacticalPlans=128972371/15000;"
         +"TitaniumPlating=128961549/5000;TopographicalSurveys=128972373/10000;Transmitter=128961550/7500;TroopDeploymentRecords=128972375/10000;TungstenCarbide=128961551/5000;"
-        +"ViscoelasticPolymer=128961552/7500;WeaponComponent=128965845/7500;WeaponInventory=128972383/7500;WeaponSchematic=128962614/20000;WeaponTestData=128972384/10000";
+        +"ViscoelasticPolymer=128961552/7500;WeaponComponent=128965845/7500;WeaponInventory=128972383/7500;WeaponSchematic=128962614/20000;WeaponTestData=128972384/10000;"
+        +"GeneticRepairMeds=128962315/20000;Push=128962607/20000;InsightEntertainmentSuite=128962602/15000;FinancialProjections=128972317/5000;FactionAssociates=128972316/10000";
     /// <summary>The ship materials seen as 80113 rewards (Local/data/native-materials.json id; unit by grade: capacity 300 = grade 1, 250 = grade 2).</summary>
     internal const string MaterialUnits=
         "BulkScanData=128681612/25000;LegacyFirmware=128681610/25000;GridResistors=128673877/25000;DisruptedWakeEchoes=128681613/25000;ScrambledEmissionData=128681614/25000;"
@@ -68,6 +71,8 @@ internal static class NativeOnFootRewards
     /// POLICY item tables per served family key: symbol:qty:offers, the template's official offers (all captures, deduplicated). Template ids and offer
     /// counts: 80055 9, 80009 24, 80027 4 (the three sled variants together), 80023 3, 80042 6, 80032 6, 80035 6, 80071 3, 80083 28 (one SmearCampaignPlans
     /// left out), 80086 2, 80092 5, 80030 7. Small tables (2..4 offers) stay as captured: their quantities and units are the template's own scale.
+    /// POLICY (owner 2026-12-23): GeneticRepairMeds, Push, InsightEntertainmentSuite, FinancialProjections and FactionAssociates rows are ours, in the
+    /// quantity the on-foot engineer asks for (<see cref="NativeEngineerInvites.OnFoot"/>); Push only for illegal work.
     /// </summary>
     internal static readonly IReadOnlyDictionary<string,string> TableText=new Dictionary<string,string>(StringComparer.Ordinal)
     {
@@ -78,22 +83,22 @@ internal static class NativeOnFootRewards
             +"OpinionPolls:8:1;OpticalLens:15:1;RiskAssessments:16:1;Scrambler:15:1;SecurityExpenses:9:1;SuitSchematic:5:2;WeaponSchematic:5:1",
         ["OnFootDefence"]="BloodTestResults:9:1;CircuitBoard:9:1;CircuitSwitch:15:1;NOCData:9:1",
         ["OnFootCollect"]="BiometricData:2:1;ChemicalSuperbase:7:1;MicroHydraulics:3:1",
-        ["OnFootHeist"]="CompressionLiquefiedGas:14:1;OpinionPolls:8:1;PatrolRoutes:15:1;RiskAssessments:16:1;SuitSchematic:9:1;SuitSchematic:14:1",
-        ["OnFootHackDownload"]="CompressionLiquefiedGas:13:1;IonisedGas:14:1;MicroThrusters:9:1;NOCData:9:1;ReactorOutputReview:15:1;RiskAssessments:16:1",
+        ["OnFootHeist"]="CompressionLiquefiedGas:14:1;OpinionPolls:8:1;PatrolRoutes:15:1;RiskAssessments:16:1;SuitSchematic:9:1;SuitSchematic:14:1;FinancialProjections:15:1;Push:5:1",
+        ["OnFootHackDownload"]="CompressionLiquefiedGas:13:1;IonisedGas:14:1;MicroThrusters:9:1;NOCData:9:1;ReactorOutputReview:15:1;RiskAssessments:16:1;FinancialProjections:15:1;FactionAssociates:10:1",
         ["OnFootHackUpload"]="CompressionLiquefiedGas:14:1;EvacuationProtocols:15:1;IonisedGas:18:1;OpticalFibre:14:1;RDX:15:1;TungstenCarbide:14:1",
         ["OnFootSabotage"]="CompressionLiquefiedGas:9:1;GeneticResearch:9:1;MicroTransformer:12:1",
         ["OnFootSalvage"]="Aerogel:14:1;BloodTestResults:6:1;BloodTestResults:9:1;ChemicalExperimentData:14:1;ChemicalInventory:13:1;ClassicEntertainment:8:1;"
             +"CombatTrainingMaterial:12:1;CompressionLiquefiedGas:4:1;EmployeeGeneticData:6:1;MaintenanceLogs:24:1;MicroHydraulics:9:2;MicroTransformer:12:2;MiningAnalytics:15:1;"
             +"OpinionPolls:8:1;PharmaceuticalPatents:9:1;ReactorOutputReview:15:1;SettlementAssaultPlans:6:1;SettlementAssaultPlans:9:1;SettlementDefencePlans:8:1;"
-            +"StellarActivityLogs:13:1;SuitSchematic:3:1;SurveillanceEquipment:9:1;SurveilleanceLogs:6:2;WeaponComponent:12:1",
+            +"StellarActivityLogs:13:1;SuitSchematic:3:1;SurveillanceEquipment:9:1;SurveilleanceLogs:6:2;WeaponComponent:12:1;GeneticRepairMeds:5:2;InsightEntertainmentSuite:5:2",
         ["OnFootSalvageAbandoned"]="MiningAnalytics:15:1;SettlementAssaultPlans:6:1",
         ["NpcSmuggleContact"]="BiometricData:1:1;CompressionLiquefiedGas:2:1;DigitalDesigns:4:1;SpectralAnalysisData:3:1;SurveillanceEquipment:5:1",
         ["NpcDeliveryContact"]="BloodTestResults:1:1;ElectricalFuse:1:1;IonisedGas:1:1;MicroSuperCapacitor:2:1;MineralSurvey:4:1;SecurityExpenses:1:1;Transmitter:3:1",
         // INFERRED on-foot analogy families (NativeOnFootAnalogyFamilies.cs): each template's own official offers (captures 2026-10-31 and 2026-11-05,
-        // deduplicated; symbols without a catalogue value left out: SmearCampaignPlans, FinancialProjections, AirQualityReports, AtmosphericData).
+        // deduplicated; left out at the time: SmearCampaignPlans, FinancialProjections, AirQualityReports, AtmosphericData).
         ["OnFootAssassinationCovert"]="CompressionLiquefiedGas:18:1;EvacuationProtocols:15:1;HealthMonitor:18:1;MicroThrusters:9:1;Motor:15:1;ProductionReports:15:1;phNeutraliser:12:1",
         ["OnFootAssassinationHard"]="GeneticResearch:8:1;ManufacturingInstructions:15:1;MicroHydraulics:9:1;Microelectrode:12:1;RiskAssessments:16:1",
-        ["OnFootAssassinationIllegal"]="ClassicEntertainment:8:1;CompressionLiquefiedGas:16:1;MedicalRecords:9:1;NOCData:9:1;OpticalLens:15:1;RecyclingLogs:24:1;Transmitter:12:1",
+        ["OnFootAssassinationIllegal"]="ClassicEntertainment:8:1;CompressionLiquefiedGas:16:1;MedicalRecords:9:1;NOCData:9:1;OpticalLens:15:1;RecyclingLogs:24:1;Transmitter:12:1;Push:5:1",
         ["OnFootAssassinationIllegalCovert"]="MicroThrusters:9:1;ProductionSchedule:15:1;SurveilleanceLogs:9:1",
         ["OnFootAssassinationIllegalNCD"]="CatMedia:8:1;ChemicalCatalyst:12:1;OpticalLens:15:1;WeaponSchematic:18:1",
         ["OnFootAssassinationIllegalHard"]="DigitalDesigns:15:1;TacticalPlans:15:1",
@@ -103,16 +108,16 @@ internal static class NativeOnFootRewards
         ["OnFootOnslaughtIllegal"]="ChemicalCatalyst:12:2;ElectricalFuse:9:1;EvacuationProtocols:15:1;ProductionSchedule:15:1;SecurityExpenses:10:1",
         // 80061 (4 offers, 2026-11-05 and -08): IonisedGas x7, BallisticsData x15, MedicalRecords x9; RadioactivityData x10 left out (no catalogue id).
         ["OnFootOnslaughtOffline"]="IonisedGas:7:1;BallisticsData:15:1;MedicalRecords:9:1",
-        ["OnFootHeistOvert"]="BallisticsData:15:1;BiometricData:9:1;CompressionLiquefiedGas:6:1;CompressionLiquefiedGas:13:1;GeneticResearch:9:1;SurveilleanceLogs:9:1;TungstenCarbide:14:1;ViscoelasticPolymer:12:1",
+        ["OnFootHeistOvert"]="BallisticsData:15:1;BiometricData:9:1;CompressionLiquefiedGas:6:1;CompressionLiquefiedGas:13:1;GeneticResearch:9:1;SurveilleanceLogs:9:1;TungstenCarbide:14:1;ViscoelasticPolymer:12:1;InsightEntertainmentSuite:5:1",
         ["OnFootHeistNCD"]="BiometricData:9:1;CompressionLiquefiedGas:8:2;IonBattery:15:1;IonisedGas:8:1",
-        ["OnFootHackDownloadOvert"]="CarbonFibrePlating:14:1;CatMedia:8:1;ChemicalCatalyst:12:1;CircuitBoard:9:1;CombatantPerformance:15:1;Epinephrine:15:1;GeneSequencingData:9:1;IonBattery:15:1;IonisedGas:8:1;MedicalRecords:9:1;SettlementAssaultPlans:8:1;WeaponInventory:15:1;phNeutraliser:12:1",
-        ["OnFootHackDownloadOffline"]="BiometricData:9:1;CircuitBoard:9:1;Epinephrine:15:1;TungstenCarbide:14:1;WeaponTestData:15:1",
+        ["OnFootHackDownloadOvert"]="CarbonFibrePlating:14:1;CatMedia:8:1;ChemicalCatalyst:12:1;CircuitBoard:9:1;CombatantPerformance:15:1;Epinephrine:15:1;GeneSequencingData:9:1;IonBattery:15:1;IonisedGas:8:1;MedicalRecords:9:1;SettlementAssaultPlans:8:1;WeaponInventory:15:1;phNeutraliser:12:1;FactionAssociates:10:1",
+        ["OnFootHackDownloadOffline"]="BiometricData:9:1;CircuitBoard:9:1;Epinephrine:15:1;TungstenCarbide:14:1;WeaponTestData:15:1;GeneticRepairMeds:5:1",
         ["OnFootHackUploadOvert"]="ChemicalPatents:9:1;CompressionLiquefiedGas:13:1;EncryptedMemoryChip:12:1;IonisedGas:14:1;MedicalRecords:9:1;RecyclingLogs:23:1;SettlementDefencePlans:8:1",
         ["OnFootSabotageCovert"]="SettlementAssaultPlans:9:1",
         ["OnFootSmuggleContact"]="BloodTestResults:6:1;ChemicalPatents:6:1;EncryptedMemoryChip:12:1;PharmaceuticalPatents:6:1",
         ["OnFootDeliveryContact"]="ChemicalPatents:3:1;MiningAnalytics:10:1",
         ["OnFootSalvageIllegalAbandoned"]="CombatTrainingMaterial:15:1;GMeds:10:1;SurveillanceEquipment:10:1;WeaponTestData:13:1",
-        ["OnFootSalvageIllegal"]="ChemicalExperimentData:13:1;DigitalDesigns:13:1;Graphene:14:1;PharmaceuticalPatents:9:1;TroopDeploymentRecords:9:1;ViscoelasticPolymer:12:1;WeaponComponent:12:1;WeaponSchematic:4:1",
+        ["OnFootSalvageIllegal"]="ChemicalExperimentData:13:1;DigitalDesigns:13:1;Graphene:14:1;PharmaceuticalPatents:9:1;TroopDeploymentRecords:9:1;ViscoelasticPolymer:12:1;WeaponComponent:12:1;WeaponSchematic:4:1;Push:5:1",
         ["OnFootDefenceCanister"]="BloodTestResults:9:1;CircuitSwitch:15:1;CompressionLiquefiedGas:18:1;GeneticResearch:9:1;NOCData:9:1",
     };
     /// <summary>POLICY 80113 material tables by grade (symbol:offers over the 22 material offers: grade 1 14, grade 2 8); qty = rank + 4.</summary>

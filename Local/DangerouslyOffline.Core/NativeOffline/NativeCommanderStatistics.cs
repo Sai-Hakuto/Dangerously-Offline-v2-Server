@@ -555,6 +555,11 @@ internal sealed class NativeCommanderStatistics(Func<long> clock,Func<ulong,(dou
         foreach(var (category,quantity) in sales)
             if(category switch{"Item"=>"Trading/Goods_Sold","Component"=>"Trading/Assets_Sold","Data"=>"Trading/Data_Sold",_=>null} is {} key)ledger.Add(key,quantity);
     });
+    /// <summary>A committed premium stock purchase. The buy route itself also counts the credits under Spent_On_Suits or Spent_On_Weapons (INFERENCE).</summary>
+    internal static void PremiumStockBought(AccountState account,long price)=>Count(account,"onfoot.premium",ledger=>
+    {
+        ledger.Add("Bank_Account/Premium_Stock_Bought",1);ledger.Add("Bank_Account/Spent_On_Premium_Stock",price);
+    });
     /// <summary>A committed on-foot grade upgrade (vendors/suits/upgrade, personafittables/upgrade). INFERENCE: _Full = upgraded to the top grade.</summary>
     internal static void OnFootUpgraded(AccountState account,bool suit,bool full)=>Count(account,"onfoot.upgrade",ledger=>
     {

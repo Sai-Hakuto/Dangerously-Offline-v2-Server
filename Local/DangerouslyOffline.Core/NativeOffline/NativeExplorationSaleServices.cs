@@ -76,7 +76,7 @@ internal static class NativeExplorationSaleServices
         if(path==List)
         {
             NativeProfileData.Verb(method,"GET");
-            NativeStationModel.RequireDocked(save,query);
+            NativeStationModel.RequireCommander(save,query);
             var start=query.ContainsKey("startrow")?(int)NativeStationModel.Long(query,"startrow",0,int.MaxValue):0;
             var rows=query.ContainsKey("rows")?(int)NativeStationModel.Long(query,"rows",0,MaximumRows):MaximumRows;
             var unsold=Unsold(account,carrier is not null,catalog,settled).ToArray();
@@ -97,7 +97,7 @@ internal static class NativeExplorationSaleServices
         }
         if(query.TryGetValue("verbose",out var verbose)&&verbose is not("0" or "1" or "2"))throw new NativeDataException(400,"Invalid native field: verbose");
         NativeCombatServices.RequireAlive(account);
-        NativeStationModel.RequireDockedAt(save,marketId);
+        NativeStationModel.RequireCommanderAt(save,marketId);
         // The commander's own fleet carrier: its exploration crew is the office, the same rule its starsystem entry serves ("exploration":"ok" exactly while
         // that crew is enabled, NativeCarrierManagement.SiteServices). Its market view (StarsystemContentSource.WithCarriers) carries the generic carrier
         // service list without Universal Cartographics, so it is never asked (TEST 2026-12-01: 409 at the owner's carrier, the client dropped to the menu).

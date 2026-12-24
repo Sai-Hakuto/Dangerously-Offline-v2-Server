@@ -169,6 +169,19 @@ internal static class NativeCrime2Services
             // The 4.5 client can still confirm these UCBs on a reinforcement call or scan.
             // The absence of a siren alone is not proof that a crime went undetected.
             if(own||covered)(fine,bounty)=(0,0);
+            // OWNER POLICY 2026-12-24: a few accidental bumps from the commander's ship are forgiven (not on foot, not in a deployed vehicle).
+            else if(crime==NativeCrime2Laws.DamagingDefences&&account.NativeSave is {OnFoot:null} aboard
+                &&NativeSrvCargo.Piloted(aboard) is null)
+            {
+                var record=account.NativeCrime2??=new();
+                if(NativeCrime2Laws.ForgivesShipBump(record,system,now))
+                {
+                    (fine,bounty)=(0,0);
+                    OfflineDiagnostics.Current?.Write("info","justice","crime2.bump.forgiven","Damage to settlement defences from a ship was forgiven.",
+                        new Dictionary<string,string?>{["system"]=system.ToString(CultureInfo.InvariantCulture),
+                            ["count"]=record.ShipBumps!.Count.ToString(CultureInfo.InvariantCulture)});
+                }
+            }
         }
         var (factionShare, powerShare) = NativeCrime2Laws.Split(isBounty ? bounty : fine, power is not null);
         // A UCB and its later confirmation are one act. Only a charge actually booked at commit is eligible.
