@@ -424,6 +424,13 @@ public sealed partial class OfflineWorkspace : IAsyncDisposable {
         return verified;
     }
 
+    /// <summary>True when the state holds no pilot besides <paramref name="email"/>: only that account and the machine's own owner account
+    /// may exist. The launcher asks it before it creates a pilot by itself, so an existing pilot never gets an unasked-for neighbour.</summary>
+    public static bool NoPilotBesides(Stream state, string email)
+        => JsonSerializer.Deserialize<LocalAccessIndex>(state, AccessJson)?.Accounts is not { } accounts
+            || accounts.Values.All(a => string.Equals(a?.Email, email, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(a?.Email, LocalOwnerEmail, StringComparison.OrdinalIgnoreCase));
+
     private static bool Verify(AccountState account, string password) {
         byte[] salt, expected;
         try {

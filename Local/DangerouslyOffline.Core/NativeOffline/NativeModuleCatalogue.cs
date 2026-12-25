@@ -28,6 +28,11 @@ internal sealed class NativeModuleCatalogue
 
     /// <summary>The entry for an id whose catalogue symbol names the same module (case-insensitive); null for an unknown or rebound id.</summary>
     internal CatalogueModule? Module(uint id,string name)=>Modules.TryGetValue(id,out var module)&&string.Equals(module.Symbol,name,StringComparison.OrdinalIgnoreCase)?module:null;
+    /// <summary>The row that carries the load and the price per round of a module: its own, else (an id without any row: Merc Gear) that of the ordinary module of the
+    /// same symbol. EVIDENCE: the client keeps clip and reserve in the weapon asset, which it finds by symbol, so every id of a symbol has the same base load.
+    /// POLICY: Merc Gear pays the ordinary module's price per round; the client does not hold it and the 4.5 recordings show no Merc Gear being rearmed.</summary>
+    internal CatalogueModule? Ammunition(uint id,string name)=>Modules.ContainsKey(id)?Module(id,name)
+        :Modules.Values.Where(module=>string.Equals(module.Symbol,name,StringComparison.OrdinalIgnoreCase)).MinBy(module=>module.Id);
 
     internal static NativeModuleCatalogue Load(string path)
     {

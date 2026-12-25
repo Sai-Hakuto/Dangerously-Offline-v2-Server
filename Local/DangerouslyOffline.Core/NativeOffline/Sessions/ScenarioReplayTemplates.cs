@@ -20,6 +20,8 @@ namespace DangerouslyOffline.Core;
 /// position and rotation three numbers or "@request.pose" (the RPC136 pose values). Both extensions are additive: a file without them
 /// loads unchanged. Batch 0 (afterMs 0) follows the opener in the same reply; a later batch is sent with the first channel call at least
 /// afterMs after the opener. Invalid content refuses the whole file.
+/// BUILD (optional root member <c>"clientBuild"</c>, <see cref="ScenarioEventKinds"/>): the client the file was recorded on, absent = 334925. The event kinds in the
+/// file are that client's; loading converts them to the 4.5 numbers. A file recorded on 4.5 must name its build, or its numbers from 106 up are moved wrongly.
 /// ENCOUNTERS (additive root member, ignored by builds before it, so a merged file still loads there): <c>"encounters":{"&lt;name&gt;":{"recordedStarts":n,
 /// "batches":[...],"spawns":[EVENT...],"targetTag":EVENT|null}}</c> for the RPC145 encounters (<see cref="ScenarioEncounterTemplate"/>). Their events
 /// may also use <c>@mission</c> (the RPC145 mission id), <c>@seed</c> (the AiOverride nameSeed of the RPC145 override text) and, in the target tag only,
@@ -107,26 +109,27 @@ internal sealed class ScenarioReplayTemplates
     {
         if(root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("format",out var format)||format.ValueKind!=JsonValueKind.String||format.GetString()!=Format)
             throw new InvalidDataException("Scenario template file has an unsupported format.");
+        var build=ScenarioEventKinds.BuildOf(root);
         var map=Member(root,"scenarios",JsonValueKind.Object);
         var scenarios=new Dictionary<string,ScenarioReplayTemplate>(StringComparer.Ordinal);
         foreach(var entry in map.EnumerateObject())
         {
             if(entry.Name.Length is 0 or >EdServerScenarioChannelCodec.MaximumText||scenarios.Count>=MaximumScenarios)
                 throw new InvalidDataException("Scenario template file has an invalid scenario entry.");
-            var list=Batches(Member(entry.Value,"batches",JsonValueKind.Array),TokenScope.Scenario);
+            var list=Batches(Member(entry.Value,"batches",JsonValueKind.Array),TokenScope.Scenario,build);
             if(list.Count==0)throw new InvalidDataException("Scenario template batch count is out of range.");
             if(!scenarios.TryAdd(entry.Name,new(entry.Name,list)))throw new InvalidDataException("Scenario template file lists a scenario twice.");
         }
         // The encounters are parsed on their own: an invalid "encounters" member is skipped with a warning, the scenarios (Warzone starts) stay active.
         IReadOnlyDictionary<string,ScenarioEncounterTemplate> encounters,contacts;
-        try{encounters=Encounters(root,"encounters",false);}
+        try{encounters=Encounters(root,"encounters",false,build);}
         catch(Exception error)when(error is InvalidDataException or FormatException or InvalidOperationException or KeyNotFoundException or OverflowException or ArgumentException)
         {
             OfflineDiagnostics.Current?.Write("warning","scenario.channel","scenario.templates.encounters-invalid",
                 "Scenario template encounters are unusable; encounters send the opener only, the scenario templates stay active.",exception:error);
             encounters=new Dictionary<string,ScenarioEncounterTemplate>();
         }
-        try{contacts=Encounters(root,"contacts",true);}
+        try{contacts=Encounters(root,"contacts",true,build);}
         catch(Exception error)when(error is InvalidDataException or FormatException or InvalidOperationException or KeyNotFoundException or OverflowException or ArgumentException)
         {
             OfflineDiagnostics.Current?.Write("warning","scenario.channel","scenario.templates.contacts-invalid",
@@ -143,7 +146,7 @@ internal sealed class ScenarioReplayTemplates
     }
 
     /// <summary>The optional "encounters" or (<paramref name="extended"/>) "contacts" member (empty when absent); invalid content throws.</summary>
-    private static IReadOnlyDictionary<string,ScenarioEncounterTemplate> Encounters(JsonElement root,string member,bool extended)
+    private static IReadOnlyDictionary<string,ScenarioEncounterTemplate> Encounters(JsonElement root,string member,bool extended,int build)
     {
         var encounters=new Dictionary<string,ScenarioEncounterTemplate>(StringComparer.Ordinal);
         if(root.TryGetProperty(member,out var encounterMap))
@@ -154,12 +157,12 @@ internal sealed class ScenarioReplayTemplates
             {
                 if(entry.Name.Length is 0 or >EdServerScenarioChannelCodec.MaximumText||encounters.Count>=MaximumScenarios)
                     throw new InvalidDataException("Scenario template file has an invalid encounter entry.");
-                var batches=Batches(Member(entry.Value,"batches",JsonValueKind.Array),encounterScope);
+                var batches=Batches(Member(entry.Value,"batches",JsonValueKind.Array),encounterScope,build);
                 var spawns=Member(entry.Value,"spawns",JsonValueKind.Array);
                 if(spawns.GetArrayLength()>MaximumSpawns)throw new InvalidDataException("Scenario template spawn count is out of range.");
-                var spawnList=spawns.EnumerateArray().Select(x=>Probed(Event(x,encounterScope))).ToArray();
+                var spawnList=spawns.EnumerateArray().Select(x=>Probed(Event(x,encounterScope,build))).ToArray();
                 var tag=Member(entry.Value,"targetTag");
-                var tagTemplate=tag.ValueKind==JsonValueKind.Null?null:Probed(Event(tag,targetScope));
+                var tagTemplate=tag.ValueKind==JsonValueKind.Null?null:Probed(Event(tag,targetScope,build));
                 var template=new ScenarioEncounterTemplate(entry.Name,batches.Count==0?null:new(entry.Name,batches),spawnList,tagTemplate);
                 if(extended)
                 {
@@ -167,9 +170,9 @@ internal sealed class ScenarioReplayTemplates
                     {
                         var list=Member(entry.Value,name,JsonValueKind.Array);
                         if(list.GetArrayLength()>MaximumEvents)throw new InvalidDataException("Scenario template event count is out of range.");
-                        return list.EnumerateArray().Select(x=>Probed(Event(x,targetScope))).ToArray();
+                        return list.EnumerateArray().Select(x=>Probed(Event(x,targetScope,build))).ToArray();
                     }
-                    ScenarioEventTemplate? Optional(string name){var x=Member(entry.Value,name);return x.ValueKind==JsonValueKind.Null?null:Probed(Event(x,targetScope));}
+                    ScenarioEventTemplate? Optional(string name){var x=Member(entry.Value,name);return x.ValueKind==JsonValueKind.Null?null:Probed(Event(x,targetScope,build));}
                     var after=Member(entry.Value,"spawnAfterMs",JsonValueKind.Number).GetInt64();
                     if(after is <0 or >MaximumAfterMilliseconds)throw new InvalidDataException("Scenario template spawn delay is out of range.");
                     template=template with{SpawnAfterMilliseconds=after,TargetEvents=Events("targetEvents"),Repeat=Optional("repeat"),Handover=Events("handover"),
@@ -184,7 +187,7 @@ internal sealed class ScenarioReplayTemplates
     }
 
     /// <summary>The batches of one entry (none for an empty list); times start at 0 and never decrease.</summary>
-    private static List<ScenarioReplayBatch> Batches(JsonElement batches,TokenScope scope)
+    private static List<ScenarioReplayBatch> Batches(JsonElement batches,TokenScope scope,int build)
     {
         if(batches.GetArrayLength()>MaximumBatches)throw new InvalidDataException("Scenario template batch count is out of range.");
         var list=new List<ScenarioReplayBatch>();long previous=0;
@@ -196,7 +199,7 @@ internal sealed class ScenarioReplayTemplates
             previous=after;
             var events=Member(batch,"events",JsonValueKind.Array);
             if(events.GetArrayLength() is 0 or >MaximumEvents)throw new InvalidDataException("Scenario template event count is out of range.");
-            list.Add(new(after,events.EnumerateArray().Select(x=>Probed(Event(x,scope))).ToArray()));
+            list.Add(new(after,events.EnumerateArray().Select(x=>Probed(Event(x,scope,build))).ToArray()));
         }
         return list;
     }
@@ -215,7 +218,7 @@ internal sealed class ScenarioReplayTemplates
     /// the "contacts" twins also allow the <see cref="ItemText"/> and <see cref="GiverText"/> placeholders.</summary>
     private enum TokenScope{Scenario,Encounter,Target,Contact,ContactTarget}
 
-    private static ScenarioEventTemplate Event(JsonElement value,TokenScope scope)
+    private static ScenarioEventTemplate Event(JsonElement value,TokenScope scope,int build)
     {
         ScenarioToken Token(JsonElement x)=>ScenarioReplayTemplates.Token(x,scope);
         string Text(JsonElement x)=>ScenarioReplayTemplates.Text(x,scope,false);
@@ -276,7 +279,7 @@ internal sealed class ScenarioReplayTemplates
             Keyed("byteLists",x=>Inner(x,Byte)),Keyed("idLists",x=>Inner(x,Token)),
             Keyed("triples",x=>{var t=Inner(x,y=>y.GetUInt32());return t.Count==3?new ScenarioTriple(t[0],t[1],t[2]):throw new InvalidDataException("Scenario template triple is invalid.");}),
             poseTemplates);
-        return new(kind,message,bagTemplate,new(type,values,items),references,objects);
+        return ScenarioEventKinds.FromRecording(new(kind,message,bagTemplate,new(type,values,items),references,objects),build);
     }
 
     private static int ScenarioEventPayloadValueCount(byte type)=>type switch{5 or 7 or 8 or 9=>1,21=>3,_=>0};

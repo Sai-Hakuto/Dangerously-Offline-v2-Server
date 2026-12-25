@@ -77,11 +77,19 @@ internal sealed partial class LocalScenarioAuthority
     internal static bool AxZone(string name)=>NativeAxZone.IsAxLevel(name);
     internal bool ZoneFlow45{get;init;}
     internal string? GroundPoolFile{get;init;}
+    // ME_Onslaught waits for the initial residents before disabling further population.
+    // Recorded RPC138 root state 49 has no message id. Never carry a sighting across requests.
+    // Without that report the objectives start after the limit, but the spawners stay on: stopping them in a settlement that is still
+    // empty would leave nobody to fight. The official script has no limit at all.
+    private const byte InitialSpawnCompleteState=49;
+    private const long InitialSpawnTimeoutMs=15_000;
     private sealed record Scenario(uint Handle,string Requested,string Name,ulong Id,ulong Requester,double X,double Y,double Z,bool Opened)
     {
         internal (ulong A,ulong B,ulong C,ulong D) Values{get;init;}
         internal ScenarioReplayTemplate? Template{get;init;}
         internal int NextBatch{get;init;}
+        internal long? InitialSpawnWaitSince{get;init;}
+        internal bool InitialSpawnTimedOut{get;init;}
         internal long OpenedAt{get;init;}
         /// <summary>A ground zone's recorded start: the dropship wait was logged / the start was released (<see cref="DeployHold"/>).</summary>
         internal bool DeployWaitLogged{get;init;}
@@ -525,7 +533,8 @@ internal sealed partial class LocalScenarioAuthority
                 if(shapes is not null&&(shapes.UsesItem&&texts.Item is null||shapes.UsesGiver&&texts.Giver is null))
                     Log("encounter.request-missing","Encounter template needs a value the request does not carry; those events are not sent.",("requested",request.Name),
                         ("item",shapes.UsesItem?texts.Item is null?"missing":"request":null),("giver",shapes.UsesGiver?texts.Giver is null?"missing":"request":null));
-                var script=new EncounterScenarioScript.Run(kind,encounter.Mission,seed,faction,shapes?.Spawns??[],shapes?.TargetTag)
+                var script=new EncounterScenarioScript.Run(kind,encounter.Mission,seed,faction,
+                    kind==EncounterScenarioScript.Kind.Assassination?EncounterScenarioScript.WithEveryTargetPlace(shapes?.Spawns??[]):shapes?.Spawns??[],shapes?.TargetTag)
                     {People=kind is EncounterScenarioScript.Kind.Contact or EncounterScenarioScript.Kind.Respawn?shapes:null,Texts=texts,
                      Defence=kind==EncounterScenarioScript.Kind.Defence?DefenceEncounterScript.Begin(texts,encounter.Mission):null,
                      Item=kind==EncounterScenarioScript.Kind.Item?ItemEncounterScript.Begin(request.Name,encounter.Overrides,texts):null};
@@ -696,7 +705,9 @@ internal sealed partial class LocalScenarioAuthority
                 foreach(var scenario in scenarios.Values.Where(s=>s.Opened&&s.Encounter is {Script:not EncounterScenarioScript.Kind.None}).ToArray())
                 {
                     var observed=EncounterScenarioScript.Observe(scenario.Encounter!,report,scenario.Requester,settlement);
-                    if(!ReferenceEquals(observed,scenario.Encounter))scenarios[scenario.Handle]=scenario with{Encounter=observed};
+                    var ready=scenario.InitialSpawnWaitSince.HasValue&&report.States.Any(s=>s.Kind==InitialSpawnCompleteState);
+                    if(ready||!ReferenceEquals(observed,scenario.Encounter))
+                        scenarios[scenario.Handle]=scenario with{Encounter=observed,InitialSpawnWaitSince=ready?null:scenario.InitialSpawnWaitSince};
                 }
                 break;
         }
@@ -764,6 +775,22 @@ internal sealed partial class LocalScenarioAuthority
             while(current.Template!.Batches.ElementAtOrDefault(current.NextBatch) is {} batch&&Due(batch,current,now)
                 &&(!batch.NeedsAvatar||avatar!=0)&&!SideHeld(current,now))
             {
+                if(current.InitialSpawnWaitSince is {} sent)
+                {
+                    if(now-sent>=InitialSpawnTimeoutMs&&!current.InitialSpawnTimedOut)
+                    {
+                        Log("encounter.population.timeout","No initial settlement population report. The onslaught starts with its reinforcements left on.",
+                            ("scenario",current.Name),("scenarioId",current.Id.ToString()));
+                        current=current with{InitialSpawnTimedOut=true};
+                    }
+                    break;
+                }
+                // Only gate this exact pair. Missing templates and other sequences keep their normal progress.
+                if(current.Encounter?.Script==EncounterScenarioScript.Kind.Onslaught
+                    &&batch.Events.Any(e=>e.Kind==ScenarioEventKinds.HumanoidAIInformWhenInitialSpawnComplete)
+                    &&current.Template.Batches.ElementAtOrDefault(current.NextBatch+1) is {} following
+                    &&following.Events.Any(e=>e.Kind==ScenarioEventKinds.HumanoidAIDisableAllPopulators))
+                    current=current with{InitialSpawnWaitSince=now};
                 var counter=nextMessage;var objective=current.ObjectiveBase;
                 if(current.Template.SharedObjectives)
                 {
@@ -1175,6 +1202,8 @@ internal sealed partial class LocalScenarioAuthority
         foreach(var candidate in scenarios.Values.Where(s=>s.Opened&&s.Subscribed&&s.Encounter is {Script:not EncounterScenarioScript.Kind.None}).OrderBy(s=>s.Id).ToArray())
         {
             var scenario=candidate;
+            // Observe keeps counting kills. Publish objectives after the recorded start batch, or once its wait has run out.
+            if(scenario.InitialSpawnWaitSince.HasValue&&!scenario.InitialSpawnTimedOut)continue;
             if(scenario.Encounter is {Script:EncounterScenarioScript.Kind.Item,Item:null,PoiDefinition:{} definition} poi)
             {
                 // A POI salvage site waits for the commander's crash-site job (the missions session publishes it after its next committed call).
@@ -1215,7 +1244,8 @@ internal sealed partial class LocalScenarioAuthority
                 Log(step.Happened.Any(h=>h is "object-missing" or "item-missing")?"encounter.item.missing"
                     :step.Happened.Contains("upload.fallback")?"encounter.upload.fallback"
                     :step.Run.Script==EncounterScenarioScript.Kind.Signal?"signal.events"
-                    :step.Happened.Any(h=>h=="spawn.exhausted"||h.EndsWith("-missing",StringComparison.Ordinal))?"encounter.spawn.exhausted":"encounter.events","Encounter script step.",
+                    :step.Happened.Any(h=>h=="spawn.exhausted"||h.EndsWith("-missing",StringComparison.Ordinal))?"encounter.spawn.exhausted"
+                    :step.Happened.Any(h=>h is EncounterScenarioScript.SpawnUnanswered or EncounterScenarioScript.SpawnNoPerson)?"encounter.spawn.quiet":"encounter.events","Encounter script step.",
                     ("scenario",scenario.Name),("scenarioId",scenario.Id.ToString()),("steps",string.Join(",",step.Happened.Where(h=>!h.StartsWith(DefenceEncounterScript.KillPrefix,StringComparison.Ordinal)))),
                     ("kinds",string.Join(",",step.Events.Select(e=>e.Kind))),("kills",step.Run.Script==EncounterScenarioScript.Kind.Onslaught?step.Run.Kills.Count.ToString()
                         :step.Run.Defence?.KillsCounted.ToString()),
@@ -1802,7 +1832,7 @@ internal sealed partial class LocalScenarioAuthority
         foreach(var decision in decisions)
         {
             var fields=new Dictionary<string,string?>(decision.Fields){["sessionRole"]=role};
-            OfflineDiagnostics.Current?.Write(decision.Kind is "unparsed" or "ack.unexpected" or "encounter.seed-missing" or "encounter.spawn.exhausted" or "encounter.other-mission"
+            OfflineDiagnostics.Current?.Write(decision.Kind is "unparsed" or "ack.unexpected" or "encounter.seed-missing" or "encounter.spawn.exhausted" or "encounter.spawn.quiet" or "encounter.other-mission"
                 or "encounter.request-missing"?"warning":"info",
                 "scenario.channel","scenario."+decision.Kind,decision.Message,fields);
         }

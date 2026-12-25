@@ -11,7 +11,10 @@ namespace DangerouslyOffline.Core;
 /// carry the client's per-instance net-object ids (0xB003xxxx at a settlement, at a POI and at the next settlement alike). Values kept across
 /// locations were served as RPC54 initial values to unrelated objects of the next settlement (93 of 143 equal to what the client had set at the
 /// previous one, in another system) and a recharge point crashed the client (EliteDangerous64+0x4336DF6, null model node). Every RequestIsland
-/// (RPC2) names the location; a different location starts a new visit (<see cref="BeginVisit"/>) that drops every value no live handle holds.</para></summary>
+/// (RPC2) names the location and starts a new visit (<see cref="BeginVisit"/>) that drops every value no live handle holds.</para>
+/// <para>The same location again is a new visit too (2026-12-25): leaving to the main menu and loading at the same settlement kept the values, so
+/// its eight populators read that they had already run and the settlement stayed empty. A lost connection is no exception: the game drops to the
+/// main menu, its releases never arrive, and Continue asks for the same location on a new transport.</para></summary>
 internal sealed class LocalStoredStateAuthority
 {
     // Local safety bounds, not client limits. 1024 was too small: re-entering a finished Odyssey surface settlement
@@ -34,20 +37,19 @@ internal sealed class LocalStoredStateAuthority
     private LocalStoredStateAuthority(Dictionary<uint,Key> handles,Dictionary<Key,uint> values,Location? visit,int registrations,int nonZeroInitial)
     {this.handles=handles;this.values=values;this.visit=visit;visitRegistrations=registrations;visitNonZeroInitial=nonZeroInitial;}
     internal LocalStoredStateAuthority Fork()=>new(new(handles),new(values),visit,visitRegistrations,visitNonZeroInitial);
-    // Zero is the defined initial value, so dropping zero-valued keys that have no handle is lossless. The visit is kept: a reconnected client
-    // that requests the same location again keeps its values; any other location drops them (BeginVisit), so a restart never carries them across.
+    // Zero is the defined initial value, so dropping zero-valued keys that have no handle is lossless. The changed values stay for a
+    // client that registers again without asking for an island; its next RequestIsland drops them (BeginVisit).
     internal LocalStoredStateAuthority WithoutHandles()=>new([],values.Where(pair=>pair.Value!=0).ToDictionary(),visit,visitRegistrations,visitNonZeroInitial);
     internal Location? Visit=>visit;
     internal int VisitNonZeroInitial=>visitNonZeroInitial;
     /// <summary>
-    /// A RequestIsland for <paramref name="location"/> (null: a request whose location could not be read, always a new visit). The same location
-    /// as the current visit changes nothing; any other starts a new visit: every value without a live handle is dropped (the client releases the
-    /// previous location's objects before it asks for the next island: 1546 releases, then RPC2, at the 2026-11-28 hyperspace jump); values a
-    /// live handle still holds stay with that subscription. Returns whether a visit began.
+    /// A RequestIsland for <paramref name="location"/> (null: a request whose location could not be read) starts a new visit, also at the same
+    /// location: every value without a live handle is dropped (the client releases the previous location's objects before it asks for the next
+    /// island: 1546 releases, then RPC2, at the 2026-11-28 hyperspace jump); values a live handle still holds stay with that subscription.
+    /// EVIDENCE: the official server served 0 for all 1100 keys after a new login at the same settlement, 112 of them changed before (full-20261105-015004).
     /// </summary>
-    internal bool BeginVisit(Location? location)
+    internal void BeginVisit(Location? location)
     {
-        if(location is not null&&visit==location)return false;
         var active=handles.Values.ToHashSet();
         var droppedChanged=0;
         foreach(var key in values.Keys.Where(key=>!active.Contains(key)).ToList()){if(values[key]!=0)droppedChanged++;values.Remove(key);}
@@ -58,7 +60,6 @@ internal sealed class LocalStoredStateAuthority
                 new Dictionary<string,string?>{["registrations"]=visitRegistrations.ToString(),["nonZeroInitial"]=visitNonZeroInitial.ToString(),
                     ["droppedChanged"]=droppedChanged.ToString(),["kept"]=values.Count.ToString(),["liveHandles"]=handles.Count.ToString()});
         visit=location;visitRegistrations=0;visitNonZeroInitial=0;
-        return true;
     }
     internal int HandleCount=>handles.Count;
     internal int KeyCount=>values.Count;

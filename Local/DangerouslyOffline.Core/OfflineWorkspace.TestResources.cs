@@ -6,16 +6,22 @@ namespace DangerouslyOffline.Core;
 
 public sealed partial class OfflineWorkspace
 {
-    // Server-side data operations only. The caller owns authentication, the local test gate, backup, revision and transaction.
-    internal static JsonObject TestResources(AccountState account)
+    // Server-side data operations only. The caller owns authentication, the same-PC gate, backup, revision and transaction.
+    /// <param name="blocked">Receives the locker rows and categories that cannot be edited (PilotView).</param>
+    internal static JsonObject TestResources(AccountState account, JsonArray? blocked = null)
     {
         var save = ResourceSave(account);
+        var locker = EditableLocker(account, out var unreadable);
         var materials = new JsonArray();
-        foreach (var item in EditableResources(save, NativeOnFootLocker.Locker(account)))
+        foreach (var item in EditableResources(save, locker))
+        {
             materials.Add(new JsonObject
             {
                 ["id"] = item.Key, ["name"] = item.Name, ["group"] = item.Group, ["count"] = item.Count, ["max"] = item.Max
             });
+            if (item.Duplicate && !unreadable.Contains(item.List!)) Block(blocked, "resources." + item.Group, "locker_duplicate", DuplicateText(item), item.Key, item.Name);
+        }
+        foreach (var list in LockerGroups.Keys.Where(unreadable.Contains)) Block(blocked, "resources." + LockerGroups[list], "locker_unreadable", LockerText);
         return new JsonObject
         {
             ["credits"] = save.Snapshot.Credits, ["arx"] = (long)account.NativeArx.TotalBalance,
@@ -23,21 +29,54 @@ public sealed partial class OfflineWorkspace
         };
     }
 
+    private const string LockerText = "This part of the ship locker holds rows the server cannot read, so it cannot be edited. Everything else can.";
+    private static string DuplicateText(EditableResource item) => item.Name + " is stored in more than one stack and cannot be edited.";
+    /// <summary>The ship locker's lists and the editor's groups.</summary>
+    private static readonly Dictionary<string, string> LockerGroups = new(StringComparer.Ordinal) { ["items"] = "goods", ["components"] = "assets", ["datas"] = "data" };
+
+    /// <summary>
+    /// A mutable copy of the locker. <paramref name="unreadable"/>: the lists that must stay as they are, because a row has no readable id or quantity
+    /// (its room is not known), or all of them when the locker as a whole does not pass the ordinary locker check.
+    /// </summary>
+    private static JsonObject EditableLocker(AccountState account, out HashSet<string> unreadable)
+    {
+        unreadable = new(StringComparer.Ordinal);
+        try
+        {
+            // Locker() reads a list of the wrong shape as an empty one; storing that would drop it.
+            if (account.NativeProfile.OnFoot?.ShipLocker is { ValueKind: not (JsonValueKind.Undefined or JsonValueKind.Null) } stored
+                && (stored.ValueKind != JsonValueKind.Object || stored.EnumerateObject().Any(list => list.Value.ValueKind != JsonValueKind.Array)))
+                throw new InvalidDataException("The ship locker has an unknown shape.");
+            var locker = NativeOnFootLocker.Locker(account);
+            _ = NativeOnFootLocker.Validate(account, locker);
+            foreach (var list in LockerGroups.Keys)
+                if (locker[list]!.AsArray().Any(row => row is not JsonObject item || NativeOnFootLocker.Id(item) == 0
+                        || item["quantity"] is not JsonValue count || !count.TryGetValue<int>(out var held) || held < 0)) unreadable.Add(list);
+            return locker;
+        }
+        catch (Exception error) when (error is InvalidDataException or ArgumentException or InvalidOperationException or JsonException or FormatException or OverflowException)
+        {
+            unreadable.UnionWith(LockerGroups.Keys);
+            return NativeOnFootLocker.Empty();
+        }
+    }
     internal static void ApplyTestResources(AccountState account, JsonObject patch)
     {
         try
         {
             if (patch is null || patch.Any(field => field.Key is not ("credits" or "arx" or "mercCoins" or "materials")))
                 throw new InvalidDataException("Unknown resource field.");
-            var save = ResourceSave(account);
+            var save = EditBase(account);
+            // A stored value above a limit (an older rule) may be sent back unchanged; it is never raised.
             var credits = Amount("credits", save.Snapshot.Credits, NativeStationModel.MaximumCredits);
             var arx = Amount("arx", account.NativeArx.TotalBalance, NativeArxLedger.MaximumBalance);
             var coins = Amount("mercCoins", save.MercCoins, NativeMercCoinPolicy.MaximumBalance);
-            long Amount(string key, long current, long max) => patch.ContainsKey(key) ? IntegerArgument(patch, key, 0, max) : current;
+            long Amount(string key, long current, long max) => patch.ContainsKey(key) ? IntegerArgument(patch, key, 0, Math.Max(current, max)) : current;
 
             // Work on copies. Check shared capacity after the entire batch, allowing a full locker to exchange two stacks.
-            var locker = NativeOnFootLocker.Locker(account);
+            var locker = EditableLocker(account, out var unreadable);
             var changedLists = new HashSet<string>(StringComparer.Ordinal);
+            var limits = new Dictionary<string, long>(StringComparer.Ordinal);
             List<NativeMaterialStack>? ship = null;
             if (patch.TryGetPropertyValue("materials", out var edits))
             {
@@ -60,8 +99,11 @@ public sealed partial class OfflineWorkspace
                         continue;
                     }
                     var list = item.List!;
-                    changedLists.Add(list);
+                    if (unreadable.Contains(list)) throw new PilotEditorException(400, "locker_unreadable", LockerText);
+                    if (item.Duplicate) throw new PilotEditorException(400, "locker_duplicate", DuplicateText(item));
                     var rows = locker[list]!.AsArray();
+                    // A locker already above the shared limit may shrink or be exchanged, never grow.
+                    if (changedLists.Add(list)) limits[list] = Math.Max(NativeOnFootVendorServices.LockerCapacity[list], Held(rows));
                     if (count == 0) rows.Remove(item.Held);
                     else if (item.Held is { } existing) existing["quantity"] = count;
                     // Upgrade deductions look for the first row with this id. Keep the new plain stack ahead of mission rows.
@@ -69,36 +111,33 @@ public sealed partial class OfflineWorkspace
                 }
             }
             foreach (var list in changedLists)
-            {
-                var total = locker[list]!.AsArray().OfType<JsonObject>().Sum(row => (long)NativeOnFootLocker.Quantity(row));
-                if (total > NativeOnFootVendorServices.LockerCapacity[list])
-                    throw new InvalidDataException($"The shared locker capacity for {list} would be exceeded.");
-            }
+                if (Held(locker[list]!.AsArray()) > limits[list])
+                    throw new InvalidDataException($"The shared locker capacity for {LockerGroups[list]} would be exceeded.");
+            static long Held(JsonArray rows) => rows.OfType<JsonObject>().Sum(row => (long)NativeOnFootLocker.Quantity(row));
             var validatedLocker = changedLists.Count == 0 ? (JsonElement?)null : NativeOnFootLocker.Validate(account, locker);
             var changedCredits = credits != save.Snapshot.Credits;
             if (changedCredits || coins != save.MercCoins || ship is not null)
-            {
-                var next = save with { Snapshot = save.Snapshot with { Credits = credits }, MercCoins = coins, Materials = ship ?? save.Materials };
-                var (validated, inventory) = NativeStationModel.Validate(account, next);
-                inventory.Revision = account.Commander.Revision;
-                account.NativeSave = validated;
-                account.Commander = inventory;
-            }
+                AssignEdited(account, save with { Snapshot = save.Snapshot with { Credits = credits }, MercCoins = coins, Materials = ship ?? save.Materials });
             if (validatedLocker is { } contents) NativeOnFootLocker.Assign(account, contents);
             account.NativeArx.TotalBalance = (int)arx;
-            if (changedCredits) NativeWallet.Attribute(account, NativeWallet.Other, "test.grant", "Тестовое начисление"); // lang-ok: stored wallet label
+            // The wallet row says where the money came from: a test grant for the installer's test pilot, the editor for everyone else.
+            if (changedCredits && (account.NativeSave!.LocalTestStarter || IsTestPilotEmail(account.Email))) NativeWallet.Attribute(account, NativeWallet.Other, "test.grant", "Тестовое начисление"); // lang-ok: stored wallet label
+            else if (changedCredits) NativeWallet.Attribute(account, NativeWallet.Other, EditorWalletSource, "Изменено в редакторе пилота"); // lang-ok: stored wallet label (NativeWallet.RowLabel renders English)
         }
         catch (Exception error) when (error is ArgumentException or InvalidOperationException or JsonException or OverflowException)
         {
-            throw new InvalidDataException("Invalid test pilot resources: " + error.Message, error);
+            throw new InvalidDataException("Invalid pilot resources: " + error.Message, error);
         }
     }
+
+    /// <summary>Wallet source of a credit change made in the pilot editor.</summary>
+    internal const string EditorWalletSource = "pilot.editor";
 
     private static NativeCommanderSave ResourceSave(AccountState account) =>
         account.NativeSave?.ExportCurrent(account) ?? throw new InvalidDataException("The pilot has no native save.");
 
     private sealed record EditableResource(uint Id, string Name, string Group, int Count, int Max,
-        NativeMaterialStack? Ship = null, string? List = null, JsonObject? Held = null)
+        NativeMaterialStack? Ship = null, string? List = null, JsonObject? Held = null, bool Duplicate = false)
     {
         internal string Key => Id.ToString(CultureInfo.InvariantCulture);
     }
@@ -115,34 +154,29 @@ public sealed partial class OfflineWorkspace
         }
         foreach (var category in NativeOnFootVendorServices.BartenderRows.GroupBy(row => row.Locker))
         {
-            var group = category.Key switch
-            {
-                "items" => "goods", "components" => "assets", "datas" => "data",
-                _ => throw new InvalidDataException("Unknown locker category.")
-            };
             var ids = category.Select(row => row.Id).ToHashSet();
-            var plain = new Dictionary<uint, JsonObject>();
+            var plain = new Dictionary<uint, (JsonObject Row, long Count, bool Duplicate)>();
             long capacity = NativeOnFootVendorServices.LockerCapacity[category.Key];
             foreach (var row in locker[category.Key]!.AsArray().OfType<JsonObject>())
             {
                 var id = NativeOnFootLocker.Id(row);
-                var quantity = IntegerArgument(row, "quantity", 0, int.MaxValue);
+                var quantity = NativeOnFootLocker.Quantity(row);
                 if (!ids.Contains(id) || row["missionId"] is not null || row["ownerId"] is not null || row["powerplayOrigin"] is not null)
                     capacity -= quantity;
-                else if (!plain.TryAdd(id, row))
-                    throw new InvalidDataException("Duplicate plain ship locker stack.");
+                // Two plain stacks of one id: shown as one sum, never edited (which of them the game would use is not known).
+                else plain[id] = plain.TryGetValue(id, out var first) ? (first.Row, first.Count + quantity, true) : (row, quantity, false);
             }
-            // For Odyssey the same max applies to the SUM of all editable rows in this category.
+            // For Odyssey the same max applies to the SUM of all editable rows in this category; what is held already is always allowed.
+            var max = (int)Math.Min(int.MaxValue, Math.Max(Math.Max(0, capacity), plain.Values.Sum(value => value.Count)));
             foreach (var item in category)
             {
-                var held = plain.GetValueOrDefault(item.Id);
                 var name = TestMaterialNames.Names[TestMaterialNames.LockerSymbols[item.Id]];
-                yield return new(item.Id, name, group, held is null ? 0 : NativeOnFootLocker.Quantity(held),
-                    (int)Math.Max(0, capacity), List: category.Key, Held: held);
+                yield return plain.TryGetValue(item.Id, out var held)
+                    ? new(item.Id, name, LockerGroups[category.Key], (int)Math.Min(int.MaxValue, held.Count), max, List: category.Key, Held: held.Row, Duplicate: held.Duplicate)
+                    : new(item.Id, name, LockerGroups[category.Key], 0, max, List: category.Key);
             }
         }
     }
-
     private static class TestMaterialNames
     {
         internal static readonly Dictionary<string, string> Names = BundledData.Catalog

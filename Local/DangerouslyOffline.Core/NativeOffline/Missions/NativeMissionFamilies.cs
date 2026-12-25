@@ -170,6 +170,10 @@ internal abstract class NativeMissionFamily
     /// fight (the hunt and leave states, where the official graphs listen for crimes), and, for an authority derived from a target rule, only when that
     /// rule chose the settlement (<see cref="NativeMissionOffer.TargetRuleApplied"/>). Default true.</summary>
     public virtual bool KillAuthorityActive(NativeMission mission)=>true;
+    /// <summary>Whether a 4.5 client drops the penalties of the crimes the commander commits against the target of this mission's kill objective
+    /// (<see cref="NativeKillObjectives"/>). Only for a target whose on-foot crimes the server itself excuses; the client also drops
+    /// the four ship crimes against that one target, which the server would book. Default false.</summary>
+    public virtual bool ExcusesTargetCrimes(NativeMission mission)=>false;
     /// <summary>Whether this mission's settlement is under the attack the job itself spawned now (the defence's raider waves): a crime there against any
     /// faction but the defended owner (<see cref="NativeMissionOffer.DestinationFaction"/>) is the job, not a crime (owner rule 2026-11-10; the client
     /// script pardons the commander's hostility and lifts the crime scan for those waves). Default false.</summary>

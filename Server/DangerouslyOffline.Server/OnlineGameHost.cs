@@ -355,7 +355,7 @@ public sealed class OnlineGameHost : IAsyncDisposable
     /// </summary>
     public Task<JsonNode> SummaryAsync(string email,string password,string? client=null)=>saves.CommanderSummaryAsync(email,password,
         system=>SummaryGalaxy()?.GetSystem(system)?.Name,
-        (system,market)=>SummaryGalaxy()?.GetStations(system).FirstOrDefault(station=>station.MarketId==market)?.StationName,client);
+        (system,market)=>SummaryGalaxy()?.GetStations(system).FirstOrDefault(station=>station.MarketId==market)?.StationName,client,PilotEditorAvailable(client));
     private DangerouslyOffline.Core.Galaxy.GalaxyStore? summaryGalaxy;
     private bool summaryGalaxyOff;
     /// <summary>Read-only packs, no discoveries files (the onboarding station check's rule); null when EDO_GALAXY_PACK is off.</summary>
@@ -448,15 +448,18 @@ public sealed class OnlineGameHost : IAsyncDisposable
     }
     /// <summary>Administrator check of the admin route: throws when the credentials or the role are wrong.</summary>
     public Task<string> AdministratorAccountAsync(string email,string password,string? client)=>saves.AdministratorAccountAsync(email,password,client);
-    internal bool TestPilotEditorEnabled { get; init; }
+    /// <summary>
+    /// The person at this PC: the server listens on loopback only and the call came over loopback. The address is the socket's, never a header. A tunnel
+    /// or a reverse proxy running on this PC looks the same.
+    /// </summary>
+    private bool LocalOwner(string? client)=>System.Net.IPAddress.TryParse(options.BindAddress,out var bind)&&System.Net.IPAddress.IsLoopback(bind)
+        &&System.Net.IPAddress.TryParse(client,out var peer)&&System.Net.IPAddress.IsLoopback(peer);
 
     internal async Task<JsonObject> DirectorAsync(string email, string password, string? client, JsonObject request)
     {
         if (options.Mode != GameServerCapabilities.RemoteSolo)
             throw new UnauthorizedAccessException("The event director requires a solo server.");
-        var localOwner = System.Net.IPAddress.TryParse(options.BindAddress, out var bind) && System.Net.IPAddress.IsLoopback(bind)
-            && System.Net.IPAddress.TryParse(client, out var peer) && System.Net.IPAddress.IsLoopback(peer);
-        Task<JsonObject> Execute() => saves.DirectorAsync(email, password, client, localOwner, request);
+        Task<JsonObject> Execute() => saves.DirectorAsync(email, password, client, LocalOwner(client), request);
         if (request["action"]?.GetValue<string>() is "map" or "detail") return await Execute();
         JsonObject? result = null;
         if (!await WhenIdleAsync(async () => { result = await Execute(); }))
@@ -464,17 +467,53 @@ public sealed class OnlineGameHost : IAsyncDisposable
         return result!;
     }
 
-    internal async Task<JsonNode> TestPilotAsync(string email, string password, string? client, JsonObject request)
+    /// <summary>
+    /// Whether this caller may use the pilot editor (docs/v2/TEST-PILOT-EDITOR.md): a solo server and its owner at the same PC, which counts as fully
+    /// offline. The role does not matter; nobody else may, administrators included.
+    /// </summary>
+    internal bool PilotEditorAvailable(string? client)=>options.Mode==GameServerCapabilities.RemoteSolo&&LocalOwner(client);
+    internal void RequirePilotEditor(string? client)
     {
-        if (!TestPilotEditorEnabled || options.BindAddress != "127.0.0.1" || options.Mode != GameServerCapabilities.RemoteSolo)
-            throw new UnauthorizedAccessException("Local test mode is disabled.");
-        JsonNode? response = null;
-        if (!await WhenIdleAsync(async () =>
-            { response = await saves.EditLocalTestPilotAsync(email, password, client, request); }))
-            throw new InvalidOperationException("Exit the game before editing the test pilot.");
-        return response!;
+        if(!PilotEditorAvailable(client))
+            throw new PilotEditorException(403,"editor_unavailable","The pilot editor is available only when the server runs on this PC.");
     }
 
+    /// <summary>
+    /// The pilot editor on the signed-in pilot's own save. A save runs under the admission gate and the account lock, like the alarm rescue: it cannot
+    /// race a connect or a late save upload. Only the pilot's own session, restored lease or offline game is in the way, not another pilot's.
+    /// </summary>
+    internal async Task<JsonNode> TestPilotAsync(string email,string password,string? client,JsonObject request)
+    {
+        RequirePilotEditor(client);
+        var account=await SignedInAccountAsync(email,password,client);
+        void RefuseWhileOnline()
+        {
+            const string text="Exit the game before using the pilot editor.";
+            if(AccountOnline(account))throw new PilotEditorException(409,"online",text);
+            try{RefuseWhileOfflineGameRuns(account);}
+            catch(ManagementBusyException){throw new PilotEditorException(409,"online",text);}
+        }
+        if(request["action"] is JsonValue action&&action.TryGetValue<string>(out var name)&&name is ("read" or "search"))
+        {
+            RefuseWhileOnline();
+            return await Edit();
+        }
+        // After the sign-in an access fault is the server's own file trouble (500), never a refused password.
+        async Task<JsonNode> Edit()
+        {
+            try{return await saves.EditPilotAsync(account,request);}
+            catch(UnauthorizedAccessException error){throw new IOException("The server could not access its files.",error);}
+        }
+        await admission.WaitAsync();
+        try
+        {
+            var accountLock=LockOf(account);
+            await accountLock.WaitAsync();
+            try{RefuseWhileOnline();return await Edit();}
+            finally{accountLock.Release();}
+        }
+        finally{admission.Release();}
+    }
     /// <summary>Runs the action only with zero sessions, under the gate sessions open through, so the check and the action cannot race a connect. False = sessions exist; nothing ran.</summary>
     public async Task<bool> WhenIdleAsync(Func<Task> action)
     {

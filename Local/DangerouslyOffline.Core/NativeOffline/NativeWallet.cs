@@ -108,6 +108,7 @@ internal static class NativeWallet
             NativeColonisationServices.PiracySource=>En("Colonisation: pirate base kickback"),
             "squadron.bank"=>income?En("Transfer from squadron bank"):En("Transfer to squadron bank"),
             "admin.workspace"=>En("Server-side change"),
+            OfflineWorkspace.EditorWalletSource=>En("Changed in the pilot editor"),
             ReconcileSource=>En("Balance reconciliation: unrecorded change"),
             "bank.deposit"=>En("Deposit (account {0})",id),
             "bank.withdraw"=>En("Withdrawal (account {0})",id),

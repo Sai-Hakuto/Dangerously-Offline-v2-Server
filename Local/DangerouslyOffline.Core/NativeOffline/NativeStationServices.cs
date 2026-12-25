@@ -417,7 +417,7 @@ internal static class NativeStationServices
     private static string LogSafe(string value)=>new(value.Take(64).Select(ch=>ch is >=' ' and <='~'?ch:'?').ToArray());
     private static string UnpricedReason(NativeModuleSnapshot module,NativeModuleCatalogue? catalogue)=>
         module.Ammo is null?"no-load":AmmoEngineered(module)?"engineered":catalogue is null?"no-catalogue"
-        :catalogue.Module(module.Id,module.Name) is not {Ammo:not null} entry?"no-entry"
+        :AmmoEntry(catalogue,module.Id,module.Name) is not {Ammo:not null} entry?"no-entry"
         :entry.CostPerRound is null&&FallbackCostPerRound(entry.Symbol) is null?"no-price":"load-above-maximum";
     /// <summary>A restock target <c>clip,hopper</c> (two unsigned integers).</summary>
     private static NativeModuleAmmo AmmoTarget(string value)

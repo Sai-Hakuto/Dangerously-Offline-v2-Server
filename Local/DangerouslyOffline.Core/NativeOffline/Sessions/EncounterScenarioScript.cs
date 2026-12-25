@@ -76,6 +76,8 @@ internal static class EncounterScenarioScript
     internal const long OnslaughtObjectivesMilliseconds=6000,FollowUpMilliseconds=1000,StopAfterLeaveMilliseconds=3000;
     /// <summary>Bounds: humanoid objects (and twice as many deaths) remembered per settlement, the reported target name length.</summary>
     internal const int MaximumHumanoids=1024,MaximumTargetName=256;
+    /// <summary>POLICY: a spawn request without its person after this time is logged once (nothing is sent). EVIDENCE: 334925 answered after 0.4 to 2.9 s.</summary>
+    internal const long SpawnQuietMilliseconds=15_000;
     /// <summary>EVIDENCE delays of the settlement people (POLICY where noted): k117 repeat (1 s), the giver's promotion after its start (12.2-13.3 s),
     /// the giver start after the parent's opener (POLICY 15 s; 12.4-26 s after the parent's RPC148), the stop after a refused promotion (2-4 s), the
     /// next start after that stop (0.9-4.3 s), the promotion timeout (POLICY; one unanswered promotion was stopped about 40 s later).</summary>
@@ -92,6 +94,9 @@ internal static class EncounterScenarioScript
     /// <summary>POLICY: mission giver starts per parent (EVIDENCE: up to 3 tries before one held).</summary>
     internal const int MaximumGiverStarts=4;
     private const string GiverTag="potentialencountermissiongiver",MissionTag="mission",Handover="MissionAccept:";
+    // POLICY: a wanted person turns hostile when scanned, and a policeman is on duty. The official Encounter_SpawnMissionGiver builds a list without both but
+    // then picks from the full one (client script); of 19 recorded promotions 4 went to a 'criminal'.
+    private static readonly string[] NeverGivers=["criminal","policehumanoid"];
     private const string ContactShared="$LUASC_Mission_SharedObjective_Meet_Contact;",ContactPrimary="$LUASC_Mission_Objective_DeliverToContact_";
     private const byte RequesterKey=5,CounterKey=15;
     internal const string Leave="PlayerLeavesSettlement",Humanoid="Humanoid";
@@ -151,7 +156,7 @@ internal static class EncounterScenarioScript
     }
 
     /// <summary>A reported humanoid: its bag faction (0 unknown), when it was first reported and whether its tags (bag string list 0) offer it as a
-    /// mission giver (potentialencountermissiongiver, not a mission's own NPC).</summary>
+    /// mission giver (potentialencountermissiongiver, not a mission's own NPC, not wanted and not police).</summary>
     internal readonly record struct Npc(ulong Faction,long FirstSeen)
     {
         internal bool Giver{get;init;}
@@ -191,7 +196,8 @@ internal static class EncounterScenarioScript
             if(o.Bag.Strings.FirstOrDefault(e=>e.Key==1).Value!=Humanoid)continue;
             var faction=o.Bag.Ids.FirstOrDefault(e=>e.Key==6).Value;
             var tags=o.Bag.StringLists.FirstOrDefault(e=>e.Key==0).Value;
-            bool? giver=tags is null?null:tags.Contains(GiverTag,StringComparer.Ordinal)&&!tags.Contains(MissionTag,StringComparer.Ordinal);
+            bool? giver=tags is null?null:tags.Contains(GiverTag,StringComparer.Ordinal)&&!tags.Contains(MissionTag,StringComparer.Ordinal)
+                &&!tags.Any(tag=>NeverGivers.Contains(tag,StringComparer.OrdinalIgnoreCase));
             bool? ai=tags?.Contains(AiTag,StringComparer.Ordinal),citizen=tags?.Contains(CitizenTag,StringComparer.Ordinal),
                 scavenger=tags?.Contains(ParentScavengerScript.ScavengerTag,StringComparer.Ordinal);
             if(humanoids.TryGetValue(o.Key,out var known))
@@ -241,6 +247,8 @@ internal static class EncounterScenarioScript
         internal int NextSpawn{get;init;}
         internal ulong SpawnMessage{get;init;}
         internal long ContactRequestedAt{get;init;}=-1;
+        /// <summary>When the last spawn request went out, -1 once its missing person was logged (<see cref="SpawnQuiet"/>).</summary>
+        internal long SpawnSentAt{get;init;}=-1;
         internal ulong PreviousContactMessage{get;init;}
         internal SpawnState Spawn{get;init;}
         internal ulong Entity{get;init;}
@@ -383,10 +391,11 @@ internal static class EncounterScenarioScript
                 {
                     var spawn=Instantiate(run.Spawns[run.NextSpawn],c,run);
                     events.Add(spawn);
-                    run=run with{Spawn=SpawnState.Pending,SpawnMessage=spawn.Message,NextSpawn=run.NextSpawn+1};
+                    run=run with{Spawn=SpawnState.Pending,SpawnMessage=spawn.Message,SpawnSentAt=now,NextSpawn=run.NextSpawn+1};
                     happened.Add("spawn");
                 }
             }
+            run=SpawnQuiet(run,now,happened);
             if(run.Spawn==SpawnState.Spawned&&run.Entity!=0&&!run.Announced)
             {
                 // The k9 target tag is what marks the spawned NPC as the mission target in the client (owner 2026-11-21: spawned but not found);
@@ -460,6 +469,33 @@ internal static class EncounterScenarioScript
         return new(run,events,happened,stop);
     }
 
+    /// <summary>EVIDENCE (client script settlementutils.lua, SpawnAssassinationTarget): the official script asks for these places in this order until one succeeds. The
+    /// recorded run ended at the second, and some settlement layouts have neither of the first two.</summary>
+    private static readonly string[] TargetPlaces=["MissionTarget_Admin","MissionTarget_Exterior","MissionTarget_Cupboard_Interior","MissionTarget_Cupboard_Exterior","MissionTarget"];
+    private const byte SpawnPlaceKey=14;
+    /// <summary>The recorded assassination spawns plus the last one again for every official place the recording does not name.</summary>
+    internal static IReadOnlyList<ScenarioEventTemplate> WithEveryTargetPlace(IReadOnlyList<ScenarioEventTemplate> recorded)
+    {
+        if(recorded.Count==0||recorded.Count>=ScenarioReplayTemplates.MaximumSpawns)return recorded;
+        var last=recorded[^1];
+        // A custom recording may not use place tags. Cloning the event would retry the same request verbatim.
+        if(last.Kind!=ScenarioEventKinds.HumanoidAISpawn||last.Bag.StringLists.Count(l=>l.Key==SpawnPlaceKey)!=1)return recorded;
+        var named=recorded.SelectMany(e=>e.Bag.StringLists.Where(l=>l.Key==SpawnPlaceKey).SelectMany(l=>l.Value)).ToHashSet(StringComparer.Ordinal);
+        var extra=TargetPlaces.Where(place=>!named.Contains(place)).Take(ScenarioReplayTemplates.MaximumSpawns-recorded.Count);
+        return [..recorded,..extra.Select(place=>last with
+            {Bag=last.Bag with{StringLists=last.Bag.StringLists.Select(l=>l.Key==SpawnPlaceKey?(l.Key,(IReadOnlyList<string>)[place]):l).ToArray()}})];
+    }
+
+    /// <summary>Notes once that a spawn request brought no person: "spawn.unanswered" without the client's result (state 48) either, "spawn.no-person" when the
+    /// client reported a success but never the person. The game carries out a wrong event without an error, so this is the only trace of one.</summary>
+    private static Run SpawnQuiet(Run run,long now,List<string> happened)
+    {
+        if(run.SpawnSentAt<0||run.Entity!=0||run.Spawn is not (SpawnState.Pending or SpawnState.Spawned)||now-run.SpawnSentAt<SpawnQuietMilliseconds)return run;
+        happened.Add(run.Spawn==SpawnState.Pending?SpawnUnanswered:SpawnNoPerson);
+        return run with{SpawnSentAt=-1};
+    }
+    internal const string SpawnUnanswered="spawn.unanswered",SpawnNoPerson="spawn.no-person";
+
     /// <summary>The settlement people (contact, respawned giver, promoted giver): spawn or promotion, the person's events, the repeat, the contact's
     /// objectives, hand-over, leave and stop, the giver's stop after a refusal.</summary>
     private static Step People(Run run,Context c,long now,long openedAt)
@@ -496,11 +532,14 @@ internal static class EncounterScenarioScript
             else if(Missing(run,run.Spawns[run.NextSpawn]) is {} missing){run=run with{Spawn=SpawnState.Exhausted};happened.Add("spawn."+missing+"-missing");}
             else
             {
-                var spawn=Instantiate(run.Spawns[run.NextSpawn],c,run);events.Add(spawn);
+                var spawn=Instantiate(run.Spawns[run.NextSpawn],c,run);
+                if(run.Script==Kind.Contact&&MissionType(run)!=Smuggling)spawn=NotWanted(spawn);
+                events.Add(spawn);
                 if(run.Script==Kind.Contact)run=run with{ContactRequestedAt=now};
-                run=run with{Spawn=SpawnState.Pending,SpawnMessage=spawn.Message,NextSpawn=run.NextSpawn+1};happened.Add("spawn");
+                run=run with{Spawn=SpawnState.Pending,SpawnMessage=spawn.Message,SpawnSentAt=now,NextSpawn=run.NextSpawn+1};happened.Add("spawn");
             }
         }
+        run=SpawnQuiet(run,now,happened);
         // The person is known: its events (and the contact's objectives) once, then the repeat while it lives. POLICY: a giver held and killed in
         // the same report gets no events (the official script would still send them); the repeat stops at a death (official: k117 every second until
         // the leave).
@@ -555,17 +594,31 @@ internal static class EncounterScenarioScript
         return new(run,events,happened,run.LeftAt>=0&&now-run.LeftAt>=StopAfterLeaveMilliseconds);
     }
 
+    private const string Smuggling="MissionType_Smuggle";
+    /// <summary>The request's mission type; without a readable one the official ME_Delivery_Contact takes it for a delivery.</summary>
+    private static string MissionType(Run run)=>run.Texts.MissionType??"MissionType_Delivery";
+    /// <summary>Byte list 4 of a spawn: criminality per person. 0 none, 1 wanted here, 2 wanted elsewhere, 3 both, 4 unset (the client may then roll a criminal).</summary>
+    private const byte CriminalityKey=4;
+    /// <summary>POLICY 2026-12-25: the recipient of a lawful delivery is not wanted. The one recorded contact (criminality 2) belongs to a smuggling
+    /// job, and a wanted person attacks when the commander's profile scan of him completes. No recording shows a lawful recipient's value.</summary>
+    private static ScenarioEvent NotWanted(ScenarioEvent spawn)
+    {
+        var none=new ScenarioKeyed<IReadOnlyList<byte>>(CriminalityKey,[(byte)0]);
+        var lists=spawn.Bag.ByteLists;
+        return spawn with{Bag=spawn.Bag with{ByteLists=lists.Any(l=>l.Key==CriminalityKey)?lists.Select(l=>l.Key==CriminalityKey?none:l).ToArray():[..lists,none]}};
+    }
+
     /// <summary>The request value a people template needs but the request lacks ("seed", "item", "giver"), or null.</summary>
     private static string? Missing(Run run,ScenarioEventTemplate template)=>
         run.Seed is null&&template.Uses(TokenName.Seed)?"seed":run.Texts.Item is null&&template.UsesText(ScenarioReplayTemplates.ItemText)?"item"
         :run.Texts.Giver is null&&template.UsesText(ScenarioReplayTemplates.GiverText)?"giver":null;
 
     /// <summary>The contact's k15: the delivery objectives (<paramref name="leave"/> false) or the leave objectives, in state 1 (open) or 2 (complete);
-    /// references and objects primary first (EVIDENCE order), the type from the request (default the recorded family's).</summary>
+    /// references and objects primary first (EVIDENCE order), the type from the request.</summary>
     private static ScenarioEvent ContactObjectives(Context c,Run run,byte state,bool leave)
     {
         var v=c.Values;var o=run.Objectives;
-        var type="$"+(run.Texts.MissionType??"MissionType_Smuggle")+";";
+        var type="$"+MissionType(run)+";";
         var name=ContactPrimary+(run.Texts.ItemType??"Item")+";"+(run.TargetName is {} n?" "+n:"");
         return Objectives(c,[Ref(o,v,PrimaryPrefix,type),Ref(o+1,v,SharedPrefix,type)],leave
             ?[Obj(o+4,o,v,0,state,LeavePrimary,0,0,[v.Requester]),Obj(o+5,o+1,v,0,state,LeaveShared,0,0,[])]

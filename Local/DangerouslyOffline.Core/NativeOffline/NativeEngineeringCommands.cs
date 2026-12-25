@@ -62,7 +62,7 @@ internal sealed partial class NativeEngineeringServices
     private NativeModuleAmmo? FittedLoad(NativeModuleSnapshot module,NativeModuleEngineering engineering)
     {
         if(module.Ammo is not {} load)return null;
-        var maximum=moduleStats?.Invoke()?.Module(module.Id,module.Name)?.Ammo
+        var maximum=AmmoEntry(moduleStats?.Invoke(),module.Id,module.Name)?.Ammo
             ??throw new NativeDataException(409,"The module catalogue has no ammunition capacity for "+module.Name+", so this blueprint cannot be applied safely.");
         if(AmmoEngineered(module with{Engineering=engineering}))
             maximum=NativeEngineeringPack.EngineeredAmmo(maximum,engineering)??throw new NativeDataException(409,"The new ammunition capacity of "+module.Name+" cannot be computed.");

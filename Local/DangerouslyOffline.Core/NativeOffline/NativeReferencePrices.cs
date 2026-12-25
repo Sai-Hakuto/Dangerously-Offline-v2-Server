@@ -153,11 +153,29 @@ internal sealed class NativeReferencePrices
 
     /// <param name="supplement">The file is the 4.5 supplement (<see cref="LawAndDisorder"/>): its addition hosts may be ships and modules of the base
     /// list, so they are checked when the two are merged rather than here.</param>
-    internal static NativeReferencePrices Load(string path,bool supplement=false)
+    // The original offline Data archive is immutable. Only replace its exact incomplete stock supplement.
+    // A player's edited price file (or a newer complete one) remains authoritative.
+    internal const string OriginalSupplementHash="dbf7350fa98d2a2dfc9b7e96508d0dc95418c8aaddb9f31fa6b3208802f0ee9a";
+    internal static NativeReferencePrices Load(string path,bool supplement=false,string? serverFolder=null)
     {
         if(!File.Exists(path))throw new InvalidDataException("Reference price file is missing.");
         if(new FileInfo(path).Length>MaximumFileBytes)throw new InvalidDataException("Reference price file exceeds its bound.");
-        try{return Parse(File.ReadAllBytes(path),supplement);}
+        try
+        {
+            var bytes=File.ReadAllBytes(path);
+            if(supplement&&Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes))==OriginalSupplementHash)
+            {
+                var correction=Path.Combine(serverFolder??AppContext.BaseDirectory,"outfitting-45.json");
+                if(File.Exists(correction))
+                {
+                    if(new FileInfo(correction).Length>MaximumFileBytes)throw new InvalidDataException("Outfitting correction exceeds its bound.");
+                    bytes=File.ReadAllBytes(correction);
+                }
+                else OfflineDiagnostics.Current?.Write("warning","shipyard","prices.v2.correction-missing",
+                    "outfitting-45.json is missing beside the server: the new mine launchers are not sold and Merc Gear has no special modifiers.");
+            }
+            return Parse(bytes,supplement);
+        }
         catch(JsonException error){throw new InvalidDataException("Reference price file is malformed.",error);}
         catch(InvalidOperationException error){throw new InvalidDataException("Reference price file has a mistyped member.",error);}
         catch(FormatException error){throw new InvalidDataException("Reference price file has a malformed number.",error);}

@@ -4,7 +4,10 @@ using System.Security.Cryptography;
 namespace DangerouslyOffline.NativeFormat.Replication;
 
 /// <summary>One RPC79 persistent mission record: the mission id and its variables string (the RPC84 s1 string, byte-identical).</summary>
-public sealed record EdServerMissionVariablesRecord(ulong MissionId,EdServerMissionText Variables);
+public sealed record EdServerMissionVariablesRecord(ulong MissionId,EdServerMissionText Variables)
+{
+    public IReadOnlyList<EdServerMissionVariableElement> Elements{get;init;}=[];
+}
 
 /// <summary>
 /// Native78/79 on the missions session: RPC78 = U32 correlation; RPC79 = U32 correlation and a compressed byte vector containing a record
@@ -12,7 +15,8 @@ public sealed record EdServerMissionVariablesRecord(ulong MissionId,EdServerMiss
 /// <para>The client sends RPC78 once per login and takes from the reply the variables of every mission it holds (the strings that resolve
 /// the $#...; tokens of the template texts: titles, panels, journal LocalisedName). Map (PROVEN, three official login maps with 0, 1 and 5
 /// missions, including a failed mission still awaiting close): compact count x {U64 missionId, U32 length + bytes (the RPC84 s1 variables),
-/// U64 0 (the RPC84 s1 element count; 0 in every sample)}, zero-padded to a multiple of 64 bits. Without a record the client shows the raw
+/// U64 count and the RPC84 s1 elements}, zero-padded to a multiple of 64 bits. Two seven-job login replies on 2026-10-31
+/// carried the same site and item slots as acceptance for five on-foot missions. Without a record the client shows the raw
 /// tokens after a restart.</para>
 /// </summary>
 public static class EdServerPersistentRecordMapMessageCodec
@@ -68,7 +72,23 @@ public static class EdServerPersistentRecordMapMessageCodec
     }
 
     /// <summary>Bits one record takes in the decompressed map.</summary>
-    public static long RecordBits(EdServerMissionVariablesRecord record)=>64+32+8L*record.Variables.Length+64;
+    public static long RecordBits(EdServerMissionVariablesRecord record)
+    {
+        static int CompactBits(int count)=>5+System.Numerics.BitOperations.Log2((uint)count+1);
+        long bits=64+32+8L*record.Variables.Length+64;
+        if(record.Elements.Count>EdServerMissionBoardCodec.MaximumCount)throw new ArgumentException("Too many variable elements.");
+        foreach(var element in record.Elements)
+        {
+            if(element.Items.Count>EdServerMissionBoardCodec.MaximumCount)throw new ArgumentException("Too many variable items.");
+            bits+=64+CompactBits(element.Items.Count);
+            foreach(var item in element.Items)
+            {
+                if(item.Data.Length>EdServerMissionBoardCodec.MaximumTextBytes)throw new ArgumentException("Variable item data is too long.");
+                bits+=32+8L*item.Name.Length+8+CompactBits(item.Data.Length)+8L*item.Data.Length;
+            }
+        }
+        return bits;
+    }
     /// <summary>The decompressed map, padded to a multiple of 64 bits (the empty map is 8 zero bytes).</summary>
     public static byte[] WriteMap(IReadOnlyList<EdServerMissionVariablesRecord> records)
     {
@@ -78,7 +98,17 @@ public static class EdServerPersistentRecordMapMessageCodec
         foreach(var record in records)
         {
             ArgumentNullException.ThrowIfNull(record);
-            w.U64(record.MissionId).Text(record.Variables).U64(0);
+            if(RecordBits(record)>MaximumMapBytes*8L-w.Bits)throw new ArgumentException("Mission variables map exceeds the private bound.");
+            w.U64(record.MissionId).Text(record.Variables).U64((ulong)record.Elements.Count);
+            foreach(var element in record.Elements)
+            {
+                w.U64(element.Q).Count(element.Items.Count);
+                foreach(var item in element.Items)
+                {
+                    w.Text(item.Name).U8(item.Type).Length(item.Data.Length);
+                    foreach(var b in item.Data.Span)w.U8(b);
+                }
+            }
         }
         var padded=Math.Max(64,(w.Bits+63)/64*64);
         if(padded/8>MaximumMapBytes)throw new ArgumentException("Mission variables map exceeds the private bound.");
@@ -88,12 +118,22 @@ public static class EdServerPersistentRecordMapMessageCodec
     {
         if(map.Length==0||map.Length%8!=0||map.Length>MaximumMapBytes)throw new InvalidDataException("Invalid mission variables map size.");
         var r=new Reader(map,map.Length*8);
-        var records=new EdServerMissionVariablesRecord[r.Count()];
+        var records=new EdServerMissionVariablesRecord[r.Bound((ulong)r.Count(),160,EdServerMissionBoardCodec.MaximumCount)];
         for(var i=0;i<records.Length;i++)
         {
             var id=r.Bits(64);var variables=r.Text();
-            if(r.Bits(64)!=0)throw new InvalidDataException("Mission variables elements are not supported.");
+            var count=r.Bound(r.Bits(64),69,EdServerMissionBoardCodec.MaximumCount);
             records[i]=new(id,variables);
+            if(count==0)continue;
+            var elements=new EdServerMissionVariableElement[count];
+            for(var j=0;j<count;j++)
+            {
+                var site=r.Bits(64);
+                var items=new EdServerMissionVariableItem[r.Bound((ulong)r.Count(),45,EdServerMissionBoardCodec.MaximumCount)];
+                for(var k=0;k<items.Length;k++)items[k]=new(r.Text(),(byte)r.Bits(8),r.Blob());
+                elements[j]=new(site,items);
+            }
+            records[i]=records[i] with{Elements=elements};
         }
         while(!r.End)if(r.Bits(1)!=0)throw new InvalidDataException("Nonzero mission variables map padding.");
         return records;
@@ -143,6 +183,18 @@ public static class EdServerPersistentRecordMapMessageCodec
             var exponent=(int)Bits(5);var value=((1UL<<exponent)|Bits(exponent))-1;
             if(value>(ulong)MaximumMapBytes||value>(ulong)(limit-p))throw new InvalidDataException("Mission variables count exceeds the private bound.");
             return (int)value;
+        }
+        public readonly int Bound(ulong count,int minimumBits,int maximum)
+        {
+            if(count>(ulong)maximum||count>(ulong)((limit-p)/minimumBits))
+                throw new InvalidDataException("Truncated mission variables map.");
+            return (int)count;
+        }
+        public EdServerMissionText Blob()
+        {
+            var bytes=new byte[Bound((ulong)Count(),8,EdServerMissionBoardCodec.MaximumTextBytes)];
+            for(var i=0;i<bytes.Length;i++)bytes[i]=(byte)Bits(8);
+            return new(bytes);
         }
         public EdServerMissionText Text()
         {

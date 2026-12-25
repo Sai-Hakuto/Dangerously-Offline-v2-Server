@@ -385,8 +385,8 @@ internal static class ItemEncounterScript
                 events.Add(Counted(c,89,strings:[new(39,s.Item)],ids:[new(8,chosen),new(11,run.Mission)]));
                 happened.Add("expect");
             }
-            if(step.Acts.HasFlag(Act.Add)){Relevance(108);s=s with{Relevant=true};}
-            if(step.Acts.HasFlag(Act.Remove)){Relevance(109);s=s with{Relevant=false};}
+            if(step.Acts.HasFlag(Act.Add)){Relevance(ScenarioEventKinds.AddRelevantMissionID);s=s with{Relevant=true};}
+            if(step.Acts.HasFlag(Act.Remove)){Relevance(ScenarioEventKinds.RemoveRelevantMissionID);s=s with{Relevant=false};}
             if(step.Acts.HasFlag(Act.Objectives))
             {
                 s=s with{Objectives=c.Objectives(6),ObjectivesSent=true,OwnerSent=spec.Owned,RuleSent=rule is not null&&spec.RuleWithObjectives};
@@ -460,7 +460,7 @@ internal static class ItemEncounterScript
         {
             events.Add(Flourish(c,"ObjectiveComplete",1));
             // EVIDENCE (salvage: its own RemoveRelevantMissionID; the download: SetMissionCritical sees the objective inactive).
-            if(spec.CompletionRemoves){Relevance(109);s=s with{Relevant=false};}
+            if(spec.CompletionRemoves){Relevance(ScenarioEventKinds.RemoveRelevantMissionID);s=s with{Relevant=false};}
             events.Add(EncounterScenarioScript.Objectives(c,Both(),[..MainObjs(2)]));
             // PROVEN (ME_HackUpload): Action_SendGameEvent("MissionDataUploaded", owner, true, mission) after the objective completes: the mission's
             // ProgressOnEventRecieved "MissionDataUploaded&id". The shape of the scripts' other owner/mission game events (<X>Failed {Ids 5, 11, 15}).

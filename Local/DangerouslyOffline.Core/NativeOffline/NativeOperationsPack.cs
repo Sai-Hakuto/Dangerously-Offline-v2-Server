@@ -82,6 +82,8 @@ internal sealed record NativeOperationStages(IReadOnlyList<NativeOperationScenar
 /// <item><c>starts[].stages</c> (optional, slice 5; packs built before it load without stages): the run's stage scenarios
 /// (<see cref="ParseStages"/>).</item>
 /// </list>
+/// The optional root member <c>clientBuild</c> names the client the pack was recorded on (<see cref="ScenarioEventKinds"/>; absent = 334925): the stage events are
+/// converted to the 4.5 event numbers after the bit-exact check against the recording.
 /// Every member is validated at load; a pack that fails is refused whole (the host then serves the lobby slice only and logs why).
 /// </summary>
 internal sealed class NativeOperationsPack
@@ -118,6 +120,7 @@ internal sealed class NativeOperationsPack
         var root=document.RootElement;
         if(root.ValueKind!=JsonValueKind.Object||!root.TryGetProperty("format",out var format)||format.GetString()!=Format)
             throw new InvalidDataException("Not an "+Format+" pack.");
+        var build=ScenarioEventKinds.BuildOf(root);
         var known=NativeOperationsServices.Templates.ToHashSet(StringComparer.Ordinal);
 
         var (catalogueBits,cataloguePayload)=Payload(root.GetProperty("catalogue"));
@@ -175,7 +178,7 @@ internal sealed class NativeOperationsPack
             }
             NativeOperationStages? stages=null;
             if(element.TryGetProperty("stages",out var stageElement)&&stageElement.ValueKind!=JsonValueKind.Null)
-                stages=ParseStages(stageElement,element.TryGetProperty("completion",out var completion)&&completion.ValueKind!=JsonValueKind.Null?completion:null);
+                stages=ParseStages(stageElement,build,element.TryGetProperty("completion",out var completion)&&completion.ValueKind!=JsonValueKind.Null?completion:null);
             starts.Add(new(template,system,start,data){Stages=stages});
         }
         if(starts.GroupBy(start=>(start.Template,start.System)).Any(group=>group.Count()>1))throw new InvalidDataException("A pack site is recorded twice.");
@@ -210,7 +213,7 @@ internal sealed class NativeOperationsPack
     /// wings [{ms, bits, payload}] (RPC110) and batches whose trigger may also be "complete"; the start may carry <c>completion</c> {stage, reward,
     /// stopMs}. Chain events are made solo first (<see cref="Solo"/>) and tokenized against one objective base per stage.
     /// </summary>
-    private static NativeOperationStages ParseStages(JsonElement element,JsonElement? completionElement)
+    private static NativeOperationStages ParseStages(JsonElement element,int build,JsonElement? completionElement)
     {
         if(element.ValueKind!=JsonValueKind.Array||element.GetArrayLength() is 0 or >MaximumStageScenarios)
             throw new InvalidDataException("The pack stages are not a bounded list.");
@@ -237,6 +240,8 @@ internal sealed class NativeOperationsPack
             var xyz=position.EnumerateArray().Select(value=>value.GetDouble()).ToArray();
             if(xyz.Any(value=>!double.IsFinite(value)))throw new InvalidDataException("A pack stage position is invalid.");
             var (batches,lost)=Batches(item.GetProperty("batches"),recorded,chain,chain?Milliseconds(item,"subscribedMs")??0:null);dropped+=lost;
+            // The batches passed their check against the recorded bytes: from here on they carry the served client's event numbers.
+            batches=batches.Select(batch=>batch with{Events=batch.Events.Select(e=>ScenarioEventKinds.FromRecording(e,build)).ToArray()}).ToList();
             scenarios.Add(new(role,name,stage,xyz[0],xyz[1],xyz[2],new(name,batches){SharedObjectives=chain}){Chain=chain?ChainStart(item,scenarios.Count==0):null});
         }
         if(scenarios.Where(s=>s.Role is NativeOperationScenarioRole.Arrival or NativeOperationScenarioRole.Direct).Select(s=>(s.Name,s.Stage)).Distinct().Count()>1)

@@ -651,6 +651,15 @@ public sealed class StateStore : IAsyncDisposable {
     internal string BackupTestPilot(string commanderId, JsonElement before) =>
         WriteBackup(commanderId + "-test-pilot", () => before);
 
+    /// <summary>The newest pilot editor backups kept per commander (docs/v2/TEST-PILOT-EDITOR.md).</summary>
+    public const int PilotEditorBackupsKept = 10;
+    /// <summary>The before-image of a pilot editor save. The one-time repairs keep their own <c>-test-pilot</c> files, which are never pruned.</summary>
+    internal string BackupPilotEditor(string commanderId, JsonElement before) =>
+        WriteBackup(commanderId + "-pilot-editor", () => before);
+    /// <summary>Keeps the newest <see cref="PilotEditorBackupsKept"/> pilot editor backups of the commander (after a committed save); best effort.</summary>
+    /// <param name="written">The backup of that save.</param>
+    internal void PrunePilotEditorBackups(string commanderId, string written) => PruneBackups(commanderId + "-pilot-editor", PilotEditorBackupsKept, written);
+
     internal string BackupDirector(string commanderId, JsonElement before) =>
         WriteBackup(commanderId + "-director", () => before);
 
@@ -695,17 +704,24 @@ public sealed class StateStore : IAsyncDisposable {
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
     }
     /// <summary>Keeps the newest <see cref="AlarmBackupsKept"/> alarm backups of the commander (after a committed rescue); best effort.</summary>
-    public void PruneAlarmBackups(AccountState account)
+    /// <param name="written">The backup of that rescue.</param>
+    public void PruneAlarmBackups(AccountState account, string written) => PruneBackups(account.Commander.Id + "-alarm", AlarmBackupsKept, written);
+
+    /// <param name="written">The backup just written: always the newest one, whatever the PC's clock says.</param>
+    private void PruneBackups(string prefix, int kept, string written)
     {
-        var prefix = account.Commander.Id + "-alarm";
         try
         {
             var folder = Path.Combine(DirectoryPath, "inventory-backups");
             if (!Directory.Exists(folder)) return;
             // Names sort by time (yyyyMMdd-HHmmss), then by the random id; files of one second keep an arbitrary order among themselves.
+            // A file from the future is older than the moment the PC's clock was set back, so it goes before the files written since.
+            var now = DateTime.UtcNow;
             foreach (var old in Directory.GetFiles(folder, prefix + "-*.json").Select(Path.GetFileName).OfType<string>()
-                .Where(name => name.Length > prefix.Length + 16 && char.IsAsciiDigit(name[prefix.Length + 1]))
-                .OrderByDescending(name => File.GetCreationTimeUtc(Path.Combine(folder, name))).ThenByDescending(name => name, StringComparer.Ordinal).Skip(AlarmBackupsKept))
+                .Where(name => name != written && name.Length > prefix.Length + 16 && char.IsAsciiDigit(name[prefix.Length + 1]))
+                .Select(name => (Name: name, Time: File.GetCreationTimeUtc(Path.Combine(folder, name))))
+                .OrderBy(file => file.Time > now).ThenByDescending(file => file.Time).ThenByDescending(file => file.Name, StringComparer.Ordinal)
+                .Select(file => file.Name).Skip(kept - 1))
                 File.Delete(Path.Combine(folder, old));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }

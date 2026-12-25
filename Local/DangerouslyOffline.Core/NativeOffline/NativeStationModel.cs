@@ -353,7 +353,7 @@ internal static class NativeStationModel
     /// The rearm basis of one fitted module: its maximum load and price per round from the module catalogue (EDO_MODULE_CATALOGUE).
     /// Null (the module is reported full and rearms free) without a catalogue entry carrying both, for an official module whose engineering
     /// modifies its ammunition (kept as before; docs/CUSTOM-ENGINEERING.md has the now-known formula), and for a recorded load above the maximum.
-    /// A custom pack blueprint gets the maxima the client computes (<see cref="NativeEngineeringPack.EngineeredAmmo"/>): the client reads only
+    /// A custom pack blueprint and Merc Gear get the maxima the client computes (<see cref="NativeEngineeringPack.EngineeredAmmo"/>): the client reads only
     /// costPerRound from the quote (1E332C0) and sends its own levels, so the server must agree or the rearm is refused.
     /// </summary>
     /// <remarks>Price: a <see cref="RearmPriceCorrections"/> entry, else the catalogue costPerRound, else the family fallback. A module whose
@@ -361,7 +361,7 @@ internal static class NativeStationModel
     /// load once it holds any round (so an accepted refill always quotes full) and the catalogue maximum only while empty.</remarks>
     internal static (NativeModuleAmmo Maximum,long CostPerRound,bool Verified)? RearmBasis(NativeModuleSnapshot module,NativeModuleCatalogue? catalogue)
     {
-        if(module.Ammo is not {} load||catalogue?.Module(module.Id,module.Name) is not {Ammo:{} maximum} entry
+        if(module.Ammo is not {} load||AmmoEntry(catalogue,module.Id,module.Name) is not {Ammo:{} maximum} entry
             ||(CorrectedCostPerRound(entry.Symbol)??entry.CostPerRound??FallbackCostPerRound(entry.Symbol)) is not {} perRound)return null;
         if(UnverifiedMaximum(entry.Symbol)&&!AmmoEngineered(module))
             return ((long)load.Clip+load.Hopper>0?load:maximum,perRound,false);
@@ -414,7 +414,8 @@ internal static class NativeStationModel
             if(symbol.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))return price;
         return null;
     }
-    internal static bool AmmoEngineered(NativeModuleSnapshot module)=>module.Engineering?.Modifiers.Any(modifier=>
+    internal static bool AmmoEngineered(NativeModuleSnapshot module)=>AmmoEngineered(module.Engineering);
+    private static bool AmmoEngineered(NativeModuleEngineering? engineering)=>engineering?.Modifiers.Any(modifier=>
         modifier.Name.Contains("ammo",StringComparison.OrdinalIgnoreCase)||modifier.Name.Contains("clip",StringComparison.OrdinalIgnoreCase))==true;
     /// <summary>PROVEN on six captured restocks: costToRearm = ((maxClip − clip) + (maxHopper − hopper)) × costPerRound.</summary>
     internal static long RearmCost(NativeModuleAmmo load,NativeModuleAmmo maximum,long perRound)=>
@@ -438,8 +439,24 @@ internal static class NativeStationModel
             }
         return new JsonObject{["moduleCosts"]=modules,["costToRearm"]=total};
     }
-    /// <summary>A full load for a newly bought, granted or retrieved module: the catalogue maximum; null when the catalogue has none.</summary>
-    internal static NativeModuleAmmo? FullAmmo(NativeModuleCatalogue? catalogue,uint id,string name)=>catalogue?.Module(id,name)?.Ammo;
+    /// <summary>
+    /// The 4.5 FSD Destabiliser mine launchers, which the module catalogue does not have. PROVEN (client 337337 weapon assets, read with the rule that gives the catalogue
+    /// load of 117 of 120 other weapons): clip 1, reserve 1, 2 and 4. POLICY: 209 per round, the price of the ordinary mines; the client does not hold it and no
+    /// recording shows one being rearmed.
+    /// </summary>
+    private static readonly CatalogueModule[] DestabiliserMines=
+    [
+        new(129051858,"Hpt_FSDDestabiliserMineLauncher_Fixed_Small",1,null,"hardpoint",null,null,new(1,1),209,null),
+        new(129051857,"Hpt_FSDDestabiliserMineLauncher_Fixed_Medium",2,null,"hardpoint",null,null,new(1,2),209,null),
+        new(129051859,"Hpt_FSDDestabiliserMineLauncher_Fixed_Large",3,null,"hardpoint",null,null,new(1,4),209,null),
+    ];
+    /// <summary>The base load and price per round of a module: the catalogue (<see cref="NativeModuleCatalogue.Ammunition"/>), else the mine launchers above.</summary>
+    internal static CatalogueModule? AmmoEntry(NativeModuleCatalogue? catalogue,uint id,string name)=>catalogue?.Ammunition(id,name)
+        ??Array.Find(DestabiliserMines,module=>module.Id==id&&string.Equals(module.Symbol,name,StringComparison.OrdinalIgnoreCase));
+    /// <summary>A full load for a newly bought, granted or retrieved module: the base load with the ammunition modifiers of its engineering; null when the module has
+    /// no known load or this server cannot compute the engineered one.</summary>
+    internal static NativeModuleAmmo? FullAmmo(NativeModuleCatalogue? catalogue,uint id,string name,NativeModuleEngineering? engineering=null)=>
+        AmmoEntry(catalogue,id,name)?.Ammo is not {} maximum?null:AmmoEngineered(engineering)?NativeEngineeringPack.EngineeredAmmo(maximum,engineering!):maximum;
     private static long Whole(float value)=>(long)Math.Round(value,MidpointRounding.AwayFromZero);
 
     // ---------- captured-shape ship projection ----------

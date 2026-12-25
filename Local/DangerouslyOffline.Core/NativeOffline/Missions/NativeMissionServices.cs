@@ -278,7 +278,7 @@ internal static partial class NativeMissionServices
             EdServerMissionBoardCodec.QueryMethod=>Board(account,ledger,EdServerMissionBoardCodec.ReadQuery(call.Payload,call.PayloadBits,call.Aligned),world,now,random,gate,testMode,coldReads,ranks,warmer),
             EdServerMissionBoardCodec.AcceptMethod=>[Accept(account,ledger,EdServerMissionBoardCodec.ReadAccept(call.Payload,call.PayloadBits,call.Aligned),world,now,random,gate,dead,ranks)],
             EdServerMissionBoardCodec.TransitionMethod=>[Transition(account,ledger,EdServerMissionBoardCodec.ReadTransition(call.Payload,call.PayloadBits,call.Aligned),world,now,dead,coins,ranks)],
-            NamedRecordMethod=>[RecordMap(ledger,EdServerMissionRecordMapCodec.ReadRequest(call.Payload,call.PayloadBits),now,delivered)],
+            NamedRecordMethod=>[RecordMap(ledger,NativeContentBuild.LawAndDisorder(account),EdServerMissionRecordMapCodec.ReadRequest(call.Payload,call.PayloadBits),now,delivered)],
             VariablesMethod=>[VariablesMap(ledger,EdServerPersistentRecordMapMessageCodec.ReadRequest(call.Payload,call.PayloadBits),delivered)],
             _=>throw new InvalidDataException("Unsupported mission method."),
         };
@@ -1378,7 +1378,8 @@ internal static partial class NativeMissionServices
         RevealDestination(account,offer,world,now);
         var entries=family.AcceptEntries(account,ledger);var elements=family.AcceptElements(mission);var backpack=family.AcceptBackpack(mission);
         // LOCAL POLICY: a mission whose replies would not all fit one local call with the microresource records leaves them out for its whole life.
-        if(!RewardsFit(family,mission,accepting,now))
+        var lawAndDisorder=NativeContentBuild.LawAndDisorder(account);
+        if(!RewardsFit(family,mission,accepting,now,lawAndDisorder))
         {
             mission.CompactRewards=true;
             DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("info","missions","reply.compact","A mission's objectives leave out the microresource records to fit one call.",
@@ -1390,7 +1391,7 @@ internal static partial class NativeMissionServices
             foreach(var kind in family.AcceptListeners)
             {
                 var name=kind==NativeMissionListener.Ship?accepting:$"station:{offer.GiverMarket}";
-                listeners.Add(new(name,CurrentObjectives(family,mission,kind,name,now).Select(spec=>Objective(family,mission,spec,name)).ToArray()));
+                listeners.Add(new(name,CurrentObjectives(family,mission,kind,name,now).Select(spec=>Objective(family,mission,spec,name,lawAndDisorder)).ToArray()));
             }
             return new()
             {
@@ -1464,14 +1465,15 @@ internal static partial class NativeMissionServices
     /// <summary>The objectives of the mission's current state for one listener kind that are issued to that listener now.</summary>
     private static IEnumerable<NativeMissionObjectiveSpec> CurrentObjectives(NativeMissionFamily family,NativeMission mission,NativeMissionListener kind,string listener,long now)=>
         family.Graph.Where(spec=>spec.State==mission.State&&spec.Listener==kind&&IssuedTo(family,mission,spec,now,listener));
-    private static EdServerMissionObjective Objective(NativeMissionFamily family,NativeMission mission,NativeMissionObjectiveSpec spec,string listener,bool killReply=false)
+    /// <param name="lawAndDisorder">The receiving client is 4.5 (<see cref="NativeContentBuild"/>): the kill objectives take its layout (<see cref="NativeKillObjectives"/>).</param>
+    internal static EdServerMissionObjective Objective(NativeMissionFamily family,NativeMission mission,NativeMissionObjectiveSpec spec,string listener,bool lawAndDisorder,bool killReply=false)
     {
         // A compact mission's objectives never carry the microresource records (decided at accept, CompactRewards).
         using var compact=mission.CompactRewards?NativeOnFootRewards.Compact():null;
-        return new(Key(family,mission,spec,listener),spec.Index,spec.Class,
-            NativeMissionFailureChain.Owns(spec)?NativeMissionFailureChain.Payload(family,mission,spec)
+        var data=NativeMissionFailureChain.Owns(spec)?NativeMissionFailureChain.Payload(family,mission,spec)
             :killReply&&family is NativeMassacreFamily hunt&&hunt.WingHunt(mission.Offer)&&spec.Class==NativeMassacreFamily.Traffic
-                ?hunt.BuildObjective(mission,spec,listener,true):family.Objective(mission,spec,listener));
+                ?hunt.BuildObjective(mission,spec,listener,true):family.Objective(mission,spec,listener);
+        return new(Key(family,mission,spec,listener),spec.Index,spec.Class,lawAndDisorder?NativeKillObjectives.For45(family,mission,spec,data):data);
     }
     /// <summary>
     /// Whether every state's objectives of a mission with a microresource option fit one local call with the records 42/48 (the decision for
@@ -1479,7 +1481,7 @@ internal static partial class NativeMissionServices
     /// and giver-station listeners (an upper bound: target-system objectives included). The mission state is restored. A state whose payloads cannot be
     /// written is skipped (the real reply fails the same way).
     /// </summary>
-    private static bool RewardsFit(NativeMissionFamily family,NativeMission mission,string player,long now)
+    private static bool RewardsFit(NativeMissionFamily family,NativeMission mission,string player,long now,bool lawAndDisorder)
     {
         if(!mission.Offer.Options.Any(option=>option.Microresource.Length>0))return true;
         var saved=mission.State;
@@ -1493,7 +1495,7 @@ internal static partial class NativeMissionServices
                 {
                     listeners=family.Objectives.Where(spec=>spec.State==state&&spec.Listener!=NativeMissionListener.DestinationStation).GroupBy(spec=>spec.Listener)
                         .Select(group=>{var name=group.Key==NativeMissionListener.Ship?player:$"station:{mission.Offer.GiverMarket}";
-                            return new EdServerMissionListenerObjectives(name,group.Select(spec=>Objective(family,mission,spec,name)).ToArray());}).ToList();
+                            return new EdServerMissionListenerObjectives(name,group.Select(spec=>Objective(family,mission,spec,name,lawAndDisorder)).ToArray());}).ToList();
                 }
                 catch(InvalidDataException){continue;}
                 // The codec refuses a payload above its own bound (the envelope bound) with ArgumentException: that state does not fit either.
@@ -1533,7 +1535,8 @@ internal static partial class NativeMissionServices
         foreach(var mission in ledger.Active)
         {
             if(NativeMissionFamilies.Find(mission.Offer.Family) is not {} family)continue;
-            var record=new EdServerMissionVariablesRecord(mission.MissionId,NativeMissionTextProbe.Variables(family,mission.Offer));
+            var record=new EdServerMissionVariablesRecord(mission.MissionId,NativeMissionTextProbe.Variables(family,mission.Offer))
+                {Elements=family.AcceptElements(mission)};
             if((bits+=EdServerPersistentRecordMapMessageCodec.RecordBits(record))>MaximumVariablesMapBits)break;
             records.Add(record);
         }
@@ -1558,9 +1561,9 @@ internal static partial class NativeMissionServices
     /// RPC90 for one listener. POLICY: when the compressed map does not fit one call envelope, the most recently accepted missions are left out
     /// (logged) until it does, so the reply is always delivered and the client's RPC89 retry loop ends.
     /// </summary>
-    private static EdServerMissionWire RecordMap(NativeMissionLedger ledger,(uint Correlation,string Name) request,long now,List<ulong>? delivered=null)
+    private static EdServerMissionWire RecordMap(NativeMissionLedger ledger,bool lawAndDisorder,(uint Correlation,string Name) request,long now,List<ulong>? delivered=null)
     {
-        var records=ObjectiveRecords(ledger,request.Name,now);
+        var records=ObjectiveRecords(ledger,request.Name,now,lawAndDisorder);
         while(true)
         {
             var reply=EdServerMissionRecordMapCodec.WriteReply(request.Correlation,records);
@@ -1575,7 +1578,7 @@ internal static partial class NativeMissionServices
     /// gets a reply, so one mission never fails the whole map: a mission whose record cannot be built (or would push the map past
     /// <see cref="MaximumRecordMapBits"/>) is logged and left out, and the others are served (POLICY; no official partial map is captured).
     /// </summary>
-    internal static List<EdServerMissionRecord> ObjectiveRecords(NativeMissionLedger ledger,string requested,long now)
+    internal static List<EdServerMissionRecord> ObjectiveRecords(NativeMissionLedger ledger,string requested,long now,bool lawAndDisorder=false)
     {
         var records=new List<EdServerMissionRecord>();long bits=5+64;
         // Player listeners (ship, on foot, SRV) follow the RPC83 ship-listener rules (they are embedded in the objective XML); an invalid one gets an
@@ -1589,7 +1592,7 @@ internal static partial class NativeMissionServices
             {
                 var specs=family.Graph.Where(spec=>spec.State==mission.State&&Matches(spec.Listener,mission,name)&&IssuedTo(family,mission,spec,now,name)).ToArray();
                 if(specs.Length==0)continue;
-                record=new(mission.MissionId,specs.Select(spec=>Objective(family,mission,spec,name)).ToArray());
+                record=new(mission.MissionId,specs.Select(spec=>Objective(family,mission,spec,name,lawAndDisorder)).ToArray());
                 recordBits=EdServerMissionRecordMapCodec.RecordBits(record);
             }
             catch(Exception error)when(error is ArgumentException or InvalidDataException or FormatException or OverflowException)
@@ -1840,14 +1843,14 @@ internal static partial class NativeMissionServices
         IEnumerable<string> names=family.ProgressEchoesListeners||ship is null
             ?transition.Listeners.Select(value=>value.ToString()).Where(name=>name==ship||name.StartsWith("station:",StringComparison.Ordinal)&&name.Length<=64).Distinct(StringComparer.Ordinal)
             :[ship];
-        var listeners=new List<EdServerMissionListenerObjectives>();
+        var listeners=new List<EdServerMissionListenerObjectives>();var lawAndDisorder=NativeContentBuild.LawAndDisorder(account);
         // A-02: the turn-in station the RPC85 did not name, listed first (the captured station-then-ship order) when this reply moved the mission into
         // its hand-in there.
-        if(before is {} from&&from!=mission.State&&TurnInStationPush(transition,mission,family,ship,now) is {} pushed){listeners.Add(pushed);pushedStation?.Invoke();}
+        if(before is {} from&&from!=mission.State&&TurnInStationPush(transition,mission,family,ship,now,lawAndDisorder) is {} pushed){listeners.Add(pushed);pushedStation?.Invoke();}
         foreach(var name in names)
         {
             var objectives=family.Graph.Where(spec=>spec.State==mission.State&&Matches(spec.Listener,mission,name)&&IssuedTo(family,mission,spec,now,name))
-                .Select(spec=>Objective(family,mission,spec,name,killReply)).ToArray();
+                .Select(spec=>Objective(family,mission,spec,name,lawAndDisorder,killReply)).ToArray();
             if(name==ship||ship is null||objectives.Length>0||family.ProgressListsGiverStation&&name==$"station:{mission.Offer.GiverMarket}")listeners.Add(new(name,objectives));
         }
         return EdServerMissionBoardCodec.WriteProgressResult(new()
@@ -1871,7 +1874,7 @@ internal static partial class NativeMissionServices
     /// station's system, where the client meets that station's listener afresh when it arrives (INFERRED). The private replay of every captured run
     /// (MissionReplayTests) is unchanged by the push.</para>
     /// </summary>
-    private static EdServerMissionListenerObjectives? TurnInStationPush(EdServerMissionTransition transition,NativeMission mission,NativeMissionFamily family,string? ship,long now)
+    private static EdServerMissionListenerObjectives? TurnInStationPush(EdServerMissionTransition transition,NativeMission mission,NativeMissionFamily family,string? ship,long now,bool lawAndDisorder)
     {
         if(ship is null||!family.ProgressPushesTurnInStation)return null;
         var target=family.TurnInTarget(mission);
@@ -1881,7 +1884,7 @@ internal static partial class NativeMissionServices
         if(NativeAssassinateFamily.ListenerSystem(ship) is not {} here||(here&FactionIdentity.SystemMask)!=(target.System&FactionIdentity.SystemMask))return null;
         var specs=family.Graph.Where(spec=>spec.State==mission.State&&Matches(spec.Listener,mission,name)&&IssuedTo(family,mission,spec,now,name)).ToArray();
         if(!specs.Any(spec=>spec.Action==NativeMissionTransition.TurnIn&&spec.Class==EdServerMissionObjectiveCodec.VisitStation))return null;
-        return new(name,specs.Select(spec=>Objective(family,mission,spec,name)).ToArray());
+        return new(name,specs.Select(spec=>Objective(family,mission,spec,name,lawAndDisorder)).ToArray());
     }
     private static EdServerMissionWire? TurnIn(AccountState account,NativeMissionLedger ledger,NativeMission mission,NativeMissionFamily family,EdServerMissionTransition transition,INativeMissionWorld world,long now,
         NativeMercCoinPolicy coins,NativeRankPolicy ranks)

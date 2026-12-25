@@ -78,7 +78,7 @@ internal static class NativeEngineeringPack
     /// A captured official module carried two installed effects at once (Hpt_Railgun_Fixed_Medium_Burst: two type-3 rows), so two effect rows are not unheard of, but never as blueprint rows: live test.
     /// </summary>
     private const int MaximumFixedSpecials=2;
-    private const string BurstSizeModifier="mod_weapon_burst_size",DamageModifier="mod_weapon_damage",DecorativePrefix="Decorative_";
+    private const string ClipOverrideModifier="mod_weapon_clip_size_override",BurstSizeModifier="mod_weapon_burst_size",DamageModifier="mod_weapon_damage",DecorativePrefix="Decorative_";
     private const string TorpedoTag="eTag_Torpedo";
     private const string AxMultiCannonTag="eTag_ExperimentalMultiCannon",AxMissileTag="eTag_ExperimentalDumbfireMissile";
     /// <summary>EVIDENCE (client name table 172F1D0, 78 entries): a module family the pack declares may only carry tags the client can resolve (1727800 maps anything else to eTag_None).</summary>
@@ -100,7 +100,7 @@ internal static class NativeEngineeringPack
     private static readonly string[] LaserTags=["eTag_PulseLaser","eTag_BurstLaser","eTag_BeamLaser"];
     private static readonly string[] WeaponTags=[..AmmoTags,..LaserTags,"eTag_MiningTool"];
     /// <summary>Names the server could not keep in step with the client: a fixed clip override and the probe ammunition of the surface scanner.</summary>
-    private static readonly string[] Unsupported=["mod_weapon_clip_size_override","mod_dss_ammo"];
+    private static readonly string[] Unsupported=[ClipOverrideModifier,"mod_dss_ammo"];
     /// <summary>A modifier family only applies to these module tags. A name in no family (the generic mass, integrity, power rows) fits every tag.</summary>
     private static readonly (string Prefix,string[] Tags)[] ModifierFamilies=[("mod_weapon_",WeaponTags),("mod_fsdinterdictor_",["eTag_FSDInterdictor"]),("mod_fsd_",["eTag_FSD"]),
         ("mod_cargorack_",["eTag_CargoRack"]),("mod_fuel_scoop_",["eTag_FuelScoop"]),("mod_shieldcell_",["eTag_ShieldCell"]),("mod_powerdistributor_",["eTag_PowerDistributor"]),
@@ -382,16 +382,23 @@ internal static class NativeEngineeringPack
     /// that could change ammunition too). EVIDENCE (client 334925): clip = max(1, ceil((1 + v) x clip)) in single precision (21394E0); reserve = floor((1 + v) x hopper), the factor a
     /// float and the product a double (2139410, 3069420 case 0x17). Both match 16 of 16 engineered launchers in the official resources/loadouts document (17th: a load below its maximum).
     /// Both effects have scale 1 in the client data. A clip row on a burst weapon rounds further (1B316C0), which the pack forbids (<see cref="AmmunitionRules"/>).
+    /// Merc Gear (client 337337): the same two rows; a clip override replaces the clip (217CD70); after every row a burst size above 1 rounds the clip up to a whole number of
+    /// bursts (217CA20, 1B6FF80, called at the end of 2175A40), so the frag cannons hold 4, not 3. Its experimental rows touch no ammunition (client itemmodifier data).
     /// </summary>
     internal static NativeModuleAmmo? EngineeredAmmo(NativeModuleAmmo maximum,NativeModuleEngineering engineering)
     {
         // A fixed experimental row (type 1) counts as experimental too: what it does to the client's ammunition is not read, as for an installed type-3 row.
-        if(engineering.RecipeId is <FirstRecipeId or >LastRecipeId||engineering.Modifiers.Any(row=>row.Type!=1||row.Name.StartsWith(SpecialPrefix,StringComparison.Ordinal)))return null;
+        if(!engineering.IsMerc&&(engineering.RecipeId is <FirstRecipeId or >LastRecipeId||engineering.Modifiers.Any(row=>row.Type!=1||row.Name.StartsWith(SpecialPrefix,StringComparison.Ordinal))))return null;
         var clip=maximum.Clip;var hopper=maximum.Hopper;
         if(engineering.Modifiers.FirstOrDefault(row=>row.Name==ClipModifier) is {} clipRow)
             clip=(uint)Math.Max(1,(long)MathF.Ceiling(((float)clipRow.Value+1f)*(float)clip));
         if(engineering.Modifiers.FirstOrDefault(row=>row.Name==ReserveModifier) is {} reserveRow)
             hopper=(uint)Math.Floor((double)((float)reserveRow.Value+1f)*(double)hopper);
+        if(engineering.IsMerc)
+        {
+            if(engineering.Modifiers.FirstOrDefault(row=>row.Name==ClipOverrideModifier) is {} fixedClip)clip=(uint)Math.Max(1,(long)fixedClip.Value);
+            if(engineering.Modifiers.FirstOrDefault(row=>row.Name==BurstSizeModifier) is {Value:>1} burstRow){var burst=(uint)burstRow.Value;clip=(clip+burst-1)/burst*burst;}
+        }
         return new(clip,hopper);
     }
 

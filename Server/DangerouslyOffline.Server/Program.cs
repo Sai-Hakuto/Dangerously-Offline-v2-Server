@@ -39,7 +39,7 @@ try {
     // EDO_RECORD_DATAGRAMS=1 (test servers only, docs/PACKET-RECORDER-SPEC.md): null otherwise, and then nothing is created or written.
     // EDO_LEASE_PERSIST (off unless 1/on/true, docs/LEASE-RESTART.md): live leases survive a restart in live-leases.json beside admin-access.json.
     var leaseFile=OnlineGameHost.LeaseFileFor(options.DataRoot,Environment.GetEnvironmentVariable(OnlineGameHost.LeasePersistVariable));
-    await using var online=new OnlineGameHost(workspace,access.Key,options.ArtifactsRoot,options.Online,leaseFile:leaseFile){TestPilotEditorEnabled=localTestPilot,Recorder=DatagramRecorder.FromEnvironment(workspace.DirectoryPath)};
+    await using var online=new OnlineGameHost(workspace,access.Key,options.ArtifactsRoot,options.Online,leaseFile:leaseFile){Recorder=DatagramRecorder.FromEnvironment(workspace.DirectoryPath)};
     PublishGameHost(online);
     // The launcher's server admin tab: only on a remote-solo install whose settings.json sits beside server.json (docs/SERVER-ADMIN-TAB.md).
     if(options.Online is {Enabled:true,Mode:GameServerCapabilities.RemoteSolo}&&options.ConfigFile is {} configFile)

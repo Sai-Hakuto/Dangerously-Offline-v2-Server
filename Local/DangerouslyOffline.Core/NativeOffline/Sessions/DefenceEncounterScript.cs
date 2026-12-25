@@ -330,16 +330,16 @@ internal static class DefenceEncounterScript
         if(s.TeamAt<0&&since>=TeamMilliseconds)
         {
             var citizens=People(n=>n.Citizen);var guards=People(n=>!n.Citizen);
-            foreach(var npc in citizens)events.Add(Event(c,145,true,ids:[new(21,npc)]));
+            foreach(var npc in citizens)events.Add(Event(c,ScenarioEventKinds.HumanoidAISmartDespawn,true,ids:[new(21,npc)]));
             foreach(var npc in guards.Take(Guards))events.Add(Event(c,12,true,strings:[new(8,DefendersTeam)],ids:[new(8,npc)]));
-            foreach(var npc in guards.Skip(Guards))events.Add(Event(c,145,true,ids:[new(21,npc)]));
+            foreach(var npc in guards.Skip(Guards))events.Add(Event(c,ScenarioEventKinds.HumanoidAISmartDespawn,true,ids:[new(21,npc)]));
             events.Add(Event(c,14,true,strings:[new(8,DefendersTeam)]));events.Add(Event(c,13,true,strings:[new(8,DefendersTeam)]));
             s=s with{TeamAt=now,Despawned=[..citizens,..guards.Skip(Guards)]};happened.Add("team");
         }
         // EVIDENCE main/14: the crime-scan exclusions for every AI humanoid, then the cargo handshake.
         if(!s.CrimeSent&&since>=CrimeMilliseconds)
         {
-            CrimeExclusions(117);
+            CrimeExclusions(ScenarioEventKinds.HumanoidAIAddCrimeScanExclusion);
             s=s with{CrimeSent=true};happened.Add("crime");
         }
         if(s.CrimeSent&&!s.CargoDone&&s.Outcome is null)
@@ -372,9 +372,10 @@ internal static class DefenceEncounterScript
         if(s.SetupAt<0&&s.CrimeSent&&s.Outcome is null&&since>=SetupMilliseconds&&(s.Sled!=0||since>=SledWaitMilliseconds))
         {
             events.Add(Event(c,11,false,strings:[new(8,DefendersTeam)]));
-            events.Add(Event(c,96,true));events.Add(Event(c,124,true));events.Add(Event(c,149,true));
+            events.Add(Event(c,96,true));events.Add(Event(c,ScenarioEventKinds.HumanoidAIDisableAllPopulators,true));
+            events.Add(Event(c,ScenarioEventKinds.ClearEncounterMissionGivers,true));
             Game("DisableHumanoidReinforcements");Game("ActivateIntruderAlarm");
-            foreach(var npc in People(n=>n.Citizen))events.Add(Event(c,145,true,ids:[new(21,npc)]));
+            foreach(var npc in People(n=>n.Citizen))events.Add(Event(c,ScenarioEventKinds.HumanoidAISmartDespawn,true,ids:[new(21,npc)]));
             Generators();
             // EVIDENCE order (one tick): the perimeter generators k9, the marker k65, the friendly-fire rules k95, then the tick's objectives k15.
             s=s with{Objectives=c.Objectives(6),SetupAt=now,AlarmAt=now,SledGoals=s.Sled!=0};
@@ -395,7 +396,7 @@ internal static class DefenceEncounterScript
         // EVIDENCE main/1 113-140: the despawned people still alive 100 s later are removed.
         if(s.TeamAt>=0&&!s.LingerSent&&now-s.TeamAt>=LingerMilliseconds)
         {
-            foreach(var npc in s.Despawned.Where(npc=>!settlement.Dead.Contains(npc)))events.Add(Event(c,132,true,ids:[new(21,npc)]));
+            foreach(var npc in s.Despawned.Where(npc=>!settlement.Dead.Contains(npc)))events.Add(Event(c,ScenarioEventKinds.HumanoidAIRemoveHumanoid,true,ids:[new(21,npc)]));
             s=s with{LingerSent=true};happened.Add("linger");
         }
         // EVIDENCE main/9, main/10, main/20, main/19: the ally markers once the player is on foot or near the sled (the approach timer), the raid 60 s later.
@@ -407,7 +408,7 @@ internal static class DefenceEncounterScript
             if(s.NearAt<0&&(s.PerimeterNear||now-s.SetupAt>=ApproachMilliseconds)){s=s with{NearAt=now};happened.Add(s.PerimeterNear?"near.perimeter":"near");}
             if(!s.Markers&&(s.NearAt>=0||s.PlayerOnFoot))
             {
-                events.Add(Event(c,113,false,bytes:[new(63,0)]));
+                events.Add(Event(c,ScenarioEventKinds.RequestEnableHumanoidMarkerType,false,bytes:[new(63,0)]));
                 s=s with{Markers=true};happened.Add("markers");
             }
         }
@@ -505,7 +506,7 @@ internal static class DefenceEncounterScript
             // EVIDENCE order (one tick): the alarm off, the ally markers released, the attractor off, the sled icon cleared. Only what was switched on
             // is switched off (a cargo destroyed before the setup has no alarm, objectives or friendly-fire rules yet).
             if(s.SetupAt>=0)Game("DeactivateIntruderAlarm");
-            if(s.Markers)events.Add(Event(c,114,false,bytes:[new(63,0)]));
+            if(s.Markers)events.Add(Event(c,ScenarioEventKinds.ReleaseEnableHumanoidMarkerTypeRequest,false,bytes:[new(63,0)]));
             Game("DisableAttractor_DefenceMission");
             if(s.SledGoals)events.Add(Event(c,66,false,ids:[new(4,s.Sled)]));
             s=s with{Outcome="failed",OutcomeAt=now,DeactivateAt=now+DeactivateMilliseconds,DeactivateRepeatAt=-1};happened.Add("failed");
@@ -526,7 +527,7 @@ internal static class DefenceEncounterScript
             if(!s.TailSent&&now-s.OutcomeAt>=TailMilliseconds)
             {
                 if(s.SledGoals)events.Add(Event(c,66,false,ids:[new(4,s.Sled)]));
-                if(s.CrimeSent)CrimeExclusions(133);
+                if(s.CrimeSent)CrimeExclusions(ScenarioEventKinds.HumanoidAIRemoveCrimeScanExclusion);
                 s=s with{TailSent=true};
             }
             if(!s.EndSent&&now-s.OutcomeAt>=FailureMilliseconds)
@@ -551,10 +552,10 @@ internal static class DefenceEncounterScript
                 events.Add(Event(c,11,false,strings:[new(8,"")]));
                 s=s with{Leave=c.Objectives(2)};
                 events.Add(LeaveGoals(1));
-                if(s.Markers)events.Add(Event(c,114,false,bytes:[new(63,0)]));
+                if(s.Markers)events.Add(Event(c,ScenarioEventKinds.ReleaseEnableHumanoidMarkerTypeRequest,false,bytes:[new(63,0)]));
                 Game("DisableAttractor_DefenceMission");
                 if(s.SledGoals)events.Add(Event(c,66,false,ids:[new(4,s.Sled)]));
-                CrimeExclusions(133);
+                CrimeExclusions(ScenarioEventKinds.HumanoidAIRemoveCrimeScanExclusion);
                 s=s with{TailSent=true};happened.Add("leave.objective");
             }
             if(!s.EndSent&&now-s.OutcomeAt>=SuccessFriendlyFireMilliseconds){events.Add(Event(c,95,true,bytes:[new(11,0)]));s=s with{EndSent=true};}

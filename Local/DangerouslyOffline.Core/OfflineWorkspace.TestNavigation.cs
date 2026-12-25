@@ -7,7 +7,7 @@ using DangerouslyOffline.Core.Galaxy;
 
 namespace DangerouslyOffline.Core;
 
-// Private installer's pilot only. The caller authenticates, checks the pilot and lease, and commits the complete edit once.
+// The pilot editor's ships and places. The caller authenticates, checks the same-PC rule and the lease, and commits the complete edit once.
 partial class OfflineWorkspace
 {
     private static readonly Lazy<OnboardingStart[]> pilotStarts = new(() => [.. OnboardingPack.LocalTestPilot().Starts, .. OnboardingPack.Default.Starts]);
@@ -35,28 +35,113 @@ partial class OfflineWorkspace
         return NativePermitShop.CatalogueSystems(NativePermitCatalogue.Resolve(account, library, law, null, fallback).Payload);
     }
 
-    private bool Boardable(NativeCommanderSave save, NativeShipSnapshot vessel) =>
-        vessel is { Alive: true, ParentShipId: null } && vessel.MarketLocation is not { Departing: true }
-        && !save.Impounds.ContainsKey(vessel.Id)
-        && (!save.ShipTransits.TryGetValue(vessel.Id, out var transit) || transit.Arrival <= clock.GetUtcNow().ToUnixTimeSeconds())
-        && !NativeLaunchbay.Entries(save, vessel.Id).Any(entry => entry.Deployed || entry.PlayerControlled);
+    private static bool GalaxyFault(Exception error) => error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
+        or NativeDataException or ArgumentException or InvalidOperationException or FormatException or OverflowException or KeyNotFoundException;
 
-    internal JsonObject TestNavigation(AccountState account, NativeUniverseResources? fallback = null)
+    private const string GalaxyOffText = "This server has no galaxy data, so no destination can be chosen.";
+    private const string GalaxyText = "The galaxy data of this server could not be read.";
+    private const string PermitsText = "The permit list could not be read, so systems cannot be unlocked.";
+    private const string NoPlaceText = "This server has no usable data for a start in the chosen system.";
+    private const string NoUnlockText = "This server has no data for one of the systems to unlock.";
+
+    /// <summary>The permit catalogue for a view or a search; an unreadable one is empty and blocks only the unlocks.</summary>
+    private IReadOnlyDictionary<uint, ulong[]> TryPermits(AccountState account, NativeUniverseResources? fallback, JsonArray? blocked)
+    {
+        try { return PilotPermits(account, fallback); }
+        catch (Exception error) when (GalaxyFault(error))
+        {
+            Block(blocked, "navigation.unlock", "permits_unreadable", PermitsText);
+            return new Dictionary<uint, ulong[]>();
+        }
+    }
+
+    /// <summary>Why the pilot cannot be moved or change ships now, or null. The game's own rules: these states are left inside the game only.</summary>
+    private (string Code, string Message)? MoveRefusal(AccountState account, NativeCommanderSave save)
+    {
+        var current = NativeStationModel.CurrentShip(save);
+        if (!save.Snapshot.Alive || account.NativeCombat.Death is not null)
+            return ("pilot_dead", "The ship was destroyed. Choose a replacement in the game first.");
+        if (save.TaxiBooking is not null) return ("in_taxi", "A taxi or dropship is booked. Finish or cancel the ride in the game first.");
+        if (save.OnFoot is not null) return ("on_foot", "The pilot is on foot. Board the ship in the game first.");
+        if (save.ShipSystemKey is not null || (current.Location.Address & SystemAddressBits) != save.Profile.CurrentSystem)
+            return ("ship_elsewhere", "The pilot is not with the ship. Return to it in the game first.");
+        if (save.Snapshot.ParentVesselId != current.Id || current.ParentShipId is not null)
+            return ("vehicle_out", "A fighter or a surface vehicle is out. Dock it in the game first.");
+        if (ShipRefusal(save, current) is { } ship) return ship;
+        // The server hands a passenger mission in only in the ship that carries the passengers, and its stops are reached by flying.
+        return Carries(account, current.Id) ? ("passengers_aboard", "Mission passengers are aboard. Finish or abandon the mission in the game first.") : null;
+    }
+
+    private static bool Carries(AccountState account, uint ship) => account.NativeMissions.Active.Any(mission =>
+        mission.PassengerVessel != 0 && mission.PassengerVessel == ship && NativeMissionFamilies.Find(mission.Offer.Family) is NativePassengerFamily);
+
+    /// <summary>Why nobody can fly this ship now, or null.</summary>
+    private (string Code, string Message)? ShipRefusal(NativeCommanderSave save, NativeShipSnapshot vessel)
+    {
+        if (!vessel.Alive) return ("ship_destroyed", "This ship was destroyed.");
+        if (vessel.ParentShipId is not null) return ("ship_unavailable", "This vehicle belongs to a ship.");
+        if (save.Impounds.ContainsKey(vessel.Id)) return ("ship_impounded", "This ship is impounded. Release it in the game first.");
+        if (save.ShipTransits.TryGetValue(vessel.Id, out var transit) && transit.Arrival > clock.GetUtcNow().ToUnixTimeSeconds())
+            return ("ship_in_transit", "This ship is still being transferred.");
+        if (vessel.MarketLocation is { Departing: true }) return ("ship_departing", "This ship is leaving a station. Finish the departure in the game first.");
+        return NativeLaunchbay.Entries(save, vessel.Id).Any(entry => entry.Deployed || entry.PlayerControlled)
+            ? ("vehicle_out", "A fighter or a surface vehicle of this ship is out. Dock it in the game first.") : null;
+    }
+
+    /// <summary>
+    /// Why the pilot cannot leave the current ship, or null. The game stores a ship only at a market (the shipyard swap); a ship left in space or on a
+    /// planet has none, and nothing shows that the client could list or fetch it again.
+    /// </summary>
+    private static (string Code, string Message)? LeaveRefusal(NativeShipSnapshot current) => current.MarketLocation is null
+        ? ("ship_not_docked", "The current ship is not docked, so it cannot be left. Move it to a station first.") : null;
+
+    /// <summary>Why the pilot cannot board another owned ship from here, or null.</summary>
+    private (string Code, string Message)? BoardRefusal(AccountState account, NativeCommanderSave save, NativeShipSnapshot vessel)
+    {
+        if (ShipRefusal(save, vessel) is { } refusal) return refusal;
+        // A carrier or a construction site moves its ships by the server's own records (a jump may be due): only the game knows where the ship is.
+        if (vessel.MarketLocation is { } market && NativeStationBodies.ServerFramed(market.MarketId))
+            return ("ship_on_carrier", "This ship is on a carrier. Board it in the game.");
+        if (vessel.MarketLocation is null && Landed(save, vessel.Id)) return ("ship_landed", "This ship stands on a planet. Board it in the game.");
+        if ((vessel.Location.Address & SystemAddressBits) == 0) return ("ship_unavailable", "The place of this ship is not known.");
+        return Carries(account, vessel.Id) ? ("passengers_aboard", "Mission passengers are aboard this ship.") : null;
+    }
+
+    private static bool Landed(NativeCommanderSave save, uint ship) => save.UploadState?.VesselExtras.TryGetValue(ship, out var extra) == true
+        && extra.ValueKind == JsonValueKind.Object && extra.TryGetProperty("landed", out var landed) && landed.ValueKind == JsonValueKind.True;
+
+    private const string PrivateSystemText = "The current system has private data that exists only in this save. It can be left only by flying.";
+
+    /// <param name="blocked">Receives what cannot be changed now (PilotView). A galaxy or permit fault costs names and places, never the view.</param>
+    internal JsonObject TestNavigation(AccountState account, NativeUniverseResources? fallback = null, JsonArray? blocked = null)
     {
         var save = account.NativeSave ?? throw new InvalidDataException("A native pilot is required.");
-        var galaxy = GalaxyStore.FromEnvironment(DirectoryPath);
+        var faulty = false;
+        T? Place<T>(Func<T?> read) where T : class
+        {
+            if (faulty) return null;   // one unreadable pack file is not asked again for every system
+            try { return read(); }
+            catch (Exception error) when (GalaxyFault(error)) { faulty = true; return null; }
+        }
+        var galaxy = Place(() => GalaxyStore.FromEnvironment(DirectoryPath));
         var system = save.Profile.CurrentSystem;
         var current = NativeStationModel.CurrentShip(save);
         var dock = current.MarketLocation is { Departing: false } market ? market : null;
-        var here = galaxy?.GetSystem(system);
+        var here = Place(() => galaxy?.GetSystem(system));
+        if (MoveRefusal(account, save) is { } move) Block(blocked, "navigation.move", move.Code, move.Message);
+        if (save.SystemMetadata is not null) Block(blocked, "navigation.travel", "system_private", PrivateSystemText);
+        if (LeaveRefusal(current) is { } leave) Block(blocked, "navigation.ship", leave.Code, leave.Message);
         var ships = new JsonArray();
-        foreach (var vessel in save.Snapshot.Vessels.Where(v => v.Id == current.Id || Boardable(save, v)))
+        foreach (var vessel in save.Snapshot.Vessels)
         {
             var type = ShipType(vessel.Name);
             var label = FirstText(save.ShipLabels.GetValueOrDefault(vessel.Id)?.Name);
-            ships.Add(new JsonObject { ["id"] = NavigationId(vessel.Id), ["name"] = label is null || label == type ? type : $"{label} ({type})" });
+            var name = label is null || label == type ? type : $"{label} ({type})";
+            if (vessel.Id == current.Id || BoardRefusal(account, save, vessel) is not { } refusal)
+                ships.Add(new JsonObject { ["id"] = NavigationId(vessel.Id), ["name"] = name });
+            else Block(blocked, "navigation.ship", refusal.Code, refusal.Message, NavigationId(vessel.Id), name);
         }
-        var catalogue = PilotPermits(account, fallback);
+        var catalogue = TryPermits(account, fallback, blocked);
         var permitNames = PermitSystemNames(catalogue);
         var permitted = catalogue.Where(pair => !NativePermitShop.IsRegion(pair.Key) && NativePermitShop.Owns(account, pair.Key))
             .SelectMany(pair => pair.Value).Where(id => id is > 0 and <= SystemAddressBits).ToHashSet();
@@ -65,12 +150,14 @@ partial class OfflineWorkspace
         foreach (var id in explored.Concat(permitted).Distinct())
         {
             // Never read thousands of body shards under the account transaction.
-            var name = id == system ? here?.Name : galaxy?.ReportedSystem(id).Name;
+            var name = id == system ? here?.Name : Place(() => galaxy?.ReportedSystem(id).Name);
             name = FirstText(name, PilotStarts.FirstOrDefault(s => s.SystemAddress == id)?.SystemName);
-            if (name is null && galaxy is not null) name = PilotNames(galaxy).GetValueOrDefault(id);
+            if (name is null && galaxy is not null) name = Place(() => PilotNames(galaxy).GetValueOrDefault(id));
             name ??= permitNames.GetValueOrDefault(id);
             systems.Add(new JsonObject { ["id"] = NavigationId(id), ["name"] = name ?? NavigationId(id), ["permit"] = permitted.Contains(id) });
         }
+        if (faulty) Block(blocked, "navigation.places", "galaxy_unreadable", "The galaxy data could not be read: some names are missing and no destination can be chosen.");
+        else if (galaxy is null) Block(blocked, "navigation.places", "galaxy_off", GalaxyOffText);
         var start = PilotStarts.FirstOrDefault(s => s.SystemAddress == system);
         return new JsonObject
         {
@@ -80,6 +167,13 @@ partial class OfflineWorkspace
             ["stationName"] = dock is null ? "" : FirstText(here?.Stations.FirstOrDefault(s => s.MarketId == dock.MarketId)?.StationName,
                 start?.Dock?.MarketId == dock.MarketId ? start.StationName : null) ?? NavigationId(dock.MarketId)
         };
+    }
+    /// <summary>Reads the pack's name index once, before a view needs it under the state lock that every session waits for. Best effort.</summary>
+    private void WarmPilotNames()
+    {
+        if (pilotNames is not null) return;
+        try { if (GalaxyStore.FromEnvironment(DirectoryPath) is { } galaxy) _ = PilotNames(galaxy); }
+        catch (Exception error) when (GalaxyFault(error)) { }   // the view reports it (navigation.places)
     }
 
     private Dictionary<ulong, string> PilotNames(GalaxyStore galaxy) => LazyInitializer.EnsureInitialized(ref pilotNames, () =>
@@ -111,7 +205,7 @@ partial class OfflineWorkspace
     {
         if (query.Length > 96 || query.Any(char.IsControl)) throw new InvalidDataException("Invalid system search.");
         query = query.Trim();
-        var galaxy = GalaxyStore.FromEnvironment(DirectoryPath) ?? throw new InvalidDataException("The local galaxy store is disabled.");
+        var galaxy = GalaxyStore.FromEnvironment(DirectoryPath) ?? throw new PilotEditorException(400, "galaxy_off", GalaxyOffText);
         var permitNames = PermitSystemNames(permits);
         IEnumerable<ulong> ids;
         if (query.Length == 0) ids = PilotStarts.Select(start => start.SystemAddress);
@@ -184,6 +278,16 @@ partial class OfflineWorkspace
         return new(system.Address | ((ulong)facts.Anchor.Body << 55), new(distance, 0, 0), default, false);
     }
 
+    /// <summary>A well-formed request for exactly the place the view shows now.</summary>
+    private static bool Here(NativeCommanderSave save, NativeShipSnapshot current, JsonObject location)
+    {
+        if (location.Any(p => p.Key is not ("systemId" or "stationId" or "docked"))
+            || location["docked"] is not JsonValue flag || !flag.TryGetValue<bool>(out var docked)
+            || NavigationId(location["systemId"], SystemAddressBits) != save.Profile.CurrentSystem) return false;
+        var station = Text(location, "stationId") ?? "";
+        return docked ? current.MarketLocation is { } market && station == NavigationId(market.MarketId) : current.MarketLocation is null && station.Length == 0;
+    }
+
     private static NativeCommanderSave PilotMove(NativeCommanderSave save, NativeShipSnapshot ship, JsonObject? location, GalaxyStore? galaxy)
     {
         var frame = ship.Location;
@@ -196,12 +300,12 @@ partial class OfflineWorkspace
                 throw new InvalidDataException("Expected a system and a docking choice.");
             system = NavigationId(location["systemId"], SystemAddressBits);
             if (galaxy?.GetSystem(system) is not { Name.Length: > 0 } known || !NativeStationBodies.ServedTree(save, system))
-                throw new InvalidDataException("The destination is unknown or its system generation does not match.");
+                throw new PilotEditorException(400, "place_unavailable", NoPlaceText);
             if (docked)
             {
                 var id = NavigationId(location["stationId"], ulong.MaxValue - 1);
                 var start = PilotDocks(galaxy, known, ship.Name).FirstOrDefault(s => s.Dock?.MarketId == id)
-                    ?? throw new InvalidDataException("No verified orbital berth for this ship at the requested station.");
+                    ?? throw new PilotEditorException(400, "no_berth", "The station has no verified berth for this ship.");
                 frame = start.Location;
                 market = start.Market;
             }
@@ -209,7 +313,7 @@ partial class OfflineWorkspace
             {
                 if (location.ContainsKey("stationId") && !JsonNode.DeepEquals(location["stationId"], JsonValue.Create("")))
                     throw new InvalidDataException("An open-space start cannot name a station.");
-                frame = PilotSpace(galaxy, known) ?? throw new InvalidDataException("The arrival star has no usable position.");
+                frame = PilotSpace(galaxy, known) ?? throw new PilotEditorException(400, "place_unavailable", NoPlaceText);
                 market = null;
             }
             ship = ship with { Location = frame, MarketLocation = market, LastLocation = ship.Location, LastMarketLocation = ship.MarketLocation };
@@ -217,7 +321,7 @@ partial class OfflineWorkspace
         var changedSystem = save.Profile.CurrentSystem != system;
         if (system == 0) throw new InvalidDataException("The parked ship has no system address.");
         if (changedSystem && save.SystemMetadata is not null)
-            throw new InvalidDataException("Cannot leave a system with private authored metadata.");
+            throw new PilotEditorException(400, "system_private", PrivateSystemText);
         var upload = save.UploadState;
         if (upload is not null)
         {
@@ -235,6 +339,8 @@ partial class OfflineWorkspace
             Profile = changedSystem ? save.Profile with { CurrentSystem = system, CurrentSystemKey = NativeSystemKeys.Text(system) } : save.Profile,
             Snapshot = save.Snapshot with { CurrentVesselId = ship.Id, ParentVesselId = ship.Id, Location = frame,
                 Vessels = save.Snapshot.Vessels.Select(v => v.Id == ship.Id ? ship : v).ToArray() },
+            // Boarding a transferred ship closes its transfer entry, as the shipyard swap does.
+            ShipTransits = save.ShipTransits.ContainsKey(ship.Id) ? save.ShipTransits.Where(pair => pair.Key != ship.Id).ToDictionary() : save.ShipTransits,
             UploadState = upload
         };
     }
@@ -244,18 +350,29 @@ partial class OfflineWorkspace
         if (patch.Count == 0 || patch.Any(p => p.Key is not ("shipId" or "location" or "unlockSystems") || p.Value is null))
             throw new InvalidDataException("Invalid navigation changes.");
         var save = account.NativeSave ?? throw new InvalidDataException("A native pilot is required.");
-        var galaxy = GalaxyStore.FromEnvironment(DirectoryPath);
-        var moved = patch.ContainsKey("shipId") || patch.ContainsKey("location");
-        if (moved)
+        GalaxyStore? galaxy;
+        try { galaxy = GalaxyStore.FromEnvironment(DirectoryPath); }
+        catch (Exception error) when (GalaxyFault(error)) { throw new PilotEditorException(400, "galaxy_unreadable", GalaxyText); }
+        NativeCommanderSave? moved = null;
+        if (patch.ContainsKey("shipId") || patch.ContainsKey("location"))
         {
-            var current = NativeStationModel.CurrentShip(save);
+            // One save for the checks and the move: the stored ship record may be older than the inventory view that EditBase writes back.
+            var origin = EditBase(account);
+            var current = NativeStationModel.CurrentShip(origin);
             var id = patch.ContainsKey("shipId") ? (uint)NavigationId(patch["shipId"], (ulong)HighestShipId) : current.Id;
-            if (!save.Snapshot.Alive || account.NativeCombat.Death is not null || save.OnFoot is not null || save.TaxiBooking is not null
-                || save.ShipSystemKey is not null || save.Snapshot.ParentVesselId != current.Id || !Boardable(save, current)
-                || save.Snapshot.Vessels.FirstOrDefault(v => v.Id == id) is not { } ship || !Boardable(save, ship))
-                throw new InvalidDataException("Board a living, available owned ship before moving the pilot.");
             if (patch.ContainsKey("location") && patch["location"] is not JsonObject) throw new InvalidDataException("Invalid location.");
-            if (ship.Id != current.Id || patch.ContainsKey("location")) save = PilotMove(save, ship, patch["location"] as JsonObject, galaxy);
+            var ship = origin.Snapshot.Vessels.FirstOrDefault(v => v.Id == id) ?? throw new InvalidDataException("The pilot does not own this ship.");
+            var location = patch["location"] as JsonObject;
+            // The place the pilot is at already is no change: a move would overwrite the last berth and the exact pose.
+            if (ship.Id == current.Id && location is not null && Here(origin, current, location)) location = null;
+            if (ship.Id != current.Id || location is not null)
+            {
+                if ((MoveRefusal(account, origin) ?? (ship.Id == current.Id ? null : LeaveRefusal(current) ?? BoardRefusal(account, origin, ship))) is { } refusal)
+                    throw new PilotEditorException(400, refusal.Code, refusal.Message);
+                moved = PilotMove(origin, ship, location, galaxy);
+                // Only another ship can leave a stale vehicle or controller entry behind.
+                if (ship.Id != current.Id) moved = NativeLaunchbay.Reconcile(moved);
+            }
         }
         if (patch.ContainsKey("unlockSystems"))
         {
@@ -263,7 +380,9 @@ partial class OfflineWorkspace
                 throw new InvalidDataException("Choose between one and 32 systems.");
             var systems = unlock.Select(node => NavigationId(node, SystemAddressBits)).ToHashSet();
             if (systems.Count != unlock.Count) throw new InvalidDataException("Duplicate system.");
-            var permits = PilotPermits(account, fallback);
+            IReadOnlyDictionary<uint, ulong[]> permits;
+            try { permits = PilotPermits(account, fallback); }
+            catch (Exception error) when (GalaxyFault(error)) { throw new PilotEditorException(400, "permits_unreadable", PermitsText); }
             var grants = permits.Where(p => !NativePermitShop.IsRegion(p.Key) && p.Value.Any(systems.Contains)
                 && !NativePermitShop.Owns(account, p.Key)).Select(p => p.Key).ToArray();
             if (account.NativeProfile.SystemPermits.Count + grants.Length > NativePermitShop.MaximumOwned)
@@ -279,32 +398,32 @@ partial class OfflineWorkspace
                 {
                     // A permit-only system no galaxy layer knows (Polaris): its permit is granted below; there is nothing to reveal.
                     if (permitOnly) continue;
-                    throw new InvalidDataException("No local data for the requested system.");
+                    throw new PilotEditorException(400, "unlock_unavailable", NoUnlockText);
                 }
                 if (!NativeStationBodies.ServedTree(save, system))
-                    throw new InvalidDataException("No local data for the requested system.");
+                    throw new PilotEditorException(400, "unlock_unavailable", NoUnlockText);
                 var bodies = known.Bodies.Where(b => b.Kind is NativeBodyKind.Star or NativeBodyKind.Planet)
                     .Select(b => system | ((ulong)b.BodyId << 55)).ToArray();
                 // A protected or remapped dump can withhold the planets until the client has scanned them.
                 // Only the arrival star is shared across those generations.
                 if (bodies.Length == 0 && PilotSpace(galaxy, known) is { } arrival) bodies = [arrival.Address];
                 if (bodies.Length == 0 && !permitOnly)
-                    throw new InvalidDataException("No known bodies or permit for this system.");
+                    throw new PilotEditorException(400, "unlock_unavailable", NoUnlockText);
                 if (bodies.Length == 0) continue;
                 var old = ledger.Systems.FirstOrDefault(row => row.SystemAddress == system);
                 if (old is null) count++;
                 reveals += bodies.Except(old?.Honked ?? []).Count();
                 if (!ledger.RecordHonk(system, bodies) || ledger.Systems.Count != count
                     || ledger.Systems.Sum(row => row.Honked.Count + row.Purchased.Count) != reveals)
-                    throw new InvalidDataException("The exploration ledger is full.");
+                    throw new PilotEditorException(400, "discoveries_full", "The pilot's list of discovered systems is full.");
             }
             account.NativeExploration = ledger;
             foreach (var permit in grants) NativePermitShop.Add(account, permit);
         }
-        if (moved)
+        if (moved is not null)
         {
-            account.NativeSave = save;
-            NativeCombatServices.Observe(account);
+            AssignEdited(account, moved);
+            NativeCombatServices.Observe(account);   // the new berth is the last dock, as after a docking
         }
     }
 }

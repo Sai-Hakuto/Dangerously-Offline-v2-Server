@@ -494,6 +494,10 @@ internal class NativeOnFootAssassinationFamily:NativeOnFootSettlementFamily
     /// <summary>OWNER POLICY 2026-12-20: the legal assassinations (80009 and its _Covert 80014 and _Hard 80015 variants; the illegal ones have their own rule)
     /// also target the giver's war opponent. Their client texts are neutral ("Locate and eliminate the target"), unlike the onslaught's "criminal faction".</summary>
     internal override bool TargetsWarOpponent=>TargetRule==NativeOnFootSettlementRule.LegalTarget;
+    /// <summary>The kill objective means one named person at the target settlement, so the 4.5 client may excuse the same victim as the server: a legal job
+    /// that holds its kill authority now (<see cref="NativeMissionServices.SettlementKillAuthority"/>). The illegal variants hold another one.</summary>
+    public override bool ExcusesTargetCrimes(NativeMission mission)=>SettlementKills==NativeSettlementKillAuthority.Legal&&mission.ServerAssigned is null
+        &&mission.Offer.SettlementSite!=0&&!PenaltyApplied(mission)&&KillAuthorityActive(mission);
     internal const uint Travel=0,Approach=10,Hunt=4,Attacked=6,Escape=12,Deliver=3;
     protected override uint AcceptState=>Travel;
     public override IReadOnlyList<string> Encounters=>[EncounterScenarioScript.Assassination];

@@ -2394,6 +2394,18 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             OfflineDiagnostics.Current?.Write("warning", "business.permits", "permit.reputation.failed", "Reputation permits were not checked: the faction index is unavailable.", exception: error);
         }
     }
+    /// <summary>Merc Gear of the first public version (NativeMercGearRepair), in the main-menu window: on a fault the save stays as it was, logged, tried again at the
+    /// next main menu.</summary>
+    private void RepairMercGear(AccountState account)
+    {
+        var save = account.NativeSave; var commander = account.Commander;
+        try { NativeMercGearRepair.Apply(account, shipyard.For(account).Prices(), shipyard.ModuleCatalogue()); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            account.NativeSave = save; account.Commander = commander;
+            OfflineDiagnostics.Current?.Write("error", "business.shipyard", "merc.repair.failed", "Merc Gear of the first version could not be repaired; the save stays as it was, tried again at the next main menu.", exception: error);
+        }
+    }
     /// <summary>The 4.5 Kill Warrant Scanner refund (NativeKillWarrantRefund) of the main-menu window: on a fault nothing moves (the save, the inventory, the squadron
     /// bank and the pending wallet rows are restored), it is logged and retried at the next main menu.</summary>
     private static void RefundKillWarrantScanners(AccountState account)
@@ -2617,6 +2629,8 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         // 4.5 (docs/v2 LAW-AND-DISORDER-RULES.md section 12): a 337337 commander's Kill Warrant Scanners are refunded and removed in the same window
         // (NativeKillWarrantRefund; legacy commanders: nothing runs). Idempotent; commits with this call; never throws.
         if (loggedIn && !selected) RefundKillWarrantScanners(account);
+        // Merc Gear bought in the first public version gets its blueprint and load in the same window (NativeMercGearRepair). Idempotent; never throws.
+        if (loggedIn && !selected) RepairMercGear(account);
         // Rank-granted system permits (NativeRankRewards): a save whose ranks already reach them (older state, a re-import) owns them before the
         // client reads commander/savegame again. Idempotent; commits with this call.
         if (loggedIn && !selected) NativeRankRewards.Grant(account, "main-menu");
@@ -3113,6 +3127,8 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
     /// </summary>
     private NativeDataReply ProjectReference(AccountState account, string path, IReadOnlyDictionary<string,string> fields, NativeDataReply reference, Func<string,NativeDataReply?> read)
     {
+        if(path==NativeReferenceLibrary.EngineerList&&NativeContentBuild.LawAndDisorder(account)&&shipyard.For(account).Prices() is {} offers)
+            return NativeEngineerDialogue.FactoryOffers(reference,fields.GetValueOrDefault("language")??NativeGameLanguage.Of(account),offers.CoinStock);
         // The store's category names (captured with language=ru) reach a non-Russian client without Cyrillic (NativeStoreLanguage).
         // resources/loadouts too: its locStrings/receipt are the pre-built ship titles, descriptions and contents (owner report 2026-11-17).
         if (path is NativeStoreServices.Categories or NativeStoreBundles.Loadouts) return NativeStoreLanguage.Project(reference, fields.GetValueOrDefault("language") ?? NativeGameLanguage.Of(account), read);
@@ -3958,9 +3974,10 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         }).ConfigureAwait(false);
         if(done is not null&&logged is not null)
         {
-            NativeAlarmRescue.Log(logged,done,reply["backup"]?.GetValue<string>()??"");
+            var backup=reply["backup"]?.GetValue<string>()??"";
+            NativeAlarmRescue.Log(logged,done,backup);
             // Never turns the committed rescue into a failure: a pruning fault is logged only.
-            try{await store.Read(state=>{store.PruneAlarmBackups(Account(state));return true;}).ConfigureAwait(false);}
+            try{await store.Read(state=>{store.PruneAlarmBackups(Account(state),backup);return true;}).ConfigureAwait(false);}
             catch(Exception error)when(error is not OutOfMemoryException)
             {OfflineDiagnostics.Current?.Write("warning","business.alarm","alarm.backup.prune-failed","Old alarm backups could not be pruned; the rescue stands.",exception:error);}
         }

@@ -1136,7 +1136,7 @@ internal static class NativeShipyardServices
                     throw new NativeDataException(409,"The module does not fit that slot.");
                 var known=save.Catalogue.Modules.FirstOrDefault(value=>value.Id==contract.ItemId);
                 if(known is not null&&!string.Equals(known.Name,contract.Symbol,StringComparison.Ordinal)
-                    ||save.Catalogue.Modules.Any(value=>value.Id!=contract.ItemId&&string.Equals(value.Name,contract.Symbol,StringComparison.Ordinal)))
+                    ||save.Catalogue.Modules.Any(value=>!value.MercVariant&&value.Id!=contract.ItemId&&string.Equals(value.Name,contract.Symbol,StringComparison.Ordinal)))
                     throw new NativeDataException(409,"The module identity conflicts with the private catalogue.");
                 var definition=known??new NativeModuleDefinition(contract.ItemId,contract.Symbol);
                 if(slot.Module is {} old)
@@ -1178,6 +1178,9 @@ internal static class NativeShipyardServices
                 var names=new Definitions(save.Catalogue,offers.Prices);
                 var definition=names.Resolve(id)??(ReferenceEquals(listedOffer,unlockedOffer)?new NativeModuleDefinition(offer.Id,offer.Name):null)
                     ??throw new NativeDataException(409,"The module identity conflicts with the private catalogue.");
+                // A price list without blueprints (the 4.5 correction file is missing): the save checks refuse a plain item under a vendor variant.
+                if(definition.MercVariant&&offer.PreEngineering is null)
+                    throw new NativeDataException(409,"This Merc Gear cannot be sold without its blueprint.");
                 if(slot.Module is {} old)
                 {
                     // A displaced module is stored with storeOldModule=1, otherwise sold (SettleDisplacedSale).
@@ -1185,7 +1188,7 @@ internal static class NativeShipyardServices
                     if(Flag(query,"storeOldModule",required:false))highWater=Store(save,storage,old,docked,highWater);
                     else displacedSale=ModuleSale(save,ship,slot.Name,old,shop);
                 }
-                var module=Fresh(definition.Id,definition.Name,(ulong)offer.Cost) with{Ammo=NewAmmo(save,shop.ModuleCatalogue(),definition),Engineering=offer.PreEngineering};
+                var module=Fresh(definition.Id,definition.Name,(ulong)offer.Cost) with{Ammo=NewAmmo(save,shop.ModuleCatalogue(),definition,offer.PreEngineering),Engineering=offer.PreEngineering};
                 cost=offer.Cost;catalogue=names.With(null);
                 if(catalogue.Modules.All(value=>value.Id!=definition.Id))catalogue=catalogue with{Modules=[..catalogue.Modules,definition]};
                 changed=ship with{Modules=ship.Modules.Select(value=>value.Name==slot.Name?value with{Module=module}:value).ToArray()};
@@ -1229,8 +1232,8 @@ internal static class NativeShipyardServices
                 }
                 cost=0;
                 // A stored module recorded without ammunition (techbroker grants before the module catalogue) is fitted with a full load;
-                // an engineered magazine has no proven maximum and is left as recorded.
-                var fitted=entry.Module.Ammo is null&&!AmmoEngineered(entry.Module)&&FullAmmo(shop.ModuleCatalogue(),entry.Module.Id,entry.Module.Name) is {} full?entry.Module with{Ammo=full}:entry.Module;
+                // an engineered magazine this server cannot compute is left as recorded.
+                var fitted=entry.Module.Ammo is null&&FullAmmo(shop.ModuleCatalogue(),entry.Module.Id,entry.Module.Name,entry.Module.Engineering) is {} full?entry.Module with{Ammo=full}:entry.Module;
                 changed=ship with{Modules=ship.Modules.Select(value=>value.Name==slot.Name?value with{Module=fitted}:value).ToArray()};
                 break;
             }
@@ -1705,7 +1708,7 @@ internal static class NativeShipyardServices
                 if(!string.Equals(known.Name,entry.Name,StringComparison.OrdinalIgnoreCase))return "A loadout module id is bound to another module locally.";
                 definition=known;
             }
-            else if(definitions.FirstOrDefault(value=>string.Equals(value.Name,entry.Name,StringComparison.OrdinalIgnoreCase)) is {} named)
+            else if(definitions.FirstOrDefault(value=>!value.MercVariant&&string.Equals(value.Name,entry.Name,StringComparison.OrdinalIgnoreCase)) is {} named)
             {
                 // A module the catalogue holds only as a zero-id resource default keeps that form; any other id binding is a conflict.
                 if(named.Id!=0)return "A loadout module name is bound to another id locally.";
@@ -1760,9 +1763,10 @@ internal static class NativeShipyardServices
     /// <summary>
     /// The ammunition of a new module instance: the module catalogue's full load; without a catalogue entry, the load of an owned
     /// instance of the same module whose ammunition is not engineered (an engineered magazine is not a new module's load); otherwise none.
+    /// Merc Gear (<paramref name="factory"/>: its blueprint) is sold with the load its modifiers give, never with another instance's.
     /// </summary>
-    internal static NativeModuleAmmo? NewAmmo(NativeCommanderSave save,NativeModuleCatalogue? catalogue,NativeModuleDefinition definition)=>
-        FullAmmo(catalogue,definition.Id,definition.Name)??save.Snapshot.Vessels.SelectMany(AllSlots).Select(slot=>slot.Module).Concat(save.StoredModules.Select(entry=>entry.Module))
+    internal static NativeModuleAmmo? NewAmmo(NativeCommanderSave save,NativeModuleCatalogue? catalogue,NativeModuleDefinition definition,NativeModuleEngineering? factory=null)=>
+        factory is not null?FullAmmo(catalogue,definition.Id,definition.Name,factory):FullAmmo(catalogue,definition.Id,definition.Name)??save.Snapshot.Vessels.SelectMany(AllSlots).Select(slot=>slot.Module).Concat(save.StoredModules.Select(entry=>entry.Module))
             .FirstOrDefault(module=>module?.Id==definition.Id&&module.Ammo is not null&&!AmmoEngineered(module))?.Ammo;
     /// <summary>Allocates a never-reused storage id above the persisted high-water mark; returns the new mark.</summary>
     internal static uint Store(NativeCommanderSave save,List<NativeStoredModule> storage,NativeModuleSnapshot module,ulong market,uint highWater)

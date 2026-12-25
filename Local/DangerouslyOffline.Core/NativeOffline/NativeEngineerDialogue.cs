@@ -172,6 +172,26 @@ internal static class NativeEngineerDialogue
         return changed;
     }
     private const string TextList="notablemerccoinrecipes";
+    // December 13 4.5 engineer list matched to the three new factory offers. Display each plant family once.
+    internal static NativeDataReply FactoryOffers(NativeDataReply source,string? language,IReadOnlySet<uint> stock)
+    {
+        bool plasma=stock.Contains(129055876),plant=stock.Contains(129055873)||stock.Contains(129055874);
+        if(!plasma&&!plant)return source;
+        var doc=JsonNode.Parse(source.Payload);
+        if(doc?[Ship] is not JsonObject rows)return source;
+        bool ru=Language(language)=="ru",changed=false;
+        void Add(string id,string english,string russian)
+        {
+            if(rows[id] is not JsonObject row||row[TextList] is not JsonArray items||!TextArray(items))return;
+            if(items.Any(x=>x!.GetValue<string>()==english||x.GetValue<string>()==russian))return;
+            items.Add(ru?russian:english);changed=true;
+        }
+        if(plasma)foreach(var id in new[]{"300010","300050","300290"})
+            Add(id,"Rapid Plasma Accelerator (Plasma Accelerators)","Быстродействующий ускоритель плазмы (Ускорители плазмы)");
+        if(plant)foreach(var id in new[]{"300090","300200","300290"})
+            Add(id,"Heat Efficient Power Plant (Power Plants)","Термоэффективная силовая установка (Силовые установки)");
+        return changed?source with{Payload=NativeStoreServices.Unescaped(doc!).Payload}:source;
+    }
     private static bool TextArray(JsonNode? node)=>node is JsonArray array&&array.All(item=>item is JsonValue text&&text.TryGetValue<string>(out _));
     // INFERRED English fallbacks for display text with no English source (no English capture, no client localisation key). They are
     // short role lines, not translations of any engineer's wording; replace them with captured English text when one is staged.
