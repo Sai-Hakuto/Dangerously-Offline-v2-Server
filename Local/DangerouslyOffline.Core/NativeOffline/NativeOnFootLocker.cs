@@ -219,12 +219,14 @@ internal static class NativeOnFootLocker
     /// </summary>
     internal static JsonObject? Served(AccountState account,bool suitCarriesBackpack=false)
     {
-        var lists=Locker(account);var pack=suitCarriesBackpack?ServedBackpack(account,log:false):null;var served=RemoveStale(account,lists).Count>0;
+        // Aboard the SRV no suit is worn, but the next disembark from it serves the stored backpack (NativeVesselServices): the item counts as carried.
+        var carried=suitCarriesBackpack||account.NativeSave is {OnFoot:null} save&&NativeSurfaceResume.ActiveRover(save) is not null;
+        var lists=Locker(account);var pack=carried?ServedBackpack(account,log:false):null;var served=RemoveStale(account,lists).Count>0;
         foreach(var mission in account.NativeMissions?.Active??[])
         {
             if(NativeMissionFamilies.Find(mission.Offer.Family)?.CarriedItem(mission) is not {} item)continue;
             if(Row(lists[item.List]!.AsArray(),item.Id,mission.MissionId) is {} held&&Quantity(held)>0)continue;
-            if(pack is not null&&Row(pack[item.List]!.AsArray(),item.Id,mission.MissionId) is {} carried&&Quantity(carried)>0)continue;
+            if(pack is not null&&Row(pack[item.List]!.AsArray(),item.Id,mission.MissionId) is {} packed&&Quantity(packed)>0)continue;
             Add(lists,item.List,item.Id,item.Quantity,mission.MissionId,item.Value);served=true;
             if(Once("locker",account,mission.MissionId))
                 OfflineDiagnostics.Current?.Write("info","microresources","locker.mission-item-served","A mission's item was missing from the ship locker; the savegame serves it there.",
@@ -346,6 +348,50 @@ internal static class NativeOnFootLocker
     {
         NativeOnFootConsumables.Return(account,"death"); // served consumables the client never reported were never in the suit
         if(account.NativeProfile.OnFoot is {Backpack:{}} onFoot)onFoot.Backpack=JsonSerializer.SerializeToElement(Empty(),CoreJsonContext.Default.JsonNode);
+    }
+    /// <summary>
+    /// A login that ends a walk beside the own ship or SRV aboard (NativeTaxiServices.EndRides): no client embark moves the backpack, so
+    /// the stored one goes to the ship locker here, as the captured embark transfer does. Mission items go along into the ship; for the SRV they stay in
+    /// the backpack, which the next disembark serves (<see cref="ServedBackpack"/>); the savegame locker has no second copy (<see cref="Served"/>).
+    /// Units a full stack cannot take stay in the backpack; a locker the validator refuses changes nothing.
+    /// <para>The remembered transfer bodies end here: the locker is as before the last disembark, so the next one may send the very same body, and taking it
+    /// for a retry would leave the units in the locker while the client carries them (doubled at its next embark transfer).</para>
+    /// </summary>
+    internal static void Unload(AccountState account,bool intoShip)
+    {
+        if(account.NativeProfile.OnFoot is {} held)held.TransferReplays=null;
+        NativeOnFootConsumables.Return(account,"login");
+        Prune(account,"login");
+        if(account.NativeProfile.OnFoot?.Backpack is null)return;
+        var lists=Locker(account);var pack=Backpack(account);var moved=0;
+        foreach(var name in Lists)
+        {
+            var rows=pack[name]!.AsArray();var locker=lists[name]!.AsArray();
+            foreach(var row in rows.OfType<JsonObject>().ToArray())
+            {
+                var units=Quantity(row);var mission=Mission(row);
+                if(units<=0||mission!=0&&!intoShip)continue;
+                int added;
+                if(Row(locker,Id(row),mission) is null)
+                {
+                    var kept=row.DeepClone().AsObject();added=Math.Min(MaximumStack,units);kept["quantity"]=added;locker.Add(kept);
+                }
+                else added=Add(lists,name,Id(row),units,mission);
+                if(added<=0)continue;
+                moved+=added;
+                if(added==units)rows.Remove(row);else row["quantity"]=units-added;
+            }
+        }
+        if(moved==0)return;
+        try{Store(account,lists,pack);}
+        catch(InvalidDataException error)
+        {
+            OfflineDiagnostics.Current?.Write("warning","microresources","locker.refused","An on-foot locker or backpack report was not stored.",
+                new Dictionary<string,string?>{["route"]="login",["reason"]=error.Message});
+            return;
+        }
+        OfflineDiagnostics.Current?.Write("info","microresources","backpack.unloaded","A login into the own vehicle moved the suit backpack to the ship locker.",
+            new Dictionary<string,string?>{["units"]=moved.ToString(CultureInfo.InvariantCulture),["into"]=intoShip?"ship":"srv"});
     }
     /// <summary>
     /// The on-foot inventory after a profile import (NativeProfileImport.Apply). A bundle without on-foot data keeps the held inventory (host-owned locker and

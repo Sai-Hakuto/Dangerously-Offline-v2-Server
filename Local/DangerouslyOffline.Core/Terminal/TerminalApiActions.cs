@@ -355,14 +355,14 @@ public sealed partial class TerminalApi
             result=NativePowerplayPledge.Pledge(c.Account,power,c.Now,served,policy,"terminal");
             if(c.Account.NativePowerplay.PowerId!=0)NativePowerplayAssignments.Refresh(c.Account,c.Now);
         }
-        var ledger=c.Account.NativePowerplay;
+        var ledger=c.Account.NativePowerplay;var locked=NativePowerplayPledge.LockedUntil(ledger,policy);
         if(result.Outcome==NativePowerplayPledge.Outcome.Refused)
             throw new TerminalRequestException(409,"powerplay_refused",result.Reason=="locked"
                 ?Tr("Присяга пока недоступна: действует пауза после выхода или перехода.","Pledging is not available yet: the pause after leaving or defecting is running.")
                 :Tr("Этой силе присягнуть нельзя.","You cannot pledge to this Power."),
-                new JsonObject{["reason"]=result.Reason,["lockedUntilUtc"]=ledger.CooldownUntil>c.Now?TerminalViews.Utc(ledger.CooldownUntil):null});
+                new JsonObject{["reason"]=result.Reason,["lockedUntilUtc"]=locked>c.Now?TerminalViews.Utc(locked):null});
         var summary=NativePowerplayPledge.Summary(ledger,c.Now,result.Outcome.ToString().ToLowerInvariant());
-        summary["lockedUntilUtc"]=ledger.CooldownUntil>c.Now?TerminalViews.Utc(ledger.CooldownUntil):null;
+        summary["lockedUntilUtc"]=locked>c.Now?TerminalViews.Utc(locked):null;
         summary["rank"]=NativePowerplayRanks.Served(c.Account,served,c.PowerRanks);
         return summary;
     }

@@ -137,9 +137,9 @@ public static class GameSettingsRegistry
         new GameSetting("EDO_LOCKED_MODULES", GameSettingLocation.SettingsJson, GameSettingKind.List, null, Store, "Locked modules", "Sell Mk II modules and Powerplay rewards everywhere, without rank or pledge. \"variants\" (test server) adds the hidden Enhanced Performance Thrusters; \"all\" does not include it.") { Values = ["all", "mk2", "powerplay", "variants"] }
             .Russian("Закрытые модули", "Продавать модули Mk II и награды Powerplay везде, без ранга и присяги. \"variants\" (тестовый сервер) добавляет скрытые Enhanced Performance Thrusters; в \"all\" не входит."),
         // Powerplay S1 (docs/powerplay/POWERPLAY-COMPLETION-SPEC.md §0 D8; NativePowerplayPolicy). A lock is stored as its end time at the leave or defect,
-        // so a later change of these values never shortens or lengthens a running lock.
-        Number("EDO_POWERPLAY_LEAVE_COOLDOWN_HOURS", 24, 0, 720, Powerplay, "Powerplay leave pause", "Hours after leaving a Power before you can pledge again. 0: at once (test server).")
-            .Russian("Пауза после выхода из Powerplay", "Сколько часов после выхода из силы нельзя присягнуть снова. 0: сразу (тестовый сервер)."),
+        // so a later change of these values never lengthens a running lock; a shorter leave pause also frees pilots who already left.
+        Number("EDO_POWERPLAY_LEAVE_COOLDOWN_HOURS", 0, 0, 720, Powerplay, "Powerplay leave pause", "Hours after leaving a Power before you can pledge again. 0: at once.")
+            .Russian("Пауза после выхода из Powerplay", "Сколько часов после выхода из силы нельзя присягнуть снова. 0: сразу."),
         Number("EDO_POWERPLAY_DEFECT_LOCK_DAYS", 7, 0, 60, Powerplay, "Powerplay defect lock", "Days after defecting to another Power during which you cannot pledge or defect again. 0: none (test server).")
             .Russian("Блокировка после перехода", "Сколько дней после перехода к другой силе нельзя присягнуть или перейти снова. 0: без блокировки (тестовый сервер)."),
         Number("EDO_POWERPLAY_PROBATION_ASSIGNMENTS", 2, 0, 10, Powerplay, "Powerplay probation", "Assignments a new member completes before rank progress counts (rank 0 until then). 0: no probation (test server).")
@@ -442,7 +442,7 @@ public static class GameSettingsRegistry
         new("EDO_TAXI_LONG_RANGE", "OfflineGameData (NativeTaxiServices.LongRangeFromEnvironment)", "Inter-system Apex taxi rides require official keys and pack coordinates (up to 200 ly). Defaults on for faithful engineer access only. Set 0 to disable or 1 to enable."),
         new("EDO_SYNTHETIC_PLAYERS", "NativeSyntheticPlayers", "0 hides the synthetic players of the galaxy pack (colonisation digests, carrier markers); a research off-switch, they are on whenever the pack has them."),
         new("EDO_TOURIST_BEACONS", "NativeScannableServices", "Path of a private tourist beacon text table (edo-tourist-beacons/1, kept outside Git); unset gives every beacon the generic text."),
-        new("EDO_ORGANICS_TABLE", "NativeOrganicServices (NativeOrganicsTable)", "Path of the exobiology species table (edo-organics/1, built from the player's client by testing_tools/organics-extractor, kept outside Git); unset: {workspace}/native-resources/organics-334925.json; missing: organic values 0."),
+        new("EDO_ORGANICS_TABLE", "NativeOrganicServices (NativeOrganicsTable)", "Optional Vista Genomics price override (edo-organics/1). The workspace catalogue takes precedence over the packaged server copy. Unpriced samples remain unsold."),
         new("EDO_UNIMPLEMENTED_CALLS", "LocalReplicationApplication", "reject = refuse controller calls without an implementation, as the harnesses do; a debugging aid that stalls the client."),
         new("EDO_OVERLAY_BRIDGE", "OwnedOfflineGame (set), testing_tools/ReShadeUI (read)", "Set by the bootstrapper for the game process: the overlay add-on's bridge directory. Not a switch."),
         new("EDO_COLONISATION_RADIUS", "OfflineGameData (NativeAuxiliaryServices.ServedClaimRadius)", "1..200: the colonisation_radius in light years advertised by colonisation/claim/candidate_filters instead of the captured 15 (owner request 2026-11-14); absent or invalid: 15. Whether the client honours a larger value is a live test."),

@@ -103,7 +103,7 @@ internal static class NativeSettlementCapture
     {
         var vouchers=account.NativeCombat.Vouchers;
         var row=vouchers.SingleOrDefault(value=>value.FactionId==record.PlayerFaction&&value.Type=="bond");
-        if(row is null&&vouchers.Count>=NativeCombatServices.MaximumVouchers||row is not null&&(row.Value>NativeStationModel.MaximumCredits-bonus||row.Quantity>=NativeCombatServices.MaximumQuantity))
+        if(row is null&&NativeCombatServices.Full(vouchers,"bond")||row is not null&&(row.Value>NativeStationModel.MaximumCredits-bonus||row.Quantity>=NativeCombatServices.MaximumQuantity))
         {
             OfflineDiagnostics.Current?.Write("warning","combat","settlement.bonus.skipped","The capture bonus would exceed the voucher bounds; it is not credited.");
             return false;

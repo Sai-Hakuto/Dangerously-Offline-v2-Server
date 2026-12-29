@@ -268,6 +268,7 @@ internal static class NativeTaxiServices
     /// while the ship is in another system puts the commander back with the ship (<see cref="Reunite"/>, metadata from <paramref name="resolve"/>).
     /// <para>A worn suit with its own verified surface pose also resumes, and so does a commander beside the ship docked at the market they left it
     /// at (<see cref="NativeSurfaceResume.Docked"/>; EVIDENCE: six official logins on foot at a docked market, docs/v2/LOGIN-RESUME-1220.md).
+    /// A walk on open ground or on a fleet carrier ends in the commander's own vehicle (<see cref="NativeSurfaceResume.Boards"/>, owner rule 2026-12-28).
     /// Other markers still expire. For those the savegame serves the ship as the current vessel, the client loads
     /// aboard and sends no vessel/embark. HISTORY (owner session 2026-11-13/14): before the docked resume existed, a disembark at the owned carrier
     /// ended on foot, the next login served the commander aboard (our document, not official behaviour) and a kept marker then refused the
@@ -282,6 +283,10 @@ internal static class NativeTaxiServices
             || save.OnFoot is {MarketId:not null,MarketFrame:not null} at
             &&NativeSurfaceResume.SuitRendered(account,save,at.LoadoutId);
         if(save.TaxiBooking is not {Boarded:true}&&(save.OnFoot is null||resume))return false;
+        // OWNER RULE (2026-12-28): this login puts a walker into their own SRV or ship, without the client's embark transfer. So does the fallback
+        // of a walk whose place is gone. Not for a dead commander (ClearBackpack) or a taxi passenger away from the ship.
+        if(!resume&&save.OnFoot is {MarketId:null}&&save.Snapshot.Alive)
+            NativeOnFootLocker.Unload(account,intoShip:NativeSurfaceResume.ActiveRover(save) is null);
         var ended=save with{TaxiBooking=save.TaxiBooking is {Boarded:true}?null:save.TaxiBooking,OnFoot=resume?save.OnFoot:null};
         if(!ended.AwayByTaxi)ended=Reunite(account,ended,resolve);
         Commit(account,ended);

@@ -467,7 +467,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
     private readonly NativeStore2Services store2;
     /// <summary>Private tourist-beacon texts (EDO_TOURIST_BEACONS; unset: generic texts).</summary>
     private readonly NativeTouristBeaconTexts beaconTexts = NativeTouristBeaconTexts.FromEnvironment();
-    /// <summary>The exobiology species table (EDO_ORGANICS_TABLE, else {workspace}/native-resources/organics-334925.json; missing: values 0).</summary>
+    /// <summary>Vista prices from an explicit override, the workspace or the packaged server catalogue.</summary>
     private readonly NativeOrganicsTable organicsTable;
     /// <summary>Construction efforts from pack depots and the staged colonisation catalogue; claim refusals.</summary>
     private readonly NativeColonisationServices colonisation;
@@ -932,6 +932,8 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         // The ground zone settle transaction (NativeGroundZone): the scenario channel asks for it when reported deaths and captures should move the run.
         groundSettler = identity.User == 0 ? null : NativeGroundZoneRuns.Shared.RegisterSettler(identity.User, SettleGroundZoneAsync);
         // F2 early: a settlement approach report (RPC5) learns the dropship destination's base origin and announces the document.
+        // The bounties the client reports for its kills (RPC130) are stored by a transaction of their own.
+        killRewards = identity.User == 0 ? null : NativeKillRewards.Shared.Register(identity.User, () => SettleKillRewardsAsync(identity.User));
         approachLearner = identity.User == 0 ? null : NativeScenarioFeeds.Shared.RegisterApproach(identity.User, SettlementApproachAsync);
         World.SetRpcModule(rpcLetter => sharedWorld?.Handle(RunId, rpcLetter) is { } sharedReply ? sharedReply : readModules.InvokeRpc(rpcLetter)); // a shared world answers first
         // Missions session: the durable mission business (allowlisted families) before the read module.
@@ -2406,6 +2408,28 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             OfflineDiagnostics.Current?.Write("error", "business.shipyard", "merc.repair.failed", "Merc Gear of the first version could not be repaired; the save stays as it was, tried again at the next main menu.", exception: error);
         }
     }
+    /// <summary>The fuel capacity of refitted ships (NativeFuelTanks), in the main-menu window; a fault leaves the save as it was, as above.</summary>
+    private static void RepairFuelCapacity(AccountState account)
+    {
+        var save = account.NativeSave; var commander = account.Commander;
+        try { NativeFuelTanks.Repair(account); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            account.NativeSave = save; account.Commander = commander;
+            OfflineDiagnostics.Current?.Write("error", "business.shipyard", "fuel.capacity.repair.failed", "The fuel capacity of a refitted ship could not be corrected; the save stays as it was, tried again at the next main menu.", exception: error);
+        }
+    }
+    /// <summary>The approach suite of Copperheads sold without one (NativeApproachSuiteRepair), in the main-menu window; a fault leaves the save as it was.</summary>
+    private static void RepairApproachSuite(AccountState account)
+    {
+        var save = account.NativeSave; var commander = account.Commander;
+        try { NativeApproachSuiteRepair.Apply(account); }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            account.NativeSave = save; account.Commander = commander;
+            OfflineDiagnostics.Current?.Write("error", "business.shipyard", "approach.suite.repair.failed", "A Copperhead could not be given its approach suite; the save stays as it was, tried again at the next main menu.", exception: error);
+        }
+    }
     /// <summary>The 4.5 Kill Warrant Scanner refund (NativeKillWarrantRefund) of the main-menu window: on a fault nothing moves (the save, the inventory, the squadron
     /// bank and the pending wallet rows are restored), it is logged and retried at the next main menu.</summary>
     private static void RefundKillWarrantScanners(AccountState account)
@@ -2631,6 +2655,10 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         if (loggedIn && !selected) RefundKillWarrantScanners(account);
         // Merc Gear bought in the first public version gets its blueprint and load in the same window (NativeMercGearRepair). Idempotent; never throws.
         if (loggedIn && !selected) RepairMercGear(account);
+        // Copperheads sold without the planetary approach suite (NativeApproachSuiteRepair). Same window; idempotent; never throws.
+        if (loggedIn && !selected) RepairApproachSuite(account);
+        // Ships refitted before 2026-12-29 kept the fuel capacity they were bought with (NativeFuelTanks). Same window; idempotent; never throws.
+        if (loggedIn && !selected) RepairFuelCapacity(account);
         // Rank-granted system permits (NativeRankRewards): a save whose ranks already reach them (older state, a re-import) owns them before the
         // client reads commander/savegame again. Idempotent; commits with this call.
         if (loggedIn && !selected) NativeRankRewards.Grant(account, "main-menu");
@@ -2794,7 +2822,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         if (NativeCombatServices.Handle(account, method, path, fields, body, ResolveDestination, starsystems, (system, market) => markets.Market(system, market)?.Name,
             FacilitatorMarket, NativeRankPolicy.FromEnvironment(), UnixNow, system => starsystems.Battlesites(account, system), justice: justice, axEncounter: AxEncounterEnabled, ownColonySite: OwnColonySettlementSite, warPhase: CrimeWarPhase,
             axKilled: Escalation is null ? null : (system, shipType, mapped) => dataEfforts.Stage(new([system], true, NativeEscalationPolicy.KillPoints(shipType, mapped), "ax.kill")),
-            organics: organicsTable, rebuyMultiplier: powerplayRewards.RebuyMultiplier, sirenRule: NativeSettlementAlarms.SirenRuleFromEnvironment()) is {} combat)
+            organics: organicsTable, rebuyMultiplier: powerplayRewards.RebuyMultiplier, sirenRule: NativeSettlementAlarms.SirenRuleFromEnvironment(), bountyReported: NativeKillRewards.Shared.Reporting(account.NativeUserId)) is {} combat)
         { communityGoals.Observe(account, path, fields, combat, goalMark); ObserveBgs(state, account, path, fields, combat, bgsMark); PublishGroundZone(state, account); return combat; }
         // The inbox is server-owned save state; it precedes (and is refused by) the hot read module.
         if (NativeInboxServices.Handle(account, method, path, fields, body, UnixNow) is {} inbox) return inbox;
@@ -2884,7 +2912,8 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             var now = UnixNow();
             var context = new NativePowerContactServices.Context(now, powerplay.Serves, powerplay.Catalogue() ?? NativePowerplayCatalogue.Empty, PowerplayControl,
                 PowerContactAt, () => NativeReputationServices.Document(account, NativeStationModel.Current(account), NativeCommanderServices.RankOrder, now,
-                    powerplay.Serves, powerplay.RankTable()), NativePowerplayPolicy.Current) { Ranks = powerplay.RankTable() };
+                    powerplay.Serves, powerplay.RankTable()), NativePowerplayPolicy.Current)
+                { Ranks = powerplay.RankTable(), Mail = (subject, text) => chatCommands.Mail(account, subject, text, now) };
             return NativePowerContactServices.Handle(state, account, method, path, fields, body, context)!;
         }
         // Powerplay rank rewards (care packages) at the Power Contact: the list and the claim (the claim adds ship materials to the save).
@@ -2940,7 +2969,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
             }) is {} codex) return codex;
         if (readModules.Invoke(account,method,path,fields,body) is {} moduleReply) return moduleReply;
         if (NativeCommanderServices.Handle(account, method, path, fields, body, UnixNow, powerplay.Serves, powerplay.RankTable) is {} services) return services;
-        if (NativeBookmarkOperations.Handle(account, method, path, fields, body) is {} bookmarkReply) return bookmarkReply;
+        if (NativeBookmarkOperations.Handle(account, method, path, fields, body, null, terminalNames.System, terminalNames.Station) is {} bookmarkReply) return bookmarkReply;
         if (NativeShipData.Handle(account, method, path, fields, body, shipyard) is {} ship) return ship;
         if (starsystems.Handle(account, method, path, fields, body) is {} packSystem) return packSystem;
         if (NativeSystemData.Handle(account, method, path, fields, body) is {} systemReply) return systemReply;
@@ -3817,7 +3846,7 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
     }
     public ValueTask DisposeAsync()
     {
-        axDisposed = true; Interlocked.Exchange(ref axSettler, null)?.Dispose(); Interlocked.Exchange(ref groundSettler, null)?.Dispose(); Interlocked.Exchange(ref approachLearner, null)?.Dispose();
+        axDisposed = true; Interlocked.Exchange(ref axSettler, null)?.Dispose(); Interlocked.Exchange(ref groundSettler, null)?.Dispose(); Interlocked.Exchange(ref approachLearner, null)?.Dispose(); Interlocked.Exchange(ref killRewards, null)?.Dispose();
         // The background hand-authored index stops before the store and workspace go away (it never writes its file once cancelled).
         // Idempotent (callers may dispose twice): the token source is cancelled, never disposed (it owns no unmanaged wait handle unless waited on,
         // and the index thread may still be leaving its wait).
@@ -3832,7 +3861,57 @@ public sealed partial class OfflineGameData : INativeGameData, ITerminalSource
         World.Dispose(); return store.DisposeAsync();
     }
     private readonly CancellationTokenSource indexCancel=new();
-    private IDisposable? axSettler, groundSettler, approachLearner;
+    private IDisposable? axSettler, groundSettler, approachLearner, killRewards;
+    /// <summary>
+    /// Credits the queued kill rewards of the commander (<see cref="NativeKillRewards"/>) in one store transaction, serialized like
+    /// <see cref="SettleAxZoneAsync"/>, with the Powerplay progress a bounty brings. They leave the queue once that is durable.
+    /// </summary>
+    private async Task SettleKillRewardsAsync(uint user)
+    {
+        await calls.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+        try
+        {
+            ObjectDisposedException.ThrowIf(axDisposed,this);
+            var rewards=NativeKillRewards.Shared.Pending(user);
+            if(rewards.Count==0)return;
+            var notice=await store.Update(state =>
+            {
+                var account=Account(state);var now=UnixNow();chatCommands.Discard();
+                var standings=NativeChatCommands.Standing(account);
+                var pending=CreditKillRewards(account,starsystems,rewards,powerplay.Serves,PowerplayControl,now);
+                chatCommands.RivalMail(account,standings,now);
+                return pending;
+            }).ConfigureAwait(false);
+            NativeKillRewards.Shared.Settled(user,rewards);
+            chatCommands.Flush(OfflinePushHub.Current);
+            notice?.Publish(NativeServerAdminMessages.Shared);
+        }
+        finally{calls.Release();}
+    }
+    /// <summary>The bounties of these calls with their Powerplay progress and merits, and what the client must be told about the latter after the commit.
+    /// A bounty earned before the present pledge (it waited for the store) pays, but brings the new power nothing.</summary>
+    internal static NativePowerplayUpdates.Pending? CreditKillRewards(AccountState account,INativeFactionDirectory factions,
+        IEnumerable<NativeKillRewards.Entry> rewards,Func<uint,bool> served,Func<ulong,NativePowerplayAssignments.Control?> control,long now)
+    {
+        var none=new Dictionary<string,string>();var done=new NativeDataReply(200,"");var shown=NativePowerplayUpdates.Before(account,"PUT");
+        foreach(var reward in rewards)
+        {
+            // A pledge dated after "now" (the PC clock was set back) says nothing about the order.
+            if(account.NativePowerplay is {JoinTime:var joined}&&joined<=now&&reward.At<joined){NativeCombatServices.CreditBounties(account,factions,reward.Call);continue;}
+            var progress=NativePowerplayAssignments.Before(account,NativeCombatServices.Kill,served,none);
+            var merits=NativePowerplayMerits.Before(account,NativeCombatServices.Kill,none,served);
+            NativeCombatServices.CreditBounties(account,factions,reward.Call);
+            var system=account.NativeSave?.Profile.CurrentSystem??0;
+            NativePowerplayAssignments.Observe(account,NativeCombatServices.Kill,none,done,progress,system,control,now);
+            NativePowerplayMerits.Observe(account,NativeCombatServices.Kill,none,done,merits,system,control,now);
+        }
+        try{return NativePowerplayUpdates.After(account,shown,200,NativeCombatServices.Kill,none,control);}
+        catch(Exception error)when(error is not OutOfMemoryException)
+        {
+            OfflineDiagnostics.Current?.Write("warning","business.powerplay","powerplay.update.skipped","Powerplay changes could not be announced.",exception:error);
+            return null;
+        }
+    }
     private volatile bool axDisposed;
     /// <summary>
     /// The AX zone settle step in one store transaction, serialized with the game's data calls (<c>calls</c>, then the store, the order InvokeAsync uses):

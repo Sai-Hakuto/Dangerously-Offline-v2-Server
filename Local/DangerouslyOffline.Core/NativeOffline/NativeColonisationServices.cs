@@ -1811,6 +1811,10 @@ internal static class NativeColonies
     /// No market that is not a served carrier may use an id in this band.
     /// </summary>
     internal const ulong ClientCarrierMarketMin=3_700_000_000,ClientCarrierMarketLimit=ClientCarrierMarketMin+0x5573000UL;
+    /// <summary>The end of the carrier market ids: the client's own band, the owned and NPC carriers in it, and the simulated players' carriers from 3,790,000,000.</summary>
+    internal const ulong CarrierMarketLimit=3_800_000_000;
+    /// <summary>A fleet carrier's market (real, NPC, owned or simulated), by its id band.</summary>
+    internal static bool IsCarrierMarket(ulong market)=>market is >=ClientCarrierMarketMin and <CarrierMarketLimit;
     internal static ulong MarketId(uint commander,int serial)=>MarketBase+(commander%4096UL)*1024+(ulong)serial;
     internal static bool IsHub(ulong market)=>market is >=MarketBase and <MarketLimit;
     /// <summary>The id the hub's derived identities (megaship name, beacon object site id) are hashed from: the legacy-band equivalent of a current-band

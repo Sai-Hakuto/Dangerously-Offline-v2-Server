@@ -489,8 +489,8 @@ public sealed partial class TerminalApi
                 ["rank"]=c.PowerServed is {} served?NativePowerplayRanks.Served(c.Account,served,c.PowerRanks):null,["meritsCycle"]=pp.MeritsThisTurn,["meritsTotal"]=pp.TotalMerits,
                 ["probationAssignmentsLeft"]=pp.ProbationAssignmentsLeft}:null,
                 // S1 (§0): why a pledge would be refused now, and the lock's end (the game shows only a generic failure popup).
-                ["lockedUntilUtc"]=pp is {} held&&held.CooldownUntil>c.Now?TerminalViews.Utc(held.CooldownUntil):null,
-                ["canPledge"]=c.PowerServed is not null&&(pp is null||pp.CooldownUntil<=c.Now),
+                ["lockedUntilUtc"]=pp is {} held&&NativePowerplayPledge.LockedUntil(held,NativePowerplayPolicy.Current) is var locked&&locked>c.Now?TerminalViews.Utc(locked):null,
+                ["canPledge"]=c.PowerServed is not null&&(pp is null||NativePowerplayPledge.LockedUntil(pp,NativePowerplayPolicy.Current)<=c.Now),
                 ["claimsFromPowers"]=OpenClaims(c.Account).Count(claim=>IsPower(claim.ClaimantId))},
             ["powers"]=powers,
             ["notoriety"]=Notoriety(c,NativeNotoriety.Effective(c.Account)),

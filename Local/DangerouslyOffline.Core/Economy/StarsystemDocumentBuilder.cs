@@ -32,6 +32,8 @@ public sealed record StarsystemDocument(ulong Address,string Json,long CacheUnti
     public IReadOnlyDictionary<ulong,ulong>? SiteByMarket{get;init;}
     /// <summary>The document's starsystem.starsystem.lastChanged (0 when the document carries none it wrote itself).</summary>
     public long LastChanged{get;init;}
+    /// <summary>True only when the writer applied the on-foot engineer model and terrain profile.</summary>
+    internal bool GeneratedEngineerPort{get;init;}
     /// <summary>The BGS state version the document was built from (<see cref="SystemEconomy.BgsVersion"/>; 0: none). A cached document of an
     /// older version is rebuilt.</summary>
     public long BgsVersion{get;init;}
@@ -358,7 +360,7 @@ public static class StarsystemDocumentBuilder
             json=StarsystemContent.Apply(json,system.Address,systemName,content,placed,nowUnixSeconds,out var arrivalStamp,bodySites?.SameBody,withheldAdded,bodySites?.UnkeyedRule==true);
             if(arrivalStamp is {} arrived)lastChanged=arrived;
         }
-        json=EngineerWorkshops.Apply(json,workshops,nowUnixSeconds,out var workshopStamp);if(workshopStamp is {} shaped)lastChanged=shaped;
+        json=EngineerWorkshops.Apply(json,workshops,nowUnixSeconds,out var workshopStamp,out var engineerPort);if(workshopStamp is {} shaped)lastChanged=shaped;
         json=SpaceSitePass.Apply(json,spaceSites,nowUnixSeconds,placed,out var siteStamp,bodySites?.SameBody,
             spaceSites?.OrbitalSpaceBeacons==true?SpaceSitePass.Radii(bodySites):null);if(siteStamp is {} moved)lastChanged=moved;
         // War pass (after the overlay): conflict zones for every active war/civil war of the document (ConflictZones); settlements the
@@ -377,7 +379,7 @@ public static class StarsystemDocumentBuilder
         return new(system.Address,json,cacheUntil,factions.Count,polities.Count,allMarkets.Length,beyond,unknownTypes){FactionTable=table,UnplacedSurfaceMarkets=unplaced,InferredSurfaceMarkets=inferred,PlacedBodySites=placed,LastChanged=lastChanged,
             SecretBodySites=allMarkets.Where(m=>bodySites?.Sites.TryGetValue(m.MarketId,out var s)==true&&s.Secret).Select(m=>(ulong)BodySiteFields.SyntheticSiteId(m.MarketId))
                 .Where(placed.Contains).ToArray(),
-            PlacementSignature=PlacementHash(allMarkets,bodySites,placed),
+            GeneratedEngineerPort=engineerPort,PlacementSignature=PlacementHash(allMarkets,bodySites,placed),
             PendingBodySites=allMarkets.Where(m=>BodySiteFields.IsSurfaceKind(StationType(m.Type,m.PrimaryEconomy,m.Services.Count>0).PoiType)
                 &&bodySites?.Pending.TryGetValue(m.MarketId,out var p)==true&&!p.Secret&&!bodySites.OtherBodyMarkets.Contains(m.MarketId)).Select(m=>(ulong)BodySiteFields.SyntheticSiteId(m.MarketId))
                 .Where(site=>!placed.Contains(site)).Concat(withheldAdded).ToArray(),

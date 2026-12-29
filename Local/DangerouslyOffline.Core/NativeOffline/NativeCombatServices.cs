@@ -11,7 +11,8 @@ namespace DangerouslyOffline.Core;
 /// <summary>
 /// Combat routes: npc/kill, crime/commit, voucher list/redeem, commander death and resurrect.
 /// Shapes and rules: testing_tools/living-world/backend/COMBAT-ROUTES.md. Every amount is decided here;
-/// no route accepts a client reward, fine or rebuy price. The ledger lives on AccountState.NativeCombat,
+/// no route accepts a client reward, fine or rebuy price. The one exception is a bounty, which only the client knows: it reports it on the session
+/// channel (NativeKillRewards), and the amount is taken within MaximumKillBounty. The ledger lives on AccountState.NativeCombat,
 /// so it commits in the same StateStore transaction as the credits it changes, and a rejected request
 /// (thrown NativeDataException) writes nothing. Bond redemption applies the faction-reputation rule
 /// (NativeReputationServices, REPUTATION.md). Crimes the client records against a jurisdiction (recordFactionId) become bounties
@@ -59,7 +60,10 @@ internal static class NativeCombatServices
     /// </summary>
     internal static bool AccessCrime(string crime)=>crime is "onFoot_trespass" or "onFoot_breakingAndEntering" or "onFoot_eBreachUse" or "onFoot_arcCutterUse"
         or "onFoot_identityTheft" or "onFoot_profileCloningIntent" or "onFoot_dataTransfer" or "onFoot_detectionOfWeapon";
-    internal const int MaximumVouchers=64,MaximumRecent=256,MaximumCrimeRows=256,MaximumFormBytes=16*1024,MaximumIds=64,MaximumVictims=16;
+    /// <summary>Voucher rows of one type: a safety bound far above what a pilot collects between two redemptions. voucher/list offers at most
+    /// <see cref="MaximumIds"/> of a type at once, what one voucher/redeem takes; the rest follow once those are redeemed.</summary>
+    internal const int MaximumVouchers=4096;
+    internal const int MaximumRecent=256,MaximumCrimeRows=256,MaximumFormBytes=16*1024,MaximumIds=64,MaximumVictims=16;
     internal const long MaximumQuantity=1_000_000;
     private const string XmlHeader="<?xml version=\"1.0\" encoding=\"utf-8\"?>\n";
     private const ulong SystemMask=0x007F_FFFF_FFFF_FFFFUL;
@@ -87,7 +91,7 @@ internal static class NativeCombatServices
         Func<ulong,IReadOnlyList<FactionConflicts.Battlesite>>? battlesites=null,NativeGroundZoneRuns? zones=null,NativeServerAdminMessages? messages=null,
         JusticeSettings? justice=null,Func<ulong,bool>? axEncounter=null,Func<ulong,ulong,bool>? ownColonySite=null,Action<ulong,string,bool>? axKilled=null,
         Func<ulong,NativeThargoidWarPhase?>? warPhase=null,NativeAxZoneRuns? axZones=null,NativeOrganicsTable? organics=null,NativeSettlementAlarms? alarms=null,
-        Func<AccountState,double>? rebuyMultiplier=null,bool sirenRule=false)
+        Func<AccountState,double>? rebuyMultiplier=null,bool sirenRule=false,bool bountyReported=false)
     {
         factions??=NoFactionDirectory.Instance;zones??=NativeGroundZoneRuns.Shared;messages??=NativeServerAdminMessages.Shared;axZones??=NativeAxZoneRuns.Shared;
         var now=(clock??(()=>DateTimeOffset.UtcNow.ToUnixTimeSeconds()))();
@@ -118,7 +122,9 @@ internal static class NativeCombatServices
                 var ax=NativeAxBonds.IsThargoidKill(vessel,faction,factionless,prototype);
                 var (issuer,issuerName)=Awarding(factions,save,faction,warzone&&!ax);
                 var vouchers=ledger.Vouchers.Select(Copy).ToList();
-                // Bounty (warzone=0): every ship kill pays the controller, its own wanted ships included (captured: each controller-ship kill
+                // Bounty (warzone=0): the client reports what the victim's own bounties pay on the session channel (bountyReported, NativeKillRewards); that is
+                // credited there, in a ship and on foot, and nothing here. The rest of this comment is the price list without a live session:
+                // every ship kill pays the controller, its own wanted ships included (captured: each controller-ship kill
                 // raised the controller's bounty row by 1), unless the client marks the victim clean with a recordFactionId murder for this
                 // victim faction; that murder is sent with the kill (same fTime) and may arrive before it (PendingClean) or after it (LastKill).
                 // Bond (warzone=1): a kill of the awarding faction's own side awards nothing (REPUTATION.md section 3).
@@ -138,7 +144,7 @@ internal static class NativeCombatServices
                     var row=vouchers.SingleOrDefault(entry=>entry.FactionId==issuer&&entry.Type=="bond");
                     if(row is null)
                     {
-                        if(vouchers.Count>=MaximumVouchers)throw new NativeDataException(409,"The native voucher ledger is full.");
+                        if(Full(vouchers,"bond"))throw new NativeDataException(409,"The native voucher ledger is full.");
                         vouchers.Add(row=new(){FactionId=issuer,FactionName=issuerName,Type="bond",IssuerSystem=save.Profile.CurrentSystem});
                     }
                     row.Value=checked(row.Value+value);row.AxValue=checked(row.AxValue+value);row.Quantity=checked(row.Quantity+NativeAxBonds.Quantity);
@@ -178,13 +184,21 @@ internal static class NativeCombatServices
                             ["value"]=Number(value),["rank"]=Number(rank),["warzone"]=warzone?"1":"0",["factionless"]=factionless?"true":"false",
                             ["axZone"]=axRun is null?"none":axRun.Tier});
                 }
+                else if(!warzone&&bountyReported)
+                {
+                    // No clean-kill mark: the client has already decided, so a following murder withdraws nothing. The combat context stays as it was: a
+                    // ship not known to be clean.
+                    credited=vessel=="ship"&&faction!=0&&!clean;
+                    DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("info","business.combat","kill.reported","Kill recorded; the client reports its bounty separately.",
+                        new Dictionary<string,string?>{["prototype"]=prototype,["vesselType"]=vessel,["rank"]=Number(rank)});
+                }
                 else if((vessel=="ship"||warzone&&humanoid)&&faction!=0&&(warzone?faction!=issuer:!clean))
                 {
                     var type=warzone?"bond":"bounty";
                     var row=vouchers.SingleOrDefault(value=>value.FactionId==issuer&&value.Type==type);
                     if(row is null)
                     {
-                        if(vouchers.Count>=MaximumVouchers)throw new NativeDataException(409,"The native voucher ledger is full.");
+                        if(Full(vouchers,type))throw new NativeDataException(409,"The native voucher ledger is full.");
                         vouchers.Add(row=new(){FactionId=issuer,FactionName=issuerName,Type=type,IssuerSystem=save.Profile.CurrentSystem});
                     }
                     // Captured: a bond row's qty rises by 2 per ship kill and 1 per on-foot kill, a bounty row's by 1.
@@ -448,7 +462,8 @@ internal static class NativeCombatServices
                 var anyContact=NativeCrimeModels.Of(account)==NativeCrimeModel.Crime2;
                 var list=new XElement("vouchers","");
                 // Frontier justice slice 4 (L14): after a refused summons the claimant's vouchers are withheld (voucher/redeem refuses them too).
-                foreach(var row in ledger.Vouchers.Where(row=>(docked is null||Redeemable(row,save.Profile.CurrentSystem,venue,anyContact))&&!NativeJusticeSummons.WithholdsVouchers(account,row.FactionId)))
+                foreach(var row in ledger.Vouchers.Where(row=>(docked is null||Redeemable(row,save.Profile.CurrentSystem,venue,anyContact))&&!NativeJusticeSummons.WithholdsVouchers(account,row.FactionId))
+                    .GroupBy(row=>row.Type).SelectMany(type=>type.Take(MaximumIds)))
                     list.Add(new XElement("voucher",new XElement("id",row.FactionId),new XElement("faction_id",row.FactionId),new XElement("type",row.Type),
                         new XElement("value",row.Value),new XElement("qty",row.Quantity),new XElement("active",1),new XElement("redeemValue",row.Value),
                         new XElement("faction",new XElement("id",row.FactionId),new XElement("name",Hex(row.FactionName)))));
@@ -528,7 +543,7 @@ internal static class NativeCombatServices
                 // Reputation only after the commit: a refused commit leaves the voucher held, and a retry must not apply it twice.
                 if(bond)foreach(var row in rows.Where(row=>row.Value>row.AxValue))NativeReputationServices.ApplyBondRedemption(account,row.FactionId,row.Victims);
                 // 4.5 (section 5): the issuer need not be present where a 337337 commander redeems, so its superpower is read in its own system.
-                if(type=="bounty")foreach(var row in rows)NativeReputationServices.ApplyBountyRedemption(account,row.FactionId,
+                if(type=="bounty")foreach(var row in rows.Where(row=>BountyReputation(row.FactionId)))NativeReputationServices.ApplyBountyRedemption(account,row.FactionId,
                     factions.Factions(anyContact?IssuerSystem(row):save.Profile.CurrentSystem)?.FirstOrDefault(value=>value.Id==row.FactionId)?.Superpower??0);
                 ledger.Vouchers=ledger.Vouchers.Where(value=>!rows.Any(row=>ReferenceEquals(value,row))).ToList();
                 log["originalValue"]=Number(original);log["axValue"]=Number(axPart);log["tithe"]=Number(fee);log["credited"]=Number(settlement.Credited);
@@ -536,7 +551,7 @@ internal static class NativeCombatServices
                 // Without crew: earnings == total == originalValue and crew is empty. Bonds and bounties: <reputation> with rep = originalValue/20000
                 // (PROVEN, four samples incl. one bounty; it is neither the table value nor the delta). INFERENCE (no multi-id or facilitator redemption captured): one
                 // reputation item per bond row, originalValue = the vouchers' full value, earnings/total = the credited amount, ids joined by ','.
-                var reputation=bond||type=="bounty"?new XElement("reputation",rows.Select(row=>new XElement("item",new XElement("faction",row.FactionId),
+                var reputation=bond||type=="bounty"?new XElement("reputation",rows.Where(row=>bond||BountyReputation(row.FactionId)).Select(row=>new XElement("item",new XElement("faction",row.FactionId),
                     new XElement("rep",NativeReputationServices.Format(Math.Max(0,row.Value-row.AxValue)/NativeReputationPolicy.Default.RedeemRepDivisor))))):null;
                 var crew=new XElement("crew","");
                 foreach(var wage in settlement.Wages)
@@ -1943,7 +1958,7 @@ internal static class NativeCombatServices
             var row=vouchers.SingleOrDefault(entry=>entry.FactionId==issuer&&entry.Type=="bond");
             if(row is null)
             {
-                if(vouchers.Count>=MaximumVouchers)throw new NativeDataException(409,"The native voucher ledger is full.");
+                if(Full(vouchers,"bond"))throw new NativeDataException(409,"The native voucher ledger is full.");
                 vouchers.Add(row=new(){FactionId=issuer,FactionName=issuerName,Type="bond",IssuerSystem=save.Profile.CurrentSystem});
             }
             row.Value=checked(row.Value+step.Extra);row.AxValue=checked(row.AxValue+step.Extra);row.Quantity=checked(row.Quantity+step.Bonuses);
@@ -1977,7 +1992,7 @@ internal static class NativeCombatServices
         var row=vouchers.SingleOrDefault(entry=>entry.FactionId==record.PlayerFaction&&entry.Type=="bond");
         if(row is null)
         {
-            if(vouchers.Count>=MaximumVouchers)throw new NativeDataException(409,"The native voucher ledger is full.");
+            if(Full(vouchers,"bond"))throw new NativeDataException(409,"The native voucher ledger is full.");
             var name=factions.Factions(record.System)?.FirstOrDefault(value=>value.Id==record.PlayerFaction)?.Name??"";
             vouchers.Add(row=new(){FactionId=record.PlayerFaction,FactionName=name,Type="bond",IssuerSystem=record.System});
         }
@@ -2009,6 +2024,50 @@ internal static class NativeCombatServices
         }
         return (system,SystemName(save));
     }
+    /// <summary>
+    /// Adds the shares the client reported for one kill to the bounty rows, one row per issuer (captured: qty +1 each), and returns their sum. A share
+    /// above <see cref="MaximumKillBounty"/> or without an issuer is no plausible bounty and is left out, as one that no row can take. A share is only ever
+    /// credited to its own issuer. Never refuses a kill for one bad share.
+    /// </summary>
+    internal static long CreditBounties(AccountState account,INativeFactionDirectory factions,DangerouslyOffline.NativeFormat.Replication.KillRewardCall call)
+    {
+        var save=Current(account);var ledger=account.NativeCombat;var vouchers=ledger.Vouchers.Select(Copy).ToList();var total=0L;var refused=0;
+        foreach(var share in call.Shares)
+        {
+            if(share.Faction==0||share.Credits is 0 or >(ulong)MaximumKillBounty){refused++;continue;}
+            var row=vouchers.SingleOrDefault(value=>value.FactionId==share.Faction&&value.Type=="bounty");
+            if(row is null?Full(vouchers,"bounty"):row.Value+(long)share.Credits>MaximumCredits||row.Quantity>=MaximumQuantity){refused++;continue;}
+            if(row is null)
+            {
+                var (name,system)=BountyIssuer(factions,save,share.Faction);
+                vouchers.Add(row=new(){FactionId=share.Faction,FactionName=name,Type="bounty",IssuerSystem=system});
+            }
+            row.Value+=(long)share.Credits;row.Quantity++;total+=(long)share.Credits;
+        }
+        ledger.Vouchers=vouchers;
+        DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write(refused>0?"warning":"info","business.combat","bounty.credited","Bounties of a kill credited as the client reported them.",
+            new Dictionary<string,string?>{["rank"]=Number(call.Rank),["issuers"]=Number(call.Shares.Count),["refused"]=Number(refused),["value"]=Number(total)});
+        return total;
+    }
+    /// <summary>No row for another faction fits: counted per type, so many bounties never refuse a bond.</summary>
+    internal static bool Full(IEnumerable<NativeVoucher> vouchers,string type)=>vouchers.Count(value=>value.Type==type)>=MaximumVouchers;
+    /// <summary>POLICY bound of one issuer's bounty on one victim (the largest seen is under a million).</summary>
+    internal const long MaximumKillBounty=10_000_000;
+    /// <summary>Only a minor faction's bounty changes its reputation: a power has no reputation row, and none was captured for a superpower's or the Pilots'
+    /// Federation's own voucher (POLICY: no change).</summary>
+    private static bool BountyReputation(ulong issuer)=>PowerName(issuer) is null&&!FactionIdentity.IsSuperpower(issuer);
+    /// <summary>An issuer's name and the system its row belongs to: the current system when it lists the faction, else the faction's own.</summary>
+    private static (string Name,ulong System) BountyIssuer(INativeFactionDirectory factions,NativeCommanderSave save,ulong id)
+    {
+        var current=save.Profile.CurrentSystem;
+        if((factions.Factions(current)?.FirstOrDefault(value=>value.Id==id)?.Name??PowerName(id)) is {} known)return (known,current);
+        if(FactionIdentity.IsSuperpower(id))return (FactionIdentity.SuperpowerName(id),current);
+        foreach(var system in factions.PinnedListings(id).Prepend(FactionIdentity.HomeSystem(id)))
+            if(system!=0&&factions.Factions(system)?.FirstOrDefault(value=>value.Id==id) is {} faction)return (faction.Name,system);
+        return (id==current?SystemName(save):"",current);
+    }
+    /// <summary>The Powerplay power with this id, null for any other faction.</summary>
+    private static string? PowerName(ulong id)=>Economy.StarsystemProfile.PowerIds.FirstOrDefault(value=>value.Value==id).Key;
     /// <summary>The current system's controlling faction, 0 when unknown (the shadow identity's "security" proxy).</summary>
     private static ulong Controller(INativeFactionDirectory factions,NativeCommanderSave save)=>factions.Factions(save.Profile.CurrentSystem)?.FirstOrDefault(value=>value.Controller)?.Id??0;
     /// <summary>The victim faction's superpower from the current system's document, else its home system's (0 when unknown).</summary>

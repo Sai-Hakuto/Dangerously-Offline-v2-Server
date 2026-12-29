@@ -91,6 +91,13 @@ public sealed record NativeOnFoot(uint VesselId,ulong LoadoutId,
     /// </summary>
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public uint? Environment {get;init;}
+    /// <summary>
+    /// The settlement the commander walks in while the ship is not docked: the market the last suit upload named. EVIDENCE (official captures, every
+    /// walk from a landed ship): the suit's location is {market, departing} inside a settlement and {ua, landed} on open ground, and the client uploads
+    /// about two seconds before commander/logout. Null on open ground (docs/v2/LOGIN-RESUME-1220.md, owner rule 2026-12-28). Absent in older files.
+    /// </summary>
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public ulong? SettlementMarket {get;init;}
 }
 
 /// <summary>
@@ -513,7 +520,8 @@ internal static class NativeLaunchbay
         }
         if(bays.Values.SelectMany(value=>value).Count(value=>value.PlayerControlled)>1)throw new ArgumentException("At most one native vehicle is player-controlled.");
         if(save.OnFoot is {} foot&&(foot.VesselId is 0 or uint.MaxValue||foot.LoadoutId==0||foot.MarketId is 0 or ulong.MaxValue
-            ||foot.DockedMarket is 0 or ulong.MaxValue||foot.Environment>MaximumEnvironment))throw new ArgumentException("Invalid native on-foot state.");
+            ||foot.DockedMarket is 0 or ulong.MaxValue||foot.Environment>MaximumEnvironment
+            ||foot.SettlementMarket is 0 or ulong.MaxValue))throw new ArgumentException("Invalid native on-foot state.");
         if(save.OnFoot?.MarketFrame is {} at&&(save.OnFoot.MarketId is null||(at.Address&0x007F_FFFF_FFFF_FFFFUL)!=save.Profile.CurrentSystem
             ||!double.IsFinite(at.Position.X)||!double.IsFinite(at.Position.Y)||!double.IsFinite(at.Position.Z)
             ||!double.IsFinite(at.RotationVector.X)||!double.IsFinite(at.RotationVector.Y)||!double.IsFinite(at.RotationVector.Z)))
@@ -720,6 +728,8 @@ internal static class NativeLaunchbay
     private sealed record SurfacePatch(uint Vessel,bool Suit,NativeLocationStringValue Frame):Patch;
     /// <summary>The worn suit's uploaded environment while it stands at <paramref name="Market"/> (docked form).</summary>
     private sealed record EnvironmentPatch(ulong Suit,ulong Market,uint Environment):Patch;
+    /// <summary>Where the worn suit of an undocked ship stands: inside the settlement <paramref name="Market"/>, or on open ground (null).</summary>
+    private sealed record SettlementPatch(ulong Suit,ulong? Market):Patch;
     /// <summary>The launched vehicle's uploaded weapon groups and/or selected group (owner report 2026-12-19), for the subslot holding it.</summary>
     private sealed record VehicleGroupsPatch(uint Ship,string Slot,string SubSlot,uint VehicleId,IReadOnlyList<NativeFiregroupSnapshot>? Firegroups,uint? Selected):Patch;
     /// <summary>
@@ -798,8 +808,13 @@ internal static class NativeLaunchbay
                         throw new NativeDataException(400,"Invalid native on-foot location.");
                     if(save.OnFoot is {MarketId:null} wornSuit && wornSuit.LoadoutId==id && location["market"] is null &&
                        (frame.Address&0x007F_FFFF_FFFF_FFFFUL)==save.Profile.CurrentSystem)
+                    {
                         patches.Add(new SurfacePatch(id,true,frame));
+                        patches.Add(new SettlementPatch(id,null));
+                    }
                 }
+                if(location["market"] is JsonValue inside&&inside.TryGetValue<ulong>(out var settlement)&&settlement is not(0 or ulong.MaxValue))
+                    patches.Add(new SettlementPatch(id,settlement));
                 // EVIDENCE (official uploads on foot at a station, carrier or settlement): {market, departing} with humanoid.environmentType
                 // (1 hangar, 2 concourse) when it changes; the next official login served that environment (docs/v2/LOGIN-RESUME-1220.md).
                 if(location["market"] is JsonValue standing&&standing.TryGetValue<ulong>(out var at)&&humanoid["humanoid.environmentType"] is JsonValue kind
@@ -900,6 +915,10 @@ internal static class NativeLaunchbay
         foreach(var patch in patches.OfType<EnvironmentPatch>())
             if(candidate.OnFoot is {} foot&&foot.LoadoutId==patch.Suit&&(foot.DockedMarket==patch.Market||foot.MarketId==patch.Market)&&foot.Environment!=patch.Environment)
                 candidate=candidate with{OnFoot=foot with{Environment=patch.Environment}};
+        // Only for a walk from an undocked ship or its vehicle: a docked or taxi walk already names its market.
+        foreach(var patch in patches.OfType<SettlementPatch>())
+            if(candidate.OnFoot is {MarketId:null,DockedMarket:null} foot&&foot.LoadoutId==patch.Suit&&foot.SettlementMarket!=patch.Market)
+                candidate=candidate with{OnFoot=foot with{SettlementMarket=patch.Market}};
         if(ReferenceEquals(candidate,save))return;
         if(JsonSerializer.Serialize(candidate,Wire.Json)==JsonSerializer.Serialize(save,Wire.Json))return;
         Validate(candidate);

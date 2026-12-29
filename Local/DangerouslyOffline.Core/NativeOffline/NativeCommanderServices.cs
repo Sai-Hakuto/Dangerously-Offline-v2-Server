@@ -77,7 +77,9 @@ internal static class NativeCommanderServices
             case CodexSummary:
                 return NativeDataReply.Json(new { regions = Array.Empty<object>() });
             case TradeSystems:
-                return NativeDataReply.Json(new { starsystems = Array.Empty<object>() });
+                // The systems whose markets the commander knows. The galaxy map asks starsystem/marketdata only for systems of this list, and its Services
+                // filter lights only systems with that data (client 337337 FUN_143bba950; official capture: 28 of 30 asked systems were listed).
+                return NativeDataReply.Json(new { starsystems = account.NativeExploration.TradeSystems(save.Profile.CurrentSystem) });
             default:
                 var now = clock is null ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : clock();
                 return NativeReputationServices.Document(account, save, RankOrder, now, servedPower ?? (static _ => false), powerRanks?.Invoke());

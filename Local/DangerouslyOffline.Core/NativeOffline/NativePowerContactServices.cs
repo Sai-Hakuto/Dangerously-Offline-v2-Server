@@ -36,6 +36,8 @@ internal static class NativePowerContactServices
     {
         /// <summary>The served rank table (the pledge fallback header's rankPower); null: rank 0.</summary>
         internal NativePowerplayRanks.Table? Ranks{get;init;}
+        /// <summary>Stores an in-game letter (subject, text) and announces it after the commit; null: stored only.</summary>
+        internal Action<string,string>? Mail{get;init;}
     }
 
     internal static NativeDataReply? Handle(DatabaseState state,AccountState account,string method,string path,IReadOnlyDictionary<string,string> query,byte[] body,Context context)
@@ -68,7 +70,9 @@ internal static class NativePowerContactServices
             case PledgePath:
             {
                 var power=uint.TryParse(query.GetValueOrDefault("powerId"),NumberStyles.None,CultureInfo.InvariantCulture,out var id)?id:0;
-                NativePowerplayPledge.Pledge(account,power,context.Now,context.Served,policy,"game");
+                var result=NativePowerplayPledge.Pledge(account,power,context.Now,context.Served,policy,"game");
+                // The game shows the power as joined until its menu is closed, whatever the reply says: a refusal is explained by an in-game letter.
+                if(result.Outcome==NativePowerplayPledge.Outcome.Refused)PledgeRefusedMail(account,result.Reason,context);
                 if(account.NativePowerplay.PowerId!=0)NativePowerplayAssignments.Refresh(account,context.Now);
                 return context.Reputation();
             }
@@ -84,6 +88,15 @@ internal static class NativePowerContactServices
             ResourceCollectPath=>ResourceCollect(account,query,context),
             _=>ResourceDeliver(state,account,query,context),
         };
+    }
+
+    private static void PledgeRefusedMail(AccountState account,string? reason,Context context)
+    {
+        var send=context.Mail??((subject,text)=>NativeChatCommands.ServerMail(account,subject,text,context.Now));
+        var until=DateTimeOffset.FromUnixTimeSeconds(NativePowerplayPledge.LockedUntil(account.NativePowerplay,context.Policy)).UtcDateTime.ToString("yyyy-MM-dd HH:mm",CultureInfo.InvariantCulture);
+        send(TerminalLanguage.Tr("Присяга не принята","Pledge not accepted"),reason=="locked"
+            ?string.Format(CultureInfo.InvariantCulture,TerminalLanguage.Tr("После смены державы действует пауза. Присягнуть снова можно с {0} UTC.","There is a pause after changing Powers. You can pledge again from {0} UTC."),until)
+            :TerminalLanguage.Tr("Этой державе присягнуть нельзя: сервер её не обслуживает.","You cannot pledge to this Power: the server does not serve it."));
     }
 
     /// <summary>Only business fields. Never copy credentials, arbitrary query fields or the raw body.</summary>

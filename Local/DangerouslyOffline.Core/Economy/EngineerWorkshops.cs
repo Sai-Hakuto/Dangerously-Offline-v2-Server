@@ -108,10 +108,11 @@ public static class EngineerWorkshops
     /// <summary>
     /// STATIC (client library 337337): the client carries PlanetPort{A,B,C,D,G,J}_Engineer beside the plain ports. The 13 on-foot bases are listed
     /// with 2 large, 4 medium and 4 small pads (station pack); among the captured planetary ports only layout J has exactly those pads.
-    /// LIVE (2026-12-23, The Jackrabbit): the client builds it, the pilot lands, the engineer stands inside and sells modifications. The other 12 are
-    /// INFERRED from the same pads.
+    /// LIVE at The Jackrabbit (2026-12-23): the model includes the engineer. LIVE at Salamander Bank (2026-12-29):
+    /// the client levelled the terrain and accepted docking when dbname named the port database entry, keeping the engineer station.
     /// </summary>
-    public const string OnFootStation="PlanetPortJ_Engineer";
+    private const string OnFootPortProfile="PlanetPortJ";
+    public const string OnFootStation=OnFootPortProfile+"_Engineer";
     // The captured port J layout and dressing (BodySiteFields.Ports): the engineer port has none of its own names.
     private const string OnFootGameplay="PortJ_Gameplay_002",OnFootDecoration="PortJ_deco1_CivFed";
     /// <summary>The on-foot engineer bases <paramref name="value"/> (<see cref="OnFootBasesVariable"/>) enables; ids outside the table are ignored.</summary>
@@ -139,8 +140,11 @@ public static class EngineerWorkshops
     /// </summary>
     /// <param name="lastChanged">The document's stamp after the pass when it changed, else null.</param>
     public static string Apply(string json,IReadOnlyDictionary<ulong,EngineerWorkshop>? workshops,long nowUnixSeconds,out long? lastChanged)
+        =>Apply(json,workshops,nowUnixSeconds,out lastChanged,out _);
+
+    internal static string Apply(string json,IReadOnlyDictionary<ulong,EngineerWorkshop>? workshops,long nowUnixSeconds,out long? lastChanged,out bool onFootPort)
     {
-        lastChanged=null;
+        lastChanged=null;onFootPort=false;
         if(workshops is not {Count:>0}||!workshops.Keys.Any(id=>json.Contains("\"id\":"+id.ToString(CultureInfo.InvariantCulture)+",",StringComparison.Ordinal)))return json;
         if(JsonNode.Parse(json) is not JsonObject root||root["starsystem"] is not JsonObject outer||outer["starsystem"] is not JsonObject inner
             ||outer["polities"] is not JsonObject polities)return json;
@@ -150,13 +154,17 @@ public static class EngineerWorkshops
             if(polity?["markets"] is not JsonObject markets)continue;
             foreach(var (_,node) in markets)
                 if(node is JsonObject market&&Id(market["id"]) is {} id&&workshops.TryGetValue(id,out var workshop)&&Shape(market,workshop,out var generic))
-                {fingerprint=BodySiteFields.Mix(fingerprint^id);changed=true;withheldPrefab|=generic;}
+                {fingerprint=BodySiteFields.Mix(fingerprint^id);changed=true;withheldPrefab|=generic;onFootPort|=workshop.OnFoot;}
         }
         if(!changed)return json;
         if(Id(inner["lastChanged"]) is {} last)
         {
             var bumped=(long)last+1+(withheldPrefab?3600:0)+(long)(fingerprint%3600);
             if(bumped>nowUnixSeconds)bumped=withheldPrefab?Math.Max((long)last+1,nowUnixSeconds):(long)last+1;
+            // Invalidate the old engineer-model dbname even though the market IDs are identical.
+            // Four hours clears the earlier arrival correction window and matches the Bayan trial.
+            const long profileOffset=4*3600;
+            if(onFootPort&&bumped<nowUnixSeconds)bumped+=nowUnixSeconds-bumped>=profileOffset?profileOffset:1;
             if(bumped<=nowUnixSeconds){inner["lastChanged"]=bumped;lastChanged=bumped;}
         }
         return root.ToJsonString(Options);
@@ -177,7 +185,7 @@ public static class EngineerWorkshops
         {
             // Another engineer model (a captured document) is left verbatim; everything but the port model stays the pack build's.
             if(Text(market["station"])?.EndsWith("_Engineer",StringComparison.Ordinal)==true)return false;
-            foreach(var (member,value) in new[]{("station",workshop.Station),("dbname",workshop.Station),("gameplay",OnFootGameplay),
+            foreach(var (member,value) in new[]{("station",workshop.Station),("dbname",OnFootPortProfile),("gameplay",OnFootGameplay),
                 ("decoration",OnFootDecoration),("cruiseDecoration",OnFootDecoration+"_Cruise")})
                 if(market.ContainsKey(member))market[member]=value;
             return market.ToJsonString()!=before;

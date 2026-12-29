@@ -289,18 +289,23 @@ internal static class NativeOrganicServices
         // logged once per sale, so a full ledger can never pay the bonus again for a pair already sold.
         var room=NativeOrganicWorld.Maximum-(world?.FirstSold.Count??0);
         var full=false;
+        var unpriced=0;
         foreach(var (system,bodyAddress,organic) in selection)
         {
             if((bodyAddress&SystemMask)!=system)continue;
             if(!unsold.TryGetValue((bodyAddress,organic),out var record))continue;
             if(!taken.Add(record))continue;
             var item=Item(record,table,"sell");
+            // A missing price is recoverable. Preserve the analysis and its first-sale eligibility.
+            if(item.Value<=0){unpriced++;continue;}
             // D1: the first seller of this species from this body on this server (world-level) is paid value + 4 × value.
-            var first=!firstSold.Contains((bodyAddress,organic))&&item.Value>0;
+            var first=!firstSold.Contains((bodyAddress,organic));
             if(first&&room<=0){first=false;full=true;}
             if(first)room--;
             sold.Add((record,item with{Bonus=first?checked(item.Value*(FirstSellerMultiplier-1)):0,First=first}));
         }
+        if(unpriced>0)Warn("organics.sell.unpriced","Unpriced analyses remain available for sale.","sell",0,
+            new(){["items"]=unpriced.ToString(CultureInfo.InvariantCulture)});
         if(full)Warn("organics.world.full","The server's first-sale ledger is full; a first sale was paid without the discovery bonus.","sell",0,
             new(){["maximum"]=NativeOrganicWorld.Maximum.ToString(CultureInfo.InvariantCulture)});
         if(sold.Count==0)
@@ -312,7 +317,7 @@ internal static class NativeOrganicServices
                 Warn("organics.sell.replay-lost","A retried sale's first reply is no longer held (a restart since a large sale); earnings 0 were answered.","sell",0,
                     new(){["market"]=Number(marketId)});
             }
-            Warn("organics.sell.empty","A sale named no unsold analysis; earnings 0 were answered.","sell",0,new(){["market"]=Number(marketId),["listed"]=selection.Count.ToString(CultureInfo.InvariantCulture)});
+            if(unpriced==0)Warn("organics.sell.empty","A sale named no unsold analysis; earnings 0 were answered.","sell",0,new(){["market"]=Number(marketId),["listed"]=selection.Count.ToString(CultureInfo.InvariantCulture)});
             return NativeDataReply.Json(new JsonObject
             {
                 ["earnings"]=0,["credits"]=save.Snapshot.Credits,["debt"]=save.Profile.Debt,["crew"]=new JsonArray(),["organicsSold"]=new JsonObject(),
@@ -559,10 +564,10 @@ internal static class NativeOrganicLocation
 }
 
 /// <summary>
-/// The species table <c>organics-334925.json</c> (format edo-organics/1, built on the player's machine by testing_tools/organics-extractor from the
+/// The species table <c>organics-334925.json</c> (format edo-organics/1, built by testing_tools/organics-extractor from the
 /// client's organics resource; never committed): <c>{"format", "client", "count", "organics":{"&lt;organicId&gt;":{variant, genus, species, speciesId,
-/// codexId, value}}}</c>. Located at EDO_ORGANICS_TABLE, else {workspace}/native-resources/organics-334925.json. Missing or invalid: every value is 0,
-/// the reply shapes are unchanged and organics.table.missing / organics.table.invalid is logged once (an invalid file is retried after 30 s).
+/// codexId, value}}}</c>. Explicit overrides and existing workspace files take precedence over the packaged server catalogue.
+/// Without a price, the stored analysis value applies. Zero-valued analyses remain unsold until a price is available.
 /// </summary>
 internal sealed class NativeOrganicsTable
 {
@@ -583,7 +588,14 @@ internal sealed class NativeOrganicsTable
         this.clock=clock??(()=>DateTimeOffset.UtcNow.ToUnixTimeSeconds());
     }
     internal static NativeOrganicsTable ForWorkspace(string workspace)=>
-        new(Environment.GetEnvironmentVariable(Variable) is {Length:>0} set?set:Path.Combine(Path.GetFullPath(workspace),"native-resources",FileName));
+        Resolve(workspace,AppContext.BaseDirectory,Environment.GetEnvironmentVariable(Variable));
+    internal static NativeOrganicsTable Resolve(string workspace,string serverFolder,string? configured)
+    {
+        if(!string.IsNullOrWhiteSpace(configured))return new(configured);
+        var local=Path.Combine(Path.GetFullPath(workspace),"native-resources",FileName);
+        var bundled=Path.Combine(serverFolder,FileName);
+        return new(File.Exists(local)||!File.Exists(bundled)?local:bundled);
+    }
     internal static NativeOrganicsTable FromEntries(IEnumerable<Species> entries)=>new(null){loaded=entries.ToDictionary(entry=>entry.OrganicId)};
 
     internal Species? Find(long organicId)=>Table() is {} table&&table.TryGetValue(organicId,out var found)?found:null;

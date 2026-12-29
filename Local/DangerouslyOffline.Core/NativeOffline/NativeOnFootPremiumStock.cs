@@ -37,11 +37,9 @@ internal static partial class NativeOnFootVendorServices
     /// <summary>The key of the week: its start, Thursday 07:00 UTC.</summary>
     internal static long PremiumKey(long now)=>NativeCarrierUpkeep.Start(NativeCarrierUpkeep.Week(now));
 
-    /// <summary>The end of the carrier market ids: the client's own band, the owned and NPC carriers in it, and the simulated players' carriers from 3,790,000,000.</summary>
-    private const ulong CarrierMarketLimit=3_800_000_000;
     /// <summary>EVIDENCE: a player carrier has no premium stock.</summary>
     internal static bool HasPremiumStock(AccountState account,ulong? market)
-        =>market is {} id&&id is not(>=NativeColonies.ClientCarrierMarketMin and <CarrierMarketLimit)&&TaxRate(account,market) is null;
+        =>market is {} id&&!NativeColonies.IsCarrierMarket(id)&&TaxRate(account,market) is null;
 
     /// <summary>
     /// The delivery of a market in a week. POLICY, set close to the official sample: 0-3 rows (10 / 45 / 35 / 10 %; official 1 of 11 empty, mean 1.4), suits

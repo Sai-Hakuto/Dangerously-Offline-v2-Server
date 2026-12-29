@@ -174,6 +174,7 @@ internal sealed partial class NativeSurveyServices
     /// </summary>
     private NativeDataReply BeaconData(AccountState account,ulong system,bool settled)
     {
+        account.NativeExploration.Visit(system,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
         var credits=NativeStationModel.Current(account).Snapshot.Credits;
         var revealed=BeaconBodies(account,system,SurveyBodies(system,settled),[],settled);
         // Dropped only when the ledger has no room without evicting unsold data: the client still learns the bodies now.
@@ -311,6 +312,7 @@ internal sealed partial class NativeSurveyServices
             if(view.Own(id)||view.Honked.Contains(id)||settled&&view.Known(id)||HiddenBody(id))continue;
             revealed.Add(id);
         }
+        account.NativeExploration.Visit(system,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
         if(!account.NativeExploration.RecordHonk(system,revealed))
         {
             OfflineDiagnostics.Current?.Write("warning","data.authority","survey.honk.unrecorded","The honk reveal was not recorded (exploration ledger full).",

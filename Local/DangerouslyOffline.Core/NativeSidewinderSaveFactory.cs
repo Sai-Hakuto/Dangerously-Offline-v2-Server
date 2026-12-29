@@ -40,6 +40,16 @@ public static class NativeSidewinderSaveFactory
         }
     }
 
+    /// <summary>The module the client's own slot table puts into a fixed slot of the starter hull; null for another hull or slot.
+    /// The starter save's hull definition does not name these modules, so this is the only record of them once no such ship is owned.</summary>
+    internal static string? FixedDefault(string hull, string slot)
+    {
+        if (!string.Equals(hull, Hull, StringComparison.Ordinal)) return null;
+        foreach (var row in Table.Value.Slots)
+            if (row.FixedModule && string.Equals(row.Name, slot, StringComparison.Ordinal)) return row.ResourceDefault;
+        return null;
+    }
+
     private static InvalidDataException Unusable(string what) => new("The embedded Sidewinder slot table " + what + ".");
 
     // The table is trusted only as the exact bytes that were pinned, and only in the shape that was pinned.

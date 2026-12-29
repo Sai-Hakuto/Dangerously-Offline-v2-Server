@@ -113,6 +113,8 @@ internal sealed class LocalReplicationApplication:IDisposable
     private bool? terrainCapability;
     private readonly uint nativeUserId;
     private readonly bool missionsRole;
+    /// <summary>Tells the kill route that this commander's client reports its rewards here (RPC130, <see cref="NativeKillRewards"/>).</summary>
+    private readonly IDisposable? killRewardSession;
     private readonly Func<NativeRpcModuleRequest,NativeRpcModuleReply?>? rpcModule;
     private readonly ulong islandId,wakeId;
     private readonly Func<ulong,NativePeerInformation?>? resolvePeer;
@@ -327,6 +329,7 @@ internal sealed class LocalReplicationApplication:IDisposable
         this.transit=missionsRole?null:transit;
         this.enableControllerCreation=enableControllerCreation;controllerReference=serverBlock.Base+2;
         definition=DefineSession(local,serverBlock,enableControllerCreation,controllerReference);
+        killRewardSession=missionsRole?null:NativeKillRewards.Shared.Open(nativeUserId);
     }
     internal Plan Prepare(IReadOnlyList<LocalApplicationCommand> commands,ulong? actualClientBase,ushort? actualMtu,
         EdServerNetworkTime? receivedTime=null,EdServerNetworkTime? sentTime=null,ulong? selectedSystemAddress=null,long? monotonicMilliseconds=null)
@@ -345,7 +348,7 @@ internal sealed class LocalReplicationApplication:IDisposable
         var nextDeathFlag=clientDeathFlag;
         var nextFocusFrame=LatestFocusFrame;var focusUpdates=0;
         EdServerAdminSecondaryArchive? nextArchive=secondaryArchive;bool ownsArchive=false;
-        var nextClaims=claims.Fork();var dockingBays=new List<LocalDockingBayAllocation>();
+        var nextClaims=claims.Fork();var dockingBays=new List<LocalDockingBayAllocation>();var killRewards=new List<KillRewardCall>();
         var nextScenarios=scenarios.Fork();
         var nextStoredState=storedState.Fork();
         var nextChallengeIndex=codeChallengeIndex;var nextScenarioInstance=scenarioInstance;var scenarioRepushed=false;
@@ -837,14 +840,23 @@ internal sealed class LocalReplicationApplication:IDisposable
                             // 1x 352 argument bits). No paired server reply in any capture (lift test: no reply method above base rate).
                             // RPC137 on letter 23, 1384 argument bits: 2 calls in the settlement capture of 2026-10-31, each on approach to an
                             // Odyssey settlement, no server reply (one-way in the extractor); rejected before, which would roll back the group.
+                            // RPC130 names the kill's reward per issuing faction (EdServerKillRewardCodec): any exactly decodable width is accepted (one
+                            // issuer 480 bits, 128 more for each further one) and is credited once this batch is committed (NativeKillRewards).
+                            KillRewardCall? reward=null;
+                            if(method==EdServerKillRewardCodec.Method&&command.Type==22&&EdServerKillRewardCodec.TryRead(payload,call.PayloadBits,out reward))killRewards.Add(reward!);
                             if(method==5&&call.PayloadBits is 8+40 or 8+264||method==42&&call.PayloadBits==8+40||method==132&&call.PayloadBits==8+904
-                                ||method is 98 or 99&&command.Type==23&&call.PayloadBits==8+72||method==130&&command.Type==22&&call.PayloadBits is 8+480 or 8+352
+                                ||method is 98 or 99&&command.Type==23&&call.PayloadBits==8+72||reward is not null||method==130&&command.Type==22&&call.PayloadBits is 8+480 or 8+352
                                 ||method==137&&command.Type==23&&call.PayloadBits==8+1384)
                             {
                                 OfflineDiagnostics.Current?.Write("debug","protocol.rpc","rpc.one-way.receipt","Observed one-way controller notification accepted without reply.",
                                     new Dictionary<string,string?>{["rpcMethod"]=method.ToString(),["payloadBits"]=call.PayloadBits.ToString()});
                                 // Official: every RPC130 (42/42) was followed 0.1-0.4 s later by a standalone RPC133 challenge.
-                                if(method==130)AddCodeChallenge(command);
+                                if(method==130)
+                                {
+                                    AddCodeChallenge(command);
+                                    if(reward is null)OfflineDiagnostics.Current?.Write("warning","protocol.rpc","rpc.kill-reward.unreadable","A kill reward call could not be read; its bounty is not credited.",
+                                        new Dictionary<string,string?>{["payloadBits"]=call.PayloadBits.ToString()});
+                                }
                                 // F2 early (NativeSettlementApproach): the RPC5 position is the placed base origin of the settlement being approached.
                                 if(method==5&&nativeUserId!=0&&NativeSettlementApproach.Read(payload,call.PayloadBits) is {} at)
                                     NativeScenarioFeeds.Shared.SettlementApproach(nativeUserId,at.X,at.Y,at.Z);
@@ -934,7 +946,7 @@ internal sealed class LocalReplicationApplication:IDisposable
             {var owner=commands[^1];payloads.Add(new(owner,pending.ToArray()));payloads.Add(new(owner,ControllerLive()));firstStateTrigger="inbound:"+owner.Type;}
             return new(this,version,candidate,starts,nextClosed,nextControllerQueued,nextStateAcknowledged,nextLiveAcknowledged,nextControllerSaluted,nextControllerSaluteLive,nextTerrain,nextRegistration33,nextRegistration34,nextNotifications,nextScalar128,nextDeathFlag,nextFocusFrame,checked(FocusFrameUpdates+focusUpdates),nextArchive,ownsArchive,payloads,nextClaims,nextStoredState,dockingBays,nextChallengeIndex,nextScenarioInstance)
                 {Scenarios=nextScenarios,CreatedFirstState=createdState,CreatedKeys=createdKeys,CreatedRevision=createdRevision,AckedSequence=nextAckedSequence,
-                    FirstStateTrigger=firstStateTrigger,CapabilityRequests=capabilityRequests,Now=now,SelectedSystem=selectedSystemAddress};
+                    FirstStateTrigger=firstStateTrigger,CapabilityRequests=capabilityRequests,Now=now,SelectedSystem=selectedSystemAddress,KillRewards=killRewards};
         }
         catch
         {
@@ -1570,6 +1582,8 @@ internal sealed class LocalReplicationApplication:IDisposable
         internal long Now{get;init;}
         /// <summary>The selected system this batch ended in: the one captured with the packet, or the one a transit in the batch moved to.</summary>
         internal ulong? SelectedSystem{get;init;}
+        /// <summary>The kill rewards (RPC130) this batch reported; only a committed batch hands them on, so a repeated batch pays once.</summary>
+        internal IReadOnlyList<KillRewardCall> KillRewards{get;init;}=[];
         internal IReadOnlyList<Emission> Emissions=>emissions;
         internal void Commit()
         {
@@ -1626,6 +1640,7 @@ internal sealed class LocalReplicationApplication:IDisposable
             if(nextClosed)owner.scenarios.Close();
             // Only committed allocations become docking authority; a rolled-back batch reports nothing.
             foreach(var bay in dockingBays)owner.observeDockingBay?.Invoke(SelectedSystem,bay);
+            foreach(var reward in KillRewards)NativeKillRewards.Shared.Publish(owner.nativeUserId,reward);
             LogQueuedReplies();
             committed=true;
         }
@@ -1717,5 +1732,5 @@ internal sealed class LocalReplicationApplication:IDisposable
         codeChallengeIndex,activeInstanceScenarios=scenarioInstance?.Scenarios.Count??0,
         notificationPolicy="typed session retention only; no optional server subsystem or world transition",
         secondaryArchiveStates=secondaryArchive?.StateCount??0,secondaryArchiveSequence=secondaryArchive?.LatestSequence??0,worldReady=false};
-    public void Dispose(){scenarios.Close();closed=true;membership=null;if(controllerFirstState is not null)CryptographicOperations.ZeroMemory(controllerFirstState);if(controllerUpdate is not null)CryptographicOperations.ZeroMemory(controllerUpdate);LatestFocusFrame=null;secondaryArchive?.Dispose();secondaryArchive=null;CryptographicOperations.ZeroMemory(machineDigest);CryptographicOperations.ZeroMemory(authDigest);}
+    public void Dispose(){killRewardSession?.Dispose();scenarios.Close();closed=true;membership=null;if(controllerFirstState is not null)CryptographicOperations.ZeroMemory(controllerFirstState);if(controllerUpdate is not null)CryptographicOperations.ZeroMemory(controllerUpdate);LatestFocusFrame=null;secondaryArchive?.Dispose();secondaryArchive=null;CryptographicOperations.ZeroMemory(machineDigest);CryptographicOperations.ZeroMemory(authDigest);}
 }

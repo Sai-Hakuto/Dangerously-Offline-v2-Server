@@ -20,28 +20,42 @@ internal static class NativeExplorationJournal
     private const ulong SystemMask=0x007F_FFFF_FFFF_FFFFUL;
     private const int MaximumLine=256*1024;
 
-    /// <summary>Returns the number of records written.</summary>
+    /// <summary>Returns the number of physics and FSS records written. Locations only update the Services map history.</summary>
     internal static int Ingest(NativeExplorationLedger ledger,ReadOnlySpan<byte> body)
     {
         var written=0;
         foreach(var line in Encoding.UTF8.GetString(body).Split('\n'))
         {
-            if(line.Length is 0 or >MaximumLine||!(line.Contains("\"Scan\"",StringComparison.Ordinal)||line.Contains("\"FSSAllBodiesFound\"",StringComparison.Ordinal)))continue;
+            if(line.Length is 0 or >MaximumLine||!(line.Contains("\"Scan\"",StringComparison.Ordinal)||line.Contains("\"FSSAllBodiesFound\"",StringComparison.Ordinal)
+                ||line.Contains("\"Location\"",StringComparison.Ordinal)||line.Contains("\"FSDJump\"",StringComparison.Ordinal)||line.Contains("\"CarrierJump\"",StringComparison.Ordinal)))continue;
             try
             {
                 using var document=JsonDocument.Parse(line,new JsonDocumentOptions{MaxDepth=16});
                 var e=document.RootElement;
                 if(e.ValueKind!=JsonValueKind.Object||!e.TryGetProperty("event",out var name)||name.ValueKind!=JsonValueKind.String)continue;
                 if(!e.TryGetProperty("SystemAddress",out var address)||!address.TryGetUInt64(out var system)||system is 0||system>SystemMask)continue;
+                var when=e.TryGetProperty("timestamp",out var time)&&time.ValueKind==JsonValueKind.String&&time.TryGetDateTimeOffset(out var stamp)
+                    ?stamp.ToUnixTimeSeconds():0;
+                if(name.ValueEquals("Location")||name.ValueEquals("FSDJump")||name.ValueEquals("CarrierJump"))
+                {
+                    ledger.Visit(system,when);
+                    continue;
+                }
                 if(name.ValueEquals("FSSAllBodiesFound"))
                 {
                     if(e.TryGetProperty("Count",out var count)&&count.TryGetInt32(out var bodies)&&bodies is >0 and <=NativeExplorationLedger.BodyCapacity)
-                    {if(ledger.RecordFssComplete(system,bodies))written++;}
+                    {
+                        if(ledger.RecordFssComplete(system,bodies))written++;
+                        ledger.Visit(system,when);
+                    }
                     continue;
                 }
                 if(!name.ValueEquals("Scan")||!e.TryGetProperty("BodyID",out var id)||!id.TryGetInt32(out var index)||index is <0 or >511)continue;
                 if(Physics(e,((ulong)index<<55)|system) is {} physics&&NativeExplorationLedger.ValidPhysics(physics,system))
-                {if(ledger.RecordPhysics(system,physics))written++;}
+                {
+                    if(ledger.RecordPhysics(system,physics))written++;
+                    ledger.Visit(system,when);
+                }
             }
             catch(Exception error)when(error is JsonException or InvalidOperationException or FormatException){}
         }

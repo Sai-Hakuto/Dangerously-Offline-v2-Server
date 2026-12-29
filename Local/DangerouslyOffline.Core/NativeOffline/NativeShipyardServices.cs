@@ -107,7 +107,7 @@ internal static class NativeShipyardServices
                 {
                     var stock=offers.Prices.ShipyardStock(offers.Market);
                     foreach(var id in stock)
-                        if(offers.Prices.Ships.TryGetValue(id,out var offer)&&Build(save,offer,offers.Prices,1,current,out var vessel,out _) is null)
+                        if(offers.Prices.Ships.TryGetValue(id,out var offer)&&Listed(save,offer,offers.Prices,current,out var vessel))
                         {
                             // EVIDENCE (full-20261027-004142, full-20261026-192450): a stocked navy hull above the commander's rank is listed under
                             // unavailableShips as id, name, basevalue, an empty sku, unavailableReason "Insufficient Rank", factionId, requiredRank,
@@ -124,7 +124,7 @@ internal static class NativeShipyardServices
                     // shipyard lists all of them). Faction-locked hulls are not modelled.
                     var sold=stock.ToHashSet();
                     foreach(var offer in offers.Prices.Ships.Values.Where(value=>!sold.Contains(value.Id)).OrderBy(value=>value.Id))
-                        if(Build(save,offer,offers.Prices,1,current,out var vessel,out _) is null)
+                        if(Listed(save,offer,offers.Prices,current,out var vessel))
                             unavailable.Add(new XElement("ship",new XElement("id",offer.Id),new XElement("name",offer.Name),new XElement("basevalue",offer.BaseValue),
                                 new XElement("unavailableReason","Unavailable"),OfferSlots("modules",vessel.Modules),OfferSlots("fixedModules",vessel.FixedModules)));
                 }
@@ -132,7 +132,7 @@ internal static class NativeShipyardServices
                 var now=shop.Now();
                 if(market is {} here&&shop.Prices() is {} contractPrices)
                     foreach(var contract in NativeCarrierContractRules.Stock(account,here,now,NativeCarrierContract.Ship).DistinctBy(value=>value.ItemId))
-                        if(contractPrices.Ships.TryGetValue(contract.ItemId,out var offer)&&Build(save,offer,contractPrices,1,current,out var vessel,out _) is null)
+                        if(contractPrices.Ships.TryGetValue(contract.ItemId,out var offer)&&Listed(save,offer,contractPrices,current,out var vessel))
                         {
                             ships.Elements().Where(element=>element.Element("id")?.Value==offer.Id.ToString(CultureInfo.InvariantCulture)).Remove();
                             unavailable.Elements().Where(element=>element.Element("id")?.Value==offer.Id.ToString(CultureInfo.InvariantCulture)).Remove();
@@ -1049,7 +1049,9 @@ internal static class NativeShipyardServices
             ?ULong(query,"marketId"):null);
         // An unknown transaction type (e.g. the client's CLEAN of a hot module, never captured) is answered 200 with the unchanged document and logged
         // with every query field, as the REPLAY answer below: the outfitting screens treat a failed trade as fatal (livery: disconnect).
-        if(type is not("buy" or "sell" or "store" or "retrieve" or "sellfromstorage"))
+        // "Buy and store" (journal ModuleBuyAndStore): a buy without slotName, vesselId or slotId; the module goes straight to storage.
+        var toStorage=type=="buytostorage";
+        if(type is not("buy" or "buytostorage" or "sell" or "store" or "retrieve" or "sellfromstorage"))
             return Unchanged(account,query,shop,"modules.trade.unknown","Outfitting trade of an unknown transaction type answered with the unchanged module document.");
         var finalCredits=Long(query,"finalCredits");
         // finalMercCoins is the client's expected coin balance after the trade (as finalCredits is; captured 0 in all 20 official trades, at
@@ -1118,28 +1120,37 @@ internal static class NativeShipyardServices
             if(entry.Travelling(shop.Now()))throw new NativeDataException(409,"The stored module is still in transit.");
         }
         var highWater=NativeStoredModule.HighWater(save);
+        // A carrier collection has no request/contract id. A lost reply can be retried after a reload or after
+        // the last unit left stock. A fresh 1 Cr buy quotes a lower balance even in the same slot, in the same second.
+        if(type is "buy" or "buytostorage"&&finalCredits==save.Snapshot.Credits
+            &&account.NativeFleetCarrier?.ByMarket(docked)?.Contracts is {} book
+            &&uint.TryParse(query.GetValueOrDefault("moduleId"),NumberStyles.None,CultureInfo.InvariantCulture,out var claimed)
+            &&book.Items.Any(item=>item.Kind==NativeCarrierContract.Module&&item.ItemId==claimed&&item.UnitsBought>0)
+            &&(!query.ContainsKey("unitPrice")||Long(query,"unitPrice")==NativeCarrierContractRules.CollectPrice)
+            &&(toStorage?storage.Any(entry=>entry.MarketId==docked&&entry.Module.Id==claimed):Slot().Module?.Id==claimed))
+            return XmlReply(TradeDocument(shop,save,docked,save.Snapshot.Credits,ship,unlocked,account));
         // displacedSale: the value of a module sold out of the slot (storeOldModule=0), credited on top of the price (SettleDisplacedSale).
         long cost;long displacedSale=0;NativeShipSnapshot changed;var catalogue=save.Catalogue;NativeCarrierContract? collected=null;
         switch(type)
         {
-            case "buy" when ContractModule(account,query,docked,shop) is {} contract:
+            case "buy" or "buytostorage" when ContractModule(account,query,docked,shop) is {} contract:
             {
                 // A shipyard contract delivered to this owned carrier (CARRIER-CONTRACTS.md): sold for 1 Cr, the module keeps its ordinary value; a black-market
                 // one arrives hot (NativeModuleSnapshot.Hot, served when stored). The contract closes after the save commit below.
                 if(query.ContainsKey("unitPrice")&&Long(query,"unitPrice")!=NativeCarrierContractRules.CollectPrice)
                     throw new NativeDataException(409,"Native module price differs from the server price.");
-                var slot=Slot();
+                var slot=toStorage?null:Slot();
                 // A contracted locked-table module (Mk II, Powerplay: sold on the black market whatever EDO_LOCKED_MODULES says) takes the table's slot rule, so a
                 // paid Mk II thruster or cabin can always be fitted; every ordinary offer keeps FitsUnder.
-                if(!NativeModuleRules.Current.AllowsHull(contract.Symbol,ship.Name)
-                    ||!FitsUnder(shop,ship.Name,slot.Name,slot.Module?.Name,contract.Symbol)&&!ContractTable.AllowsSwap(slot.Name,slot.Module?.Name,contract.Symbol))
+                if(slot is not null&&(!NativeModuleRules.Current.AllowsHull(contract.Symbol,ship.Name)
+                    ||!FitsUnder(shop,ship.Name,slot.Name,slot.Module?.Name,contract.Symbol)&&!ContractTable.AllowsSwap(slot.Name,slot.Module?.Name,contract.Symbol)))
                     throw new NativeDataException(409,"The module does not fit that slot.");
                 var known=save.Catalogue.Modules.FirstOrDefault(value=>value.Id==contract.ItemId);
                 if(known is not null&&!string.Equals(known.Name,contract.Symbol,StringComparison.Ordinal)
                     ||save.Catalogue.Modules.Any(value=>!value.MercVariant&&value.Id!=contract.ItemId&&string.Equals(value.Name,contract.Symbol,StringComparison.Ordinal)))
                     throw new NativeDataException(409,"The module identity conflicts with the private catalogue.");
                 var definition=known??new NativeModuleDefinition(contract.ItemId,contract.Symbol);
-                if(slot.Module is {} old)
+                if(slot?.Module is {} old)
                 {
                     if(old.Id==0)throw new NativeDataException(409,"The occupied slot holds a module that cannot be replaced.");
                     if(Flag(query,"storeOldModule",required:false))highWater=Store(save,storage,old,docked,highWater);
@@ -1150,10 +1161,11 @@ internal static class NativeShipyardServices
                 if(contract.BlackMarket&&!NativeContentBuild.LawAndDisorder(account))module=module with{Hot=true,CleanCost=contract.CleanCost};
                 cost=NativeCarrierContractRules.CollectPrice;collected=contract;
                 if(catalogue.Modules.All(value=>value.Id!=definition.Id))catalogue=catalogue with{Modules=[..catalogue.Modules,definition]};
-                changed=ship with{Modules=ship.Modules.Select(value=>value.Name==slot.Name?value with{Module=module}:value).ToArray()};
+                if(slot is null){highWater=Store(save,storage,module,docked,highWater);changed=ship;}
+                else changed=ship with{Modules=ship.Modules.Select(value=>value.Name==slot.Name?value with{Module=module}:value).ToArray()};
                 break;
             }
-            case "buy":
+            case "buy" or "buytostorage":
             {
                 var offers=Offers(shop,save,docked)??throw new NativeDataException(409,"No local outfitting price data for this market.");
                 if(!uint.TryParse(NativeProfileData.Field(query,"moduleId"),NumberStyles.None,CultureInfo.InvariantCulture,out var id)||id==0)
@@ -1169,19 +1181,19 @@ internal static class NativeShipyardServices
                     throw new NativeDataException(409,"Native module price differs from the server price.");
                 coinCost=offer.ForCoins?offer.MercCoins:0;
                 // The client re-sends a request whose reply it lost. A coin buy leaves the credits as they are, so finalCredits cannot tell the repeat; the
-                // slot already holding the module and the coins already at the expected balance can (a second purchase expects a lower one).
-                if(coinCost>0&&finalCoins==save.MercCoins&&Slot().Module?.Id==id)
+                // slot (or this market's storage) already holding the module and the coins already at the expected balance can (a second purchase expects a lower one).
+                if(coinCost>0&&finalCoins==save.MercCoins&&(toStorage?storage.Any(value=>value.Module.Id==id&&value.MarketId==docked):Slot().Module?.Id==id))
                     return XmlReply(TradeDocument(shop,save,docked,save.Snapshot.Credits,ship,unlocked,account));
                 if(save.MercCoins<coinCost)throw new NativeDataException(409,"Insufficient merc coins for this module.");
-                var slot=Slot();
-                if(!FitsUnder(shop,ship.Name,slot.Name,slot.Module?.Name,offer.Name))throw new NativeDataException(409,"The module does not fit that slot.");
+                var slot=toStorage?null:Slot();
+                if(slot is not null&&!FitsUnder(shop,ship.Name,slot.Name,slot.Module?.Name,offer.Name))throw new NativeDataException(409,"The module does not fit that slot.");
                 var names=new Definitions(save.Catalogue,offers.Prices);
                 var definition=names.Resolve(id)??(ReferenceEquals(listedOffer,unlockedOffer)?new NativeModuleDefinition(offer.Id,offer.Name):null)
                     ??throw new NativeDataException(409,"The module identity conflicts with the private catalogue.");
                 // A price list without blueprints (the 4.5 correction file is missing): the save checks refuse a plain item under a vendor variant.
                 if(definition.MercVariant&&offer.PreEngineering is null)
                     throw new NativeDataException(409,"This Merc Gear cannot be sold without its blueprint.");
-                if(slot.Module is {} old)
+                if(slot?.Module is {} old)
                 {
                     // A displaced module is stored with storeOldModule=1, otherwise sold (SettleDisplacedSale).
                     if(old.Id==0)throw new NativeDataException(409,"The occupied slot holds a module that cannot be replaced.");
@@ -1191,7 +1203,8 @@ internal static class NativeShipyardServices
                 var module=Fresh(definition.Id,definition.Name,(ulong)offer.Cost) with{Ammo=NewAmmo(save,shop.ModuleCatalogue(),definition,offer.PreEngineering),Engineering=offer.PreEngineering};
                 cost=offer.Cost;catalogue=names.With(null);
                 if(catalogue.Modules.All(value=>value.Id!=definition.Id))catalogue=catalogue with{Modules=[..catalogue.Modules,definition]};
-                changed=ship with{Modules=ship.Modules.Select(value=>value.Name==slot.Name?value with{Module=module}:value).ToArray()};
+                if(slot is null){highWater=Store(save,storage,module,docked,highWater);changed=ship;}
+                else changed=ship with{Modules=ship.Modules.Select(value=>value.Name==slot.Name?value with{Module=module}:value).ToArray()};
                 break;
             }
             case "sell":
@@ -1248,6 +1261,10 @@ internal static class NativeShipyardServices
             default:throw new InvalidOperationException("Unreachable: unknown transaction types are answered before the switch.");
         }
         long credits;
+        // The normal +/-2 Cr minimum tolerance spans multiple paid units. Match the exact quote for a
+        // delivered module only, including the existing alternate quote that nets the displaced sale.
+        if(collected is not null&&finalCredits!=save.Snapshot.Credits-cost&&finalCredits!=checked(save.Snapshot.Credits-cost+displacedSale))
+            throw new NativeDataException(409,"Native balance differs from the server price.");
         if(displacedSale>0)credits=SettleDisplacedSale(type,NativeProfileData.Field(query,"slotName"),save.Snapshot.Credits,cost,displacedSale,finalCredits);
         else if(cost<0)
         {
@@ -1274,7 +1291,9 @@ internal static class NativeShipyardServices
         if(NativeRefinery.FittedRefinery(changed).Length==0)account.NativeMining?.Forget(changed.Id);
         // A contract closes only after the save commit succeeded; the enclosing StateStore transaction persists both (the reply lists the stock left).
         if(collected is not null)NativeCarrierContractRules.Collect(account,collected,shop.Now());
-        return XmlReply(TradeDocument(shop,candidate,docked,credits,changed,unlocked,account));
+        // From the committed save: the commit fits the fuel capacity to the tanks (NativeFuelTanks).
+        var stored=account.NativeSave!;
+        return XmlReply(TradeDocument(shop,stored,docked,credits,CurrentShip(stored),unlocked,account));
     }
     private static readonly NativeLockedModules ContractTable=NativeLockedModules.Parse("all")!;
     /// <summary>The Powerplay rows of the module table: identities and base costs of rank-unlocked power modules while EDO_LOCKED_MODULES is off.</summary>
@@ -1681,7 +1700,7 @@ internal static class NativeShipyardServices
     /// modules, fuel, health, firegroups) with every loadout module fitted into its slot under its official identity (the loadout
     /// document's id and name, ammunition and pre-applied engineering; a slot whose stock module already is that module keeps it, so a
     /// zero-id resource default such as VoicePack_Verity keeps its resource form). Captured redeemed ship: value, saleValue, excess and
-    /// every module value are 0. The main tank follows the fitted Int_FuelTank_SizeN (2^N t, full). A LOCAL POLICY stock loadout (no
+    /// every module value are 0. The main tank follows the fitted tanks (NativeFuelTanks, full). A LOCAL POLICY stock loadout (no
     /// staged definition) is the hull's stock build at value 0. Refused (reason) without a slot table for the hull, for a loadout slot
     /// the hull does not have, or for an id or name bound to another module in the save catalogue.
     /// </summary>
@@ -1721,8 +1740,7 @@ internal static class NativeShipyardServices
         static NativeSlotSnapshot Zero(NativeSlotSnapshot slot)=>slot.Module is {} module?slot with{Module=module with{Value=0,Excess=0}}:slot;
         modules=modules.Select(Zero).ToArray();fixedModules=fixedModules.Select(Zero).ToArray();
         var fuel=stock.Fuel;
-        var tank=modules.Select(slot=>slot.Module?.Name).OfType<string>().Select(name=>Regex.Match(name,"^int_fueltank_size([0-9])_",RegexOptions.IgnoreCase)).FirstOrDefault(match=>match.Success);
-        if(tank is not null){var capacity=(float)(1<<int.Parse(tank.Groups[1].Value,CultureInfo.InvariantCulture));fuel=fuel with{Capacity=capacity,Level=capacity};}
+        if(NativeFuelTanks.Capacity(modules) is {} capacity)fuel=fuel with{Capacity=capacity,Level=capacity};
         vessel=stock with{Modules=modules,FixedModules=fixedModules,Value=new(0,0,0),Excess=0,Fuel=fuel};
         // A recorded definition of the hull is relaxed for the slots the delivered ship leaves empty, not for those the loadout fills
         // (the stock build relaxed every slot its stock fit left empty); a definition the stock build created already matches the ship.
@@ -1925,14 +1943,32 @@ internal static class NativeShipyardServices
             if(!merc&&catalogue.Modules.Concat(added).Any(value=>!value.MercVariant&&value.Name==module.Name))return null;
             var definition=new NativeModuleDefinition(id,module.Name){MercVariant=merc};added.Add(definition);return definition;
         }
+        /// <summary>A built-in part by name: the catalogue's own entry, else a new one without an id (the form a fixed slot accepts).</summary>
+        internal NativeModuleDefinition BuiltIn(string name)
+        {
+            if(catalogue.Modules.Concat(added).FirstOrDefault(value=>!value.MercVariant&&value.Name==name) is {} known)return known;
+            var definition=new NativeModuleDefinition(0,name);added.Add(definition);return definition;
+        }
         internal NativeSavegameCatalogue With(NativeShipDefinition? ship)=>catalogue with{Modules=[..catalogue.Modules,..added],Ships=ship is null?catalogue.Ships:[..catalogue.Ships,ship]};
     }
 
+    /// <summary>Whether ships/list can show the hull, with its stock build. A priced hull that cannot be built leaves the list, so the reason is
+    /// logged, once per hull and reason for the life of the process.</summary>
+    private static bool Listed(NativeCommanderSave save,ReferenceShip offer,NativeReferencePrices prices,NativeShipSnapshot current,out NativeShipSnapshot vessel)
+    {
+        if(Build(save,offer,prices,1,current,out vessel,out _) is not {} reason)return true;
+        if(offer.BaseValue>0&&unlisted.TryAdd((offer.Name,reason),true))
+            DangerouslyOffline.Client.OfflineDiagnostics.Current?.Write("warning","shipyard","ship.unlisted","A priced ship is missing from the shipyard list: it cannot be built.",
+                new Dictionary<string,string?>{["hull"]=offer.Name,["reason"]=reason});
+        return false;
+    }
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Hull,string Reason),bool> unlisted=new();
+
     /// <summary>
     /// Builds the purchased hull with its default fit. The slot table comes from the save catalogue's definition of that
-    /// type (fixed modules templated from an owned vessel of the type) or, for a new type, from the
-    /// optional price-list slot fields. Module values are the listed module costs, scaled down pro rata when they would
-    /// exceed the hull price; the hull value is the remainder, so value.hull+value.modules equals the price paid.
+    /// type (fixed modules templated from an owned vessel of the type, else from the slot, the price list or, for the starter
+    /// hull, the client's slot table) or, for a new type, from the optional price-list slot fields. Module values are the listed module
+    /// costs, scaled down pro rata when they would exceed the hull price; the hull value is the remainder, so value.hull+value.modules equals the price paid.
     /// Returns a refusal reason, or null on success. <paramref name="fills"/> names slots the caller fits afterwards (a store bundle's
     /// loadout): a required slot among them may stay empty here.
     /// </summary>
@@ -1985,6 +2021,9 @@ internal static class NativeShipyardServices
                 NativeModuleSnapshot? module=templated is not null?templated with{Uid=null,HealthMillion=FullHealth}
                     :slot.ResourceDefaultName is {} resource?Fresh(0,resource,0)
                     :offer.FixedModules?.FirstOrDefault(value=>value.Key==slot.Name) is {Value:>0} pair?Fixed(pair.Value):null;
+                // The starter save requires 21 fixed slots of its Sidewinder without naming their modules, and price lists know only cockpit and hatch:
+                // without an owned one as template (sold or traded in) the rest comes from the table the starter ship itself was built from.
+                if(module is null&&NativeSidewinderSaveFactory.FixedDefault(offer.Name,slot.Name) is {} part){var builtIn=names.BuiltIn(part);module=Fresh(builtIn.Id,builtIn.Name,0);}
                 if(module is null&&slot.RequiredModule)return "A fixed module of that ship type is not known locally.";
                 fixedModules.Add(new(slot.Name,module));
             }
@@ -1992,10 +2031,8 @@ internal static class NativeShipyardServices
             foreach(var (slot,moduleId) in offer.FixedModules!)
                 fixedModules.Add(new(slot,Fixed(moduleId)));
         if(fixedModules.Any(slot=>slot.Module is null)&&definition is null)return "A fixed module of that ship type is not catalogued locally.";
-        // Main tank capacity is 2^N t from the default Int_FuelTank_SizeN (Sidewinder 2 t, Cobra Mk V 16 t in captures).
-        var tank=ordinary.Select(slot=>slot.Module?.Name).OfType<string>().Select(name=>Regex.Match(name,"^int_fueltank_size([0-9])_",RegexOptions.IgnoreCase)).FirstOrDefault(match=>match.Success);
-        if(tank is null)return "The default fit has no recognised fuel tank.";
-        var capacity=(float)(1<<int.Parse(tank.Groups[1].Value,CultureInfo.InvariantCulture));
+        // Main tank capacity from the default tanks (NativeFuelTanks; Sidewinder 2 t, Cobra Mk V 16 t in captures).
+        if(NativeFuelTanks.Capacity(ordinary) is not {} capacity)return "The default fit has no recognised fuel tank.";
         // The savegame reserve.lvl is a fill fraction (a captured partly used tank reads level/capacity); all 3 captured
         // purchases deliver a full reserve, lvl 1. The price list may override it per type.
         var reserve=offer.ReserveFuel??1f;
@@ -2098,6 +2135,8 @@ internal static class NativeShipyardServices
         // Fighter bay, limpet controller and passenger compartments take their kind, empty or not, up to the compartment's class (official loadouts
         // LAKON_MINER_LOADOUT_002 Int_FighterBay_Size5_Class1 and _004 Int_MkIILargeBuggyBay_Size4_Class3 in FighterBay01; the client's slot rows).
         if(KindCompartment(slot) is {} kinds)return kinds.Any(name.StartsWith)&&Size(name)<=(Capacity()??int.MaxValue);
+        // The approach suite has no size in its name and its slot may be empty (Copperheads sold before 2026-12-29).
+        if(slot=="PlanetaryApproachSuite")return name.StartsWith("int_planetapproachsuite",StringComparison.Ordinal);
         if(currentName is null)return false;
         if(slot=="Armour")return currentName.IndexOf("_armour_",StringComparison.Ordinal) is var armour and >0&&name.StartsWith(currentName[..(armour+8)],StringComparison.Ordinal);
         var prefix=currentName.Split("_size",StringSplitOptions.None)[0];

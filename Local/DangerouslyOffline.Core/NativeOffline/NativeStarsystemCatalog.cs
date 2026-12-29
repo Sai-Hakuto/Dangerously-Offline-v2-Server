@@ -111,7 +111,7 @@ internal sealed class NativeStarsystemCatalog:INativeFactionDirectory
         NativeSettlementStates.Shared.Publish(account.NativeUserId,SettlementStates.Served(document.Json));
         if(SpaceZoneFlow.Enabled&&NativeContentBuild.LawAndDisorder(account))
             NativeScenarioFeeds.Shared.PublishZoneFactions(account.NativeUserId,address,document.FactionTable);
-        var changed=Changed(address);
+        var changed=Changed(document);
         // Pilot safety (docs/STATION-STATES.md): a dark station (Abandoned/Offline) is served normal to a commander at it, in this system with no
         // other open port, or without a readable save. The guarded copy's stamp lies one past the dark copy's final (personalized) stamp, so the
         // personal raise below cannot make the two copies equal. The cached document is never changed.
@@ -125,6 +125,17 @@ internal sealed class NativeStarsystemCatalog:INativeFactionDirectory
         // EDO_TERRAIN_TEST: the test sites are listed as known in the reply only (the cached document keeps the empty list Personalize expects).
         personalized=TerrainTestPass.Reveal(personalized,TerrainTest,address);
         return new(200,personalized);
+    }
+
+    // A site revealed after the pack date can mask a newer profile stamp in Personalize's max().
+    // Give generated engineer ports one stable refresh per catalogue. GET and push must agree
+    // even when the catalogue evicts the system. Keep pinned and unmodified ports untouched.
+    private long? engineerPortRefresh;
+    private long Changed(StarsystemDocument document)
+    {
+        var changed=Changed(document.Address);
+        if(!document.GeneratedEngineerPort)return changed;
+        return Math.Max(changed,engineerPortRefresh??=Clock());
     }
 
     /// <summary>Unix seconds of a commander-visible change of a pack document's content outside its own stamp: an owned carrier placed there,
@@ -207,7 +218,7 @@ internal sealed class NativeStarsystemCatalog:INativeFactionDirectory
     internal long? ServedLastChanged(AccountState account,ulong address)
     {
         if(Document(address) is not {} document)return null;
-        var dark=DarkStamp(document,account,Changed(address));
+        var dark=DarkStamp(document,account,Changed(document));
         return NativeStationStateSafety.NeedsGuard(document,account.NativeSave,out _)?dark+1:dark;
     }
     /// <summary>The lastChanged <see cref="NativeBodySiteDiscovery.Personalize"/> serves this commander for <paramref name="document"/> as it is.</summary>

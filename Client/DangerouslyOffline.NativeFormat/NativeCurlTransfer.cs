@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace DangerouslyOffline.NativeFormat;
 
 /// <summary>
@@ -45,6 +47,26 @@ public static class NativeCurlTransfer
         if (declared > MaximumRequestBodyBytes)
             throw new InvalidDataException($"Native {option} size {declared} exceeds the {MaximumRequestBodyBytes}-byte bound.");
         return declared;
+    }
+
+    /// <summary>
+    /// The fields of one decrypted native query: split on "&amp;" (empty entries skipped) and at the first "=", name and value percent-unescaped as UTF-8.
+    /// A field may repeat only with the same value: the client's crew/replace builder (334925 340C170, seen live on 337764) appends avatarStr twice from one
+    /// variable. The same name with another value is refused, so an identity or token field can never be overridden by a second one.
+    /// </summary>
+    public static Dictionary<string, string> ParseQuery(ReadOnlySpan<byte> plain)
+    {
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in Encoding.UTF8.GetString(plain).Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var equals = pair.IndexOf('=');
+            if (equals < 1) throw new InvalidDataException("A native query field has no name or no value separator.");
+            var name = Uri.UnescapeDataString(pair[..equals]);
+            var value = Uri.UnescapeDataString(pair[(equals + 1)..]);
+            if (!fields.TryAdd(name, value) && !string.Equals(fields[name], value, StringComparison.Ordinal))
+                throw new InvalidDataException("A native query field is repeated with another value: " + name);
+        }
+        return fields;
     }
 
     /// <summary>

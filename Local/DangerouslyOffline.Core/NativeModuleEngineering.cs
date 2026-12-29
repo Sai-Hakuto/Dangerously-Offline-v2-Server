@@ -73,9 +73,12 @@ public sealed record NativeModuleEngineering : StateRecord
         foreach(var modifier in Modifiers)modifiers.Add(new JsonObject{["name"]=modifier.Name,["value"]=modifier.Value,["type"]=modifier.Type});
         if(IsMerc)
         {
+            // The savegame parser of the client (337337 4437FE0 through 24479C0, the same in 337764) requires recipeID and engineerID: without them it refuses the
+            // whole savegame ("No such value", the pilot cannot be loaded; player report 2026-12-28). 0 is what its shop parser (44385E0) takes for
+            // the ids the shop listing leaves out, so the module keeps the values it had when it was bought.
             output["nameEngineered"]=MercName;output["tags"]=MercTags;
             output["recipeName"]=RecipeName;output["recipeLevel"]=RecipeLevel;
-            output["modifiers"]=new JsonObject{["modifiers"]=modifiers,["type"]="merc",["progress"]=Progress};
+            output["modifiers"]=new JsonObject{["modifiers"]=modifiers,["type"]="merc",["progress"]=Progress,["recipeID"]=RecipeId,["engineerID"]=EngineerId};
             output["restrictions"]=new JsonObject{["removal"]=LockReason,["experimental"]=LockReason};
             return;
         }

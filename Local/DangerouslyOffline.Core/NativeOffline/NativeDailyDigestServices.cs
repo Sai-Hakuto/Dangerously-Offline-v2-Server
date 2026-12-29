@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using DangerouslyOffline.Client;
 using DangerouslyOffline.Core.Economy;
 
@@ -16,7 +17,8 @@ namespace DangerouslyOffline.Core;
 /// - minorfactionId = <see cref="StarsystemDocumentBuilder.FactionIds"/> of the controller with the host's id map (pins, then the faction index),
 ///   the same function the starsystem documents, factioninfo and reputation use. Equal to the document's id whenever the index
 ///   lists the controller or ordinal 0 of its system is free; only an unindexed controller whose system's ordinal 0 is held by
-///   an indexed faction could take a different hashed ordinal (the digest has no other names to probe against).
+///   an indexed faction could take a different hashed ordinal without the optional membership index.
+/// - Crime2 builds add the present minor factions when the application carries a matching digest membership index.
 /// A digest whose recorded faction index differs from the pack's is refused (content error, cached for the pack's lifetime);
 /// a transient read failure is retried after <see cref="RetrySeconds"/>. Dispatch is serialized by OfflineGameData, so no locking is needed.
 /// <para>Prepared pages (<see cref="NativeDigestCache"/>, shared by every session of the process): a page is built once per generation, keyed by the
@@ -49,6 +51,20 @@ internal sealed class NativeDailyDigestServices(Func<EconomyPack?> openPack,Func
     /// <summary>The 4.5 security levels (<see cref="NativeSecurityLevels"/>; null: none). A 337337 commander's pages serve them for every anarchy-controlled
     /// row (governmentId 1, population &gt; 0) and come from their own cache generation; a legacy commander's pages are the same bytes as without it.</summary>
     internal Func<NativeSecurityLevels>? SecurityLevels{get;set;}
+    // The application archive changes only at a server upgrade. Share one bounded load across commanders, never open it for legacy.
+    private static readonly Lazy<FactionMemberships?> InstalledMemberships=new(()=>ReadMemberships(Path.Combine(AppContext.BaseDirectory,FactionMemberships.FileName)));
+    internal Func<FactionMemberships?> Memberships{get;init;}=()=>InstalledMemberships.Value;
+    private bool mismatchReported;
+    internal static FactionMemberships? ReadMemberships(string path)
+    {
+        try{return FactionMemberships.Load(path);}
+        catch(Exception error)when(error is IOException or UnauthorizedAccessException or InvalidDataException or JsonException or InvalidOperationException)
+        {
+            OfflineDiagnostics.Current?.Write("warning","data.authority","dailydigest.memberships.unavailable",
+                "Cannot load faction-memberships.json.gz. The daily digest will omit the 4.5 faction map.",exception:error);
+            return null;
+        }
+    }
     /// <summary>The live state schedule (online.economy.liveStates; null: off): each row's controller state follows it. Pages are then rebuilt
     /// once per hour (rows tick at their own times inside the BGS tick window, 16:00-03:00 UTC by default) and served with that hour as Last-Modified.</summary>
     internal NativeLiveStates? Live{get;set;}
@@ -116,7 +132,7 @@ internal sealed class NativeDailyDigestServices(Func<EconomyPack?> openPack,Func
     }
 
     /// <summary>What a page build reads besides the digest: the id policy, the live schedule and the generation base key; null while withheld.</summary>
-    private sealed record BuildInputs(FactionIdPolicy Policy,NativeLiveStates? Live,string BaseKey,NativeSecurityLevels? Security);
+    private sealed record BuildInputs(FactionIdPolicy Policy,NativeLiveStates? Live,string BaseKey,NativeSecurityLevels? Security,FactionMemberships? Members);
     private BuildInputs? Inputs(EconomyPack pack,DailyDigestPack source,bool report,bool crime2)
     {
         // A required faction index that is unavailable withholds the digest like the starsystem documents (fallback ids would differ).
@@ -132,7 +148,19 @@ internal sealed class NativeDailyDigestServices(Func<EconomyPack?> openPack,Func
         // A 337337 commander's pages are their own generation (legacy keys and bytes unchanged): anarchy rows carry the 4.5 security levels.
         var security=crime2?SecurityLevels?.Invoke()??NativeSecurityLevels.Empty:null;
         if(security is not null)key+="|crime2:"+security.Key;
-        return new(policy,live,key,security);
+        var members=crime2?Memberships():null;
+        if(members is not null&&!members.Matches(pack.DailyDigestSha256,source.Systems))
+        {
+            if(report&&!mismatchReported)
+            {
+                mismatchReported=true;
+                OfflineDiagnostics.Current?.Write("warning","data.authority","dailydigest.memberships.mismatch",
+                    "The faction membership index belongs to a different daily digest. Its faction map is omitted.");
+            }
+            members=null;
+        }
+        if(members is not null)key+="|members:"+members.Key;
+        return new(policy,live,key,security,members);
     }
 
     private DigestPage Build(DailyDigestPack source,BuildInputs inputs,long hour,int number,long? scenarioTime=null)
@@ -145,13 +173,48 @@ internal sealed class NativeDailyDigestServices(Func<EconomyPack?> openPack,Func
             &&state!=row.State?row with{State=state}:row).ToArray();
         if(scenarioTime is {} now&&Scenarios is {} world)
             rows=rows.Select(row=>policy.Pins?.Find(row.Address) is null?world.Digest(row,now):row).ToArray();
-        var json=DailyDigestDocument.Write(rows,specials,row=>
-            // A pinned system's row is its document's controller (0 when the document names none).
-            policy.Pins?.Find(row.Address) is {} pin?pin.ControllerId
-            :StarsystemDocumentBuilder.FactionIds(row.Address,row.ControllingFaction,[],policy)[row.ControllingFaction],
+        // WritePage consumes a row before asking for the next. Reuse the map rather than allocating one per populated system.
+        var scratch=inputs.Members is null?null:new Dictionary<ulong,string>();
+        var json=DailyDigestDocument.WritePage(rows,specials,row=>Identify(row,policy,inputs.Members,scratch),
             inputs.Security is {} security?row=>row.Population>0&&DailyDigestDocument.GovernmentId(row)==AnarchyGovernmentId?security.Level(row.Address):null:null);
         PageBuilds++;
         return NativeDigestCache.Prepare(json,LastModified(source,live is null?long.MinValue:hour));
+    }
+
+    private static (ulong Controller,IReadOnlyDictionary<ulong,string>? Members) Identify(DailyDigestRow row,FactionIdPolicy policy,
+        FactionMemberships? members,Dictionary<ulong,string>? scratch)
+    {
+        var pin=policy.Pins?.Find(row.Address);
+        var controller=row.ControllingFaction;
+        if(members is null||scratch is null||!members.TryGet(row.Address,out var names))
+            return (controller.Length==0?0:pin?.ControllerId??StarsystemDocumentBuilder.FactionIds(row.Address,controller,[],policy)[controller],null);
+        scratch.Clear();
+        if(pin is not null)
+        {
+            foreach(var faction in pin.Factions)if(!faction.Wildcard)scratch.TryAdd(faction.Id,faction.Name);
+            return (pin.ControllerId,scratch);
+        }
+        // Most names have a global identity. Only assign local ordinals if needed, over the entire row (including colliding names).
+        IReadOnlyDictionary<string,ulong>? local=null;
+        ulong Id(string name)=>policy.Id(name)??(local??=StarsystemDocumentBuilder.FactionIds(row.Address,controller,names,policy))[name];
+        try
+        {
+            var id=controller.Length==0?0:Id(controller);
+            if(id!=0)scratch.Add(id,controller);
+            foreach(var name in names)
+            {
+                if(name==controller)continue;
+                if(!scratch.TryAdd(Id(name),name))throw new InvalidDataException("Repeated faction id in a daily digest row.");
+            }
+            return (id,scratch);
+        }
+        catch(InvalidDataException error)
+        {
+            // Bad optional data cannot end the client's download early.
+            OfflineDiagnostics.Current?.Write("warning","data.authority","dailydigest.memberships.conflict",
+                "The system's membership ids could not be assigned. Serving its controller only.",exception:error);
+            return (controller.Length==0?0:StarsystemDocumentBuilder.FactionIds(row.Address,controller,[],policy)[controller],null);
+        }
     }
 
     /// <summary>
@@ -192,8 +255,7 @@ internal sealed class NativeDailyDigestServices(Func<EconomyPack?> openPack,Func
 
     /// <summary>
     /// Adds <c>"initiatives":[...]</c> after the securityLevel of each page entry that hosts a community goal (EVIDENCE: the optional member
-    /// follows securityLevel, the last member of an entry). Entries are flat objects whose only nested values are arrays and the optional
-    /// damaged_markets object, both before securityLevel, so the member is placed after the entry's first securityLevel number. A page
+    /// follows securityLevel, the last member of an entry). Both damaged_markets and factions can contain nested objects. A page
     /// without such a system is returned unchanged; a provider failure leaves the page as it is.
     /// </summary>
     private string Inject(AccountState account,string json)
@@ -207,24 +269,31 @@ internal sealed class NativeDailyDigestServices(Func<EconomyPack?> openPack,Func
     internal static string InjectInitiatives(string json,IReadOnlyDictionary<ulong,string> markers)
     {
         if(markers.Count==0)return json;
-        var text=new System.Text.StringBuilder(json);var changed=false;
-        foreach(var (system,array) in markers.OrderByDescending(pair=>pair.Key))
+        var insertions=new List<(int Offset,string Array)>();
+        foreach(var (system,array) in markers)
         {
-            var current=text.ToString();
-            var key=current.IndexOf("\""+system.ToString(CultureInfo.InvariantCulture)+"\":{",StringComparison.Ordinal);
+            var label="\""+system.ToString(CultureInfo.InvariantCulture)+"\":{";
+            var key=json.IndexOf(label,StringComparison.Ordinal);
             if(key<0)continue;
             const string Member="\"securityLevel\":";
-            var at=current.IndexOf(Member,key,StringComparison.Ordinal);
+            var at=json.IndexOf(Member,key,StringComparison.Ordinal);
             if(at<0)continue;
             var end=at+Member.Length;
-            while(end<current.Length&&(char.IsAsciiDigit(current[end])||current[end] is '-' or '.'))end++;
-            // The securityLevel must be this entry's last member: no other closing brace in between (except a damaged_markets object's).
-            var between=current.AsSpan(key,at-key);
-            var braces=between.Count('}');var allowed=between.IndexOf("\"damaged_markets\":{",StringComparison.Ordinal)>=0?1:0;
-            if(braces!=allowed||end>=current.Length||current[end]!='}')continue;
-            text.Insert(end,",\"initiatives\":"+array);changed=true;
+            while(end<json.Length&&(char.IsAsciiDigit(json[end])||json[end] is '-' or '.'))end++;
+            if(end>=json.Length||json[end]!='}')continue;
+            // Check only the matched row. Counting braces misreads nested objects and faction names containing a brace.
+            var start=key+label.Length-1;
+            try
+            {
+                using var entry=JsonDocument.Parse(json.AsMemory(start,end-start+1));
+                if(entry.RootElement.TryGetProperty("securityLevel",out _))insertions.Add((end,array));
+            }
+            catch(JsonException){continue;} // A missing securityLevel would span two rows.
         }
-        return changed?text.ToString():json;
+        if(insertions.Count==0)return json;
+        var text=new System.Text.StringBuilder(json);
+        foreach(var (offset,array) in insertions.OrderByDescending(i=>i.Offset))text.Insert(offset,",\"initiatives\":"+array);
+        return text.ToString();
     }
 
     private static NativeDataReply NoContent=>new(204,"");

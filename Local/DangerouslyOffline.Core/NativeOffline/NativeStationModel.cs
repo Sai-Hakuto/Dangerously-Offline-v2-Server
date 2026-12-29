@@ -223,8 +223,8 @@ internal static class NativeStationModel
     {
         if(save.Snapshot.Credits is <0 or >MaximumCredits)throw new NativeDataException(409,"Native credits are outside the private bound.");
         if(account.Commander.Revision is long.MaxValue)throw new NativeDataException(409,"Native inventory revision exhausted.");
-        // Every committed mutation keeps the host-owned launch-bay tree in step with the fitted bay modules.
-        save=NativeLaunchbay.Reconcile(save);
+        // Every committed mutation keeps the host-owned launch-bay tree and the fuel capacity in step with the fitted modules.
+        save=NativeFuelTanks.Fit(NativeLaunchbay.Reconcile(save));
         var nextRevision=checked(account.Commander.Revision+1);var inventory=save.CreateInventory(account,nextRevision);
         save.ValidateCurrent(new AccountState{NativeUserId=account.NativeUserId,NativeSave=save,Commander=inventory});
         return (save,inventory);

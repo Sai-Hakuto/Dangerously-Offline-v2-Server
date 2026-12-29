@@ -731,7 +731,7 @@ internal sealed partial class NativeChatCommands(NativeCarrierManagement carrier
     }
 
     /// <summary>The server-authored reply mail (from <see cref="Sender"/>, unread, no embargo), committed with the call; queues newInboxMessage.</summary>
-    private void Mail(AccountState account,string subject,string body,long now)
+    internal void Mail(AccountState account,string subject,string body,long now)
     {
         if(ServerMail(account,subject,body,now))pending.Add((InboxPush,"{}"));
     }

@@ -187,6 +187,9 @@ internal static class NativeTravelServices
             SystemMetadata=metadata?.Address==system?metadata:null
         };
         Commit(account,candidate,"hyperspace");
+        var arrival=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        account.NativeExploration.Visit(baseline.Profile.CurrentSystem,arrival);
+        account.NativeExploration.Visit(system,arrival);
         return Reply(system,keyText);
     }
 

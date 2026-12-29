@@ -24,6 +24,31 @@ public sealed class NativeExplorationLedger
     internal const ulong SystemMask=0x007F_FFFF_FFFF_FFFFUL;
     /// <summary>Least recently scanned first.</summary>
     public List<NativeScannedSystem> Systems{get;set;}=[];
+    // Map knowledge is independent of sale order. Journal-only systems are inserted at the oldest end
+    // of Systems to protect unsold scans, and a visit need not produce a new scan at all.
+    internal const int TradeLimit=1024;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<ulong,long>? TradeVisits{get;set;}
+
+    internal void Visit(ulong address,long unix)
+    {
+        if(address is 0 or >SystemMask||unix is <=0 or >NativeScannableLedger.MaximumUnix)return;
+        var visits=TradeVisits??=[];
+        if(visits.GetValueOrDefault(address)>=unix)return; // old journal replay
+        visits[address]=unix;
+        if(visits.Count>TradeLimit)visits.Remove(visits.MinBy(pair=>pair.Value).Key);
+    }
+
+    internal ulong[] TradeSystems(ulong current)
+    {
+        // Preserve the old scan order for ties. Read old saves without manufacturing visits, and
+        // keep the current location even before the first scan / journal upload of a new pilot.
+        var known=Systems.ToDictionary(entry=>entry.SystemAddress,entry=>entry.ScannedUnix);
+        if(TradeVisits is not null)foreach(var (address,when) in TradeVisits)
+            known[address]=Math.Max(known.GetValueOrDefault(address),when);
+        if(current is >0 and <=SystemMask)known[current]=long.MaxValue;
+        return known.OrderBy(row=>row.Value).TakeLast(TradeLimit).Select(row=>row.Key).ToArray();
+    }
     /// <summary>The answer of the last committed sale, for a client's retry of it (NativeExplorationSaleServices). Null before the first sale.</summary>
     public NativeExplorationLastSale? LastSale{get;set;}
 
@@ -186,6 +211,7 @@ public sealed class NativeExplorationLedger
     private static int Count(NativeScannedSystem value)=>value.Bodies.Count+value.Mapped.Count+value.Physics.Count+value.Purchased.Count+value.Honked.Count;
 
     internal static bool Valid(NativeExplorationLedger? ledger)=>ledger?.Systems is {} systems&&systems.Count<=SystemCapacity
+        &&(ledger.TradeVisits is null||ledger.TradeVisits.Count<=TradeLimit&&ledger.TradeVisits.All(pair=>pair.Key is >0 and <=SystemMask&&pair.Value is >0 and <=NativeScannableLedger.MaximumUnix))
         &&systems.All(value=>value?.Bodies is {} bodies&&value.SystemAddress is not 0&&value.SystemAddress<=SystemMask
             &&bodies.Count<=BodyCapacity&&bodies.All(id=>(id&SystemMask)==value.SystemAddress)&&bodies.Distinct().Count()==bodies.Count
             &&value.Mapped is {} mapped&&mapped.Count<=BodyCapacity&&mapped.All(record=>record is not null&&(record.BodyAddress&SystemMask)==value.SystemAddress&&record.Bitmask!=0)

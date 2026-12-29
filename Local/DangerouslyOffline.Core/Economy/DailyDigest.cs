@@ -222,6 +222,11 @@ public static class DailyDigestDocument
     /// </summary>
     public static string Write(IReadOnlyList<DailyDigestRow> rows,IReadOnlyList<DailyDigestSpecial> specials,Func<DailyDigestRow,ulong> minorFaction,
         Func<DailyDigestRow,int?>? security=null)
+        =>WritePage(rows,specials,row=>(row.ControllingFaction.Length>0?minorFaction(row):0,null),security);
+
+    /// <summary>Resolve the controller and the optional 4.5 faction map together so both use the same identity assignment.</summary>
+    internal static string WritePage(IReadOnlyList<DailyDigestRow> rows,IReadOnlyList<DailyDigestSpecial> specials,
+        Func<DailyDigestRow,(ulong Controller,IReadOnlyDictionary<ulong,string>? Members)> identify,Func<DailyDigestRow,int?>? security)
     {
         var buffer=new ArrayBufferWriter<byte>(rows.Count*400+specials.Count*64+64);
         using(var writer=new Utf8JsonWriter(buffer,new JsonWriterOptions{Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping}))
@@ -234,7 +239,8 @@ public static class DailyDigestDocument
                 var address=row.Address.ToString(CultureInfo.InvariantCulture);
                 writer.WriteStartObject(address);
                 writer.WriteNumber("factionId",FactionId(row));
-                writer.WriteNumber("minorfactionId",row.ControllingFaction.Length>0?minorFaction(row):0);
+                var (controller,members)=identify(row);
+                writer.WriteNumber("minorfactionId",controller);
                 writer.WriteNumber("governmentId",GovernmentId(row));
                 writer.WriteNumber("developmentLevel",DevelopmentLevel);writer.WriteNumber("standardOfLiving",StandardOfLiving);
                 writer.WriteNumber("population",row.Population);
@@ -252,6 +258,17 @@ public static class DailyDigestDocument
                     writer.WriteStartObject("damaged_markets");
                     foreach(var (state,count) in damaged.OrderBy(pair=>pair.Key,StringComparer.Ordinal))writer.WriteNumber(state,count);
                     writer.WriteEndObject();
+                }
+                // 4.5 captures: string-valued object keyed by decimal faction id, [] for a system with no factions.
+                if(members is not null)
+                {
+                    if(members.Count==0){writer.WriteStartArray("factions");writer.WriteEndArray();}
+                    else
+                    {
+                        writer.WriteStartObject("factions");
+                        foreach(var (id,name) in members)writer.WriteString(id.ToString(CultureInfo.InvariantCulture),name);
+                        writer.WriteEndObject();
+                    }
                 }
                 writer.WriteNumber("securityLevel",security?.Invoke(row)??SecurityLevel(row.Security));
                 writer.WriteEndObject();

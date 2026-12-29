@@ -14,8 +14,9 @@ internal sealed record NativePowerplayPolicy(int LeaveCooldownHours,int DefectLo
     internal const string LeaveCooldownVariable="EDO_POWERPLAY_LEAVE_COOLDOWN_HOURS",DefectLockVariable="EDO_POWERPLAY_DEFECT_LOCK_DAYS",
         ProbationVariable="EDO_POWERPLAY_PROBATION_ASSIGNMENTS",DefectCarryVariable="EDO_POWERPLAY_DEFECT_CARRY_PERCENT",
         MeritRateVariable="EDO_POWERPLAY_MERIT_RATE",ContactVariable="EDO_POWERPLAY_CONTACT";
-    /// <summary>POLICY defaults (§0 D8). The client shows no number for the leave cooldown; the defect lock is the client's "$#Value; days" (source untraced).</summary>
-    internal static readonly NativePowerplayPolicy Default=new(24,7,2,50,1.0,true);
+    /// <summary>POLICY defaults (§0 D8). The client says nothing about a pause after leaving and shows a refused pledge as a joined power until its menu is
+    /// closed, so there is none by default (24 h before 2026-12-29); the defect lock is the client's "$#Value; days" (source untraced).</summary>
+    internal static readonly NativePowerplayPolicy Default=new(0,7,2,50,1.0,true);
     internal const string TrialVariable="EDO_POWERPLAY_TEST_ASSIGNMENTS";
     internal bool TrialAssignments { get; init; }
     /// <summary>The accepted merit rates (an enum setting: the settings contract checks whole numbers only).</summary>
@@ -167,6 +168,13 @@ internal static class NativePowerplayPledge
         internal bool Changed=>Outcome is Outcome.Pledged or Outcome.Defected or Outcome.Left;
     }
 
+    /// <summary>
+    /// When the next pledge is possible (0 or past: now). A pledged commander waits for the end of the stored lock (a defect); an unpledged one for the
+    /// leave pause in force, counted from the leave, and never longer than the stored lock: pilots an earlier version locked for a day are free again.
+    /// </summary>
+    internal static long LockedUntil(NativePowerplayLedger ledger,NativePowerplayPolicy policy)
+        =>ledger.PowerId!=0?ledger.CooldownUntil:Math.Min(ledger.CooldownUntil,ledger.LeftTime+policy.LeaveCooldownHours*Hour);
+
     /// <summary>Brings S1 members of an older or hand-edited ledger into range (never refuses: §0 D5).</summary>
     internal static void Repair(NativePowerplayLedger ledger)
     {
@@ -190,7 +198,7 @@ internal static class NativePowerplayPledge
         if(power==0||!NativePowerplayAssignments.PowerIds.Contains(power)||!served(power))return Refused(account,"pledge","power_not_served",power,source);
         var pledged=NativePowerplayAssignments.Pledged(account,served);
         if(pledged&&ledger.PowerId==power)return Log(account,new(Outcome.Unchanged,"already_pledged"),"pledge",power,source);
-        if(now<ledger.CooldownUntil)return Refused(account,"pledge","locked",power,source);
+        if(now<LockedUntil(ledger,policy))return Refused(account,"pledge","locked",power,source);
         var turn=NativePowerplayAssignments.Turn(now);
         if(pledged)
         {
@@ -203,6 +211,8 @@ internal static class NativePowerplayPledge
             ledger.Pledges++;ledger.InGameChangeAt=now;
             return Log(account,new(Outcome.Defected),"pledge",power,source,("carriedMerits",carried),("lockSeconds",policy.DefectLockDays*Day));
         }
+        // The stored lock counts again while pledged: what this pledge was allowed to pass must not refuse the next change of power.
+        ledger.CooldownUntil=LockedUntil(ledger,policy);
         Reset(ledger,power,now,turn,0);
         ledger.ClaimedPackages.Clear();ledger.PendingPackages=null;
         ledger.ProbationAssignmentsLeft=policy.ProbationAssignments;
@@ -210,7 +220,8 @@ internal static class NativePowerplayPledge
         return Log(account,new(Outcome.Pledged),"pledge",power,source,("probation",policy.ProbationAssignments));
     }
 
-    /// <summary>Leave the pledged power: merits, rank, assignments and claimed packages reset; the cooldown starts (never shortening a running lock).</summary>
+    /// <summary>Leave the pledged power: merits, rank, assignments and claimed packages reset; the leave pause starts. It replaces a running defect lock
+    /// (<see cref="LockedUntil"/>): the pilot pays with all merits.</summary>
     internal static Result Leave(AccountState account,long now,Func<uint,bool> served,NativePowerplayPolicy policy,string source)
     {
         var ledger=account.NativePowerplay??=new();Repair(ledger);
@@ -295,7 +306,7 @@ internal static class NativePowerplayPledge
     {
         ["outcome"]=outcome,["powerId"]=ledger.PowerId,["totalMerits"]=ledger.TotalMerits,["meritsThisTurn"]=ledger.MeritsThisTurn,
         ["probationAssignmentsLeft"]=ledger.ProbationAssignmentsLeft,["cooldownUntil"]=ledger.CooldownUntil,
-        ["lockedSeconds"]=Math.Max(0,ledger.CooldownUntil-now),["leftPowerId"]=ledger.LeftPowerId,
+        ["lockedSeconds"]=Math.Max(0,LockedUntil(ledger,NativePowerplayPolicy.Current)-now),["leftPowerId"]=ledger.LeftPowerId,
     };
 
     private static NativePowerplayLedger Copy(NativePowerplayLedger ledger)=>

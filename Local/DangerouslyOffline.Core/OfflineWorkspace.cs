@@ -407,14 +407,15 @@ public sealed partial class OfflineWorkspace : IAsyncDisposable {
     private static readonly JsonSerializerOptions AccessJson = new(JsonSerializerDefaults.Web) { MaxDepth = 256, TypeInfoResolver = CoreJsonContext.Default };
     private static readonly LoginThrottle StartupThrottle = new();
 
-    public static bool LocalAdministrator(Stream state, string email, string? password = null) {
+    /// <param name="orOnlyPilot">Also accepts an ordinary account when it is the only pilot of the server (docs/release/LAUNCHER-PILOT-CREATION.md 3).</param>
+    public static bool LocalAdministrator(Stream state, string email, string? password = null, bool orOnlyPilot = false) {
         var address = email.Trim().ToLowerInvariant();
         if (address.Length is 0 or > LongestEmail) return false;
         var index = JsonSerializer.Deserialize<LocalAccessIndex>(state, AccessJson);
         if (index?.Accounts is null) return false;
         var matches = index.Accounts.Values.Where(a => string.Equals(a?.Email, address, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
-        if (matches is not [{ Disabled: false, Role: AccountRoles.Administrator, PasswordHash: { Length: > 0 } hash, PasswordSalt: { Length: > 0 } salt }])
-            return false;
+        if (matches is not [{ Disabled: false, PasswordHash: { Length: > 0 } hash, PasswordSalt: { Length: > 0 } salt } account]) return false;
+        if (account.Role != AccountRoles.Administrator && !(orOnlyPilot && OnlyPilot(index.Accounts, address))) return false;
         if (password is null) return true; // Visibility only. Commands require a nonempty password.
         if (password.Length is 0 or > LongestPassword) return false;
         StartupThrottle.Check(address);
@@ -427,9 +428,11 @@ public sealed partial class OfflineWorkspace : IAsyncDisposable {
     /// <summary>True when the state holds no pilot besides <paramref name="email"/>: only that account and the machine's own owner account
     /// may exist. The launcher asks it before it creates a pilot by itself, so an existing pilot never gets an unasked-for neighbour.</summary>
     public static bool NoPilotBesides(Stream state, string email)
-        => JsonSerializer.Deserialize<LocalAccessIndex>(state, AccessJson)?.Accounts is not { } accounts
-            || accounts.Values.All(a => string.Equals(a?.Email, email, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(a?.Email, LocalOwnerEmail, StringComparison.OrdinalIgnoreCase));
+        => JsonSerializer.Deserialize<LocalAccessIndex>(state, AccessJson)?.Accounts is not { } accounts || OnlyPilot(accounts, email);
+
+    private static bool OnlyPilot(Dictionary<string, LocalAccountHeader?> accounts, string email)
+        => accounts.Values.All(a => string.Equals(a?.Email, email, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(a?.Email, LocalOwnerEmail, StringComparison.OrdinalIgnoreCase));
 
     private static bool Verify(AccountState account, string password) {
         byte[] salt, expected;

@@ -87,18 +87,29 @@ internal sealed class NativeReferencePrices
         Ships=ships;Modules=modules;Fighters=fighters;Identities=identities;OrdinaryOutfitting=ordinaryOutfitting;ShipyardAdditions=shipyardAdditions;OutfittingAdditions=outfittingAdditions;ModuleRules=moduleRules;
         MercGearPrices=mercGearPrices??new Dictionary<uint,(string,long)>();CoinStock=coinStock??new HashSet<uint>();
     }
-    /// <summary>The added modules a market's outfitting sells: every <see cref="OutfittingAdditions"/> entry with a host module in its pack stock, then
-    /// (a merged 4.5 list only) every <see cref="CoinStock"/> id the pack stock does not list, unless the market is a fleet carrier.</summary>
+    /// <summary>
+    /// A merged 4.5 list only: the credit module id → the merc gear ids of the same symbol. The community pack holds one id per symbol, and at about two
+    /// thirds of the markets it is the merc gear one (never both, 30,315 markets checked 2026-12-27), so a merc gear id in the PACK stock says that the
+    /// ordinary module is stocked there. CAPTURE full-20261025-194220 and -215931: official outfittings list both. A merc gear id of
+    /// <see cref="CoinStock"/> that the pack does not list says nothing about the ordinary module. Empty for every unmerged list.
+    /// </summary>
+    private IReadOnlyDictionary<uint,uint[]> MercTwins{get;init;}=new Dictionary<uint,uint[]>();
+    /// <summary>Whether the pack stocks <paramref name="id"/> at <paramref name="market"/>, under its own id or under its merc gear twin's.</summary>
+    private bool InPackStock(EconomyMarket market,uint id)=>market.Outfitting.Contains(id)||MercTwins.TryGetValue(id,out var twins)&&twins.Any(market.Outfitting.Contains);
+    /// <summary>The added modules a market's outfitting sells: the ordinary modules the pack lists under a merc gear id (<see cref="MercTwins"/>), every
+    /// <see cref="OutfittingAdditions"/> entry with a host module in its pack stock, then (a merged 4.5 list only) every <see cref="CoinStock"/> id the
+    /// pack stock does not list, unless the market is a fleet carrier.</summary>
     internal IEnumerable<uint> OutfittingStockAdditions(EconomyMarket market)
     {
         if(market.Outfitting.Count==0)return [];
-        IEnumerable<uint> added=OutfittingAdditions.Count==0?[]
-            :OutfittingAdditions.Where(pair=>!market.Outfitting.Contains(pair.Key)&&pair.Value.Any(market.Outfitting.Contains)).Select(pair=>pair.Key).Order();
+        var added=MercTwins.Keys.Where(id=>!market.Outfitting.Contains(id)&&InPackStock(market,id)).Order()
+            .Concat(OutfittingAdditions.Where(pair=>!market.Outfitting.Contains(pair.Key)&&pair.Value.Any(host=>InPackStock(market,host))).Select(pair=>pair.Key).Order());
         return CoinStock.Count==0||market.IsFleetCarrier?added:added.Concat(CoinStock.Where(id=>!market.Outfitting.Contains(id)).Order());
     }
-    /// <summary>Whether <paramref name="id"/> is an added module stocked at <paramref name="market"/> (which has outfitting): through one of its hosts, or a
-    /// <see cref="CoinStock"/> id at a market that is not a fleet carrier.</summary>
-    internal bool AddedToOutfitting(EconomyMarket market,uint id)=>OutfittingAdditions.TryGetValue(id,out var hosts)&&hosts.Any(market.Outfitting.Contains)
+    /// <summary>Whether <paramref name="id"/> is an added module stocked at <paramref name="market"/> (which has outfitting): under its merc gear twin's id,
+    /// through one of its hosts, or a <see cref="CoinStock"/> id at a market that is not a fleet carrier.</summary>
+    internal bool AddedToOutfitting(EconomyMarket market,uint id)=>InPackStock(market,id)
+        ||OutfittingAdditions.TryGetValue(id,out var hosts)&&hosts.Any(host=>InPackStock(market,host))
         ||CoinStock.Contains(id)&&!market.IsFleetCarrier;
     /// <summary>
     /// The hulls a market sells: its pack stock, plus every addition with a host hull in that stock. The pack list itself when no addition applies,
@@ -437,7 +448,9 @@ internal sealed class NativeReferencePrices
                 coinStock.Add(id);
             }
         }
-        return new(ships,modules,fighters,identities,ordinary,additions,moduleAdditions,ModuleRules,coinStock:coinStock);
+        var merc=modules.Values.Where(module=>string.Equals(module.Category,"mercgear",StringComparison.OrdinalIgnoreCase)).ToLookup(module=>module.Name,module=>module.Id,StringComparer.OrdinalIgnoreCase);
+        var twins=modules.Values.Where(module=>module.ForCredits&&merc.Contains(module.Name)).ToDictionary(module=>module.Id,module=>merc[module.Name].ToArray());
+        return new(ships,modules,fighters,identities,ordinary,additions,moduleAdditions,ModuleRules,coinStock:coinStock){MercTwins=twins};
     }
     private const int MaximumModuleRules=1024,MaximumRuleHulls=64;
     internal const long MaximumCloneCargo=4096;
