@@ -2,6 +2,8 @@
 
 An offline, custom private server for a certain space game.
 
+**Licensed version of the Game with the Odyssey DLC required.**
+
 [Join Discord](https://discord.gg/GyyhRHtYd)
 
 ## Build
