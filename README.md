@@ -2,6 +2,8 @@
 
 An offline, custom private server for a certain space game.
 
+[Join Discord](https://discord.gg/GyyhRHtYd)
+
 ## Build
 
 Use the .NET 10 SDK and Git.
